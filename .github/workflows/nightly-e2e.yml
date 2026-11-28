@@ -28,7 +28,34 @@ on:
       - "tests/integration/**"
       - ".github/workflows/nightly-e2e.yml"
   # 手动触发（支持按需运行夜间 E2E 回归）
+  #
+  # 2026-11-29 盲区 (c) 组件级对照臂（仅实验分支；main 的 K3S_VERSION_PIN 不变）：
+  #   k3s_version          装哪个 k3s 版本（空/缺省 = v1.36.5+k3s1，与原 pin 同值）
+  #   forwards_chain_action FORWARD 链规则层干预动作（none/insert_head/move_end/
+  #                         prepend_kube_services；none = 对照臂）
+  #   k3s_only             只跑 k3s-suite（跳过前端 E2E / chart smoke），组件对照臂用
   workflow_dispatch:
+    inputs:
+      k3s_version:
+        description: 'k3s 版本（缺省 v1.36.5+k3s1）'
+        required: false
+        default: 'v1.36.5+k3s1'
+        type: string
+      forwards_chain_action:
+        description: 'FORWARD 链规则层干预动作'
+        required: false
+        default: 'none'
+        type: choice
+        options:
+          - none
+          - insert_head
+          - move_end
+          - prepend_kube_services
+      k3s_only:
+        description: '只跑 k3s-suite（跳过前端 E2E / chart smoke）'
+        required: false
+        default: false
+        type: boolean
 
 # 与 ci.yml 保持一致的最小权限风格（PR 评论和检查需要 pull-requests/checks write）
 permissions:
@@ -37,8 +64,10 @@ permissions:
   checks: write
 
 # 同一分支的并发运行只保留最新一次，避免重复执行浪费资源
+# 2026-11-29 盲区 (c)：并发组**追加版本与干预动作**，否则组件对照臂的多个
+# 版本/动作会互相 cancel（同一分支 + cancel-in-progress=true ⇒ 后触发的杀掉先触发的）。
 concurrency:
-  group: nightly-e2e-${{ github.ref }}
+  group: nightly-e2e-${{ github.ref }}-${{ inputs.k3s_version || 'default' }}-${{ inputs.forwards_chain_action || 'none' }}
   cancel-in-progress: true
 
 jobs:
@@ -53,6 +82,8 @@ jobs:
   # ============================================================
   playwright-e2e:
     name: Playwright E2E (前端端到端)
+    # 盲区 (c) 组件对照臂：k3s_only=true 时跳过本 job（只跑 k3s-suite）
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.k3s_only }}
     runs-on: ubuntu-latest
     # ci.yml 未显式设置 job 超时；nightly 含多镜像构建 + 浏览器下载，
     # 显式上限防止挂死空耗 runner（120 分钟覆盖冷构建最坏情况）
@@ -168,7 +199,8 @@ jobs:
   playwright-e2e-expanded:
     name: Playwright E2E（扩栈规格 #57①）
     runs-on: ubuntu-latest
-    if: github.event_name != 'pull_request'
+    # 盲区 (c) 组件对照臂：k3s_only=true 时跳过本 job（只跑 k3s-suite）
+    if: ${{ github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || !inputs.k3s_only) }}
     timeout-minutes: 60
     # 仅本 job 用扩栈端口；全局默认（playwright.config.ts）仍是 18080 兜底，
     # **不动全局默认**，否则基础 job（不启扩栈服务）会拿到 500 而非 404，
@@ -292,10 +324,25 @@ jobs:
       # 2026-11-04 起 stable 漂到 v1.37.2+k3s1，链路2 出现同签名读超时（补扫实测 41 轮红）。
       # 这里锁到补扫实测的末绿版本，让 burn-in 的观测信号不再随上游发版节奏漂移。
       # 升到 v1.37.x 之前，须先闭合 #35 续七记录的未验证盲区（v1.37 具体网络行为变化）。
-      K3S_VERSION_PIN: v1.36.5+k3s1
+      #
+      # 2026-11-29 盲区 (c) 组件级对照臂（**仅实验分支**）：版本可由 workflow_dispatch 输入覆盖，
+      # 缺省仍是 v1.36.5+k3s1。main 的 pin 不动（main 的本文件无此输入）。
+      K3S_VERSION_PIN: ${{ inputs.k3s_version || 'v1.36.5+k3s1' }}
+      # 盲区 (c)：FORWARD 链规则层干预动作（none = 对照臂，不干预）
+      FORWARD_CHAIN_ACTION: ${{ inputs.forwards_chain_action || 'none' }}
+      # 盲区 (c)：探针全表取证钩子开关 + 落盘目录
+      K3S_DIAG_ENABLED: '1'
+      K3S_DIAG_DIR: ${{ github.workspace }}/artifacts/k3s-forward-diag
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+
+      - name: 自测：FORWARD 链取证/干预脚本（离线桩）
+        # 盲区 (c)：干预脚本若在真集群上跑错（插错链、造出重复规则、动到别的后端），
+        # 会把「干预失败」伪装成「机制证伪」。先用离线桩跑一遍脚本自身的行为契约。
+        # continue-on-error：自测失败不阻断取证（自测结论由分析脚本按日志判定）。
+        continue-on-error: true
+        run: bash scripts/selftest_k3s_forward_chain.sh
 
       - name: 安装 Python 3.11
         uses: actions/setup-python@v7
@@ -333,6 +380,14 @@ jobs:
         run: |
           kubectl wait --for=condition=Ready node --all --timeout=300s
           kubectl get nodes -o wide
+
+      - name: 采集组件清单与网络后端状态（盲区 c 取证）
+        # E6 判据：kube-router/kube-proxy 是否是 Pod、crictl 镜像里有没有 flannel/
+        # kube-proxy/kube-router（预期为空 ⇒ 佐证组件编在 k3s 进程内）、
+        # iptables 后端（legacy/nft）版本、k3s 日志里 flannel bootstrap 与
+        # kube-proxy sync 的时序。放在节点 Ready 之后、业务部署之前。
+        continue-on-error: true
+        run: bash scripts/k3s-forward-chain-diag.sh inventory
 
       - name: 构建并导入链路业务镜像
         # 为什么补这一步：本 job 此前只装集群不部署服务，于是各链路用例整体 SKIPPED
@@ -411,6 +466,19 @@ jobs:
           fi
           kubectl -n shuqing get pods -o wide | head -40
 
+      - name: FORWARD 链规则层干预（盲区 c 干预臂）
+        # 组件级对照臂的**唯一**干预点：只改 filter 表 FORWARD 链的规则位置/存在性，
+        # 不动 nat 表、不动业务对象、不换任何组件版本（组件编在 k3s 进程内，换不了）。
+        # 动作由 workflow_dispatch 输入给定（none = 对照臂）。
+        # 放在业务部署之后、探针之前 ⇒ 干预到探测的间隔最短
+        # （kube-proxy 的跳转规则仅在 doFullSync 时安装，FullSyncPeriod=1h；
+        #  v1.36 的 EnsureRule 只补不挪 ⇒ 探针窗口内不会被搬回）。
+        # continue-on-error：干预失败由 E5a 判该臂 INVALID，不阻断取证。
+        continue-on-error: true
+        env:
+          ACTION: ${{ inputs.forwards_chain_action || 'none' }}
+        run: bash scripts/k3s-forward-chain-intervention.sh "$ACTION"
+
       - name: 探测无端点 Service 的 kube-proxy 行为
         # 台账 #35 遗留盲区补验：同一集群内对「无 Endpoints 的 Service」取
         # 宿主机/Pod 两个视角的连接耗时与失败类型，并导出 kube-proxy 的 iptables
@@ -420,6 +488,18 @@ jobs:
         # 打出 POD_NETNS_*/ICMP_CAPTURE_* 标记，由分析脚本按「取证不可用」判读）。
         continue-on-error: true
         run: bash scripts/probe-endpointless-service.sh shuqing
+
+      - name: 上传 FORWARD 链取证工件（盲区 c）
+        # 工件只作补充证据；**主证据是 job 日志**里的标记（DIAG_*/FILTER_SAVE_*/
+        # FORWARD_ORDER_*/INTERVENTION_*），分析脚本按 PREREG 解析日志。
+        # retention 30 天（默认 7 天已导致上一轮 41 轮红轮断言永久过期）。
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k3s-forward-diag-${{ github.run_id }}
+          path: artifacts/k3s-forward-diag
+          retention-days: 30
+          if-no-files-found: warn
 
       - name: 安装集成测试依赖
         run: pip install -r tests/integration/requirements.txt -q
@@ -447,6 +527,8 @@ jobs:
 
   chart-smoke:
     name: Chart Render & Schema Smoke (全量 chart)
+    # 盲区 (c) 组件对照臂：k3s_only=true 时跳过本 job（只跑 k3s-suite）
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.k3s_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -485,6 +567,8 @@ jobs:
   arch-arm64-smoke:
     name: ARM64 Build Smoke (buildx/QEMU, burn-in)
     runs-on: ubuntu-latest
+    # 盲区 (c) 组件对照臂：k3s_only=true 时跳过本 job（只跑 k3s-suite）
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.k3s_only }}
     continue-on-error: true
     timeout-minutes: 45
     steps:
