@@ -2,7 +2,7 @@
 # 多阶段构建：构建阶段
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
-FROM ${BASE_REGISTRY}/library/node:22-alpine AS build
+FROM ${BASE_REGISTRY}/library/node:24-alpine AS build
 
 LABEL org.opencontainers.image.source="https://github.com/Levango7/DataEngineBDP"
 LABEL org.opencontainers.image.description="DataEngineBDP frontend console"
