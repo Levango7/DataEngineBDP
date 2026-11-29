@@ -81,24 +81,45 @@ _filter_has_rules() {
 
 # 选中后端：优先「有规则」的源；都没有规则时退到第一个有 *filter 表头的源；
 # 都没有 ⇒ 返回 1（取证通道不可用）。
+# 2026-11-29 修（Wave1 取证阶段实测）：逐源重试 + 整体两轮扫描 + stderr 不再吞。
+#   与 scripts/k3s-forward-chain-diag.sh 同口径（同一套后端选择语义）。
+BACKEND_RETRIES="${BACKEND_RETRIES:-3}"
+BACKEND_RETRY_SLEEP="${BACKEND_RETRY_SLEEP:-1}"
+
 select_backend() {
-  local pair sbin lbin raw fallback_save="" fallback_tool=""
-  for pair in "${SOURCE_PAIRS[@]}"; do
-    # shellcheck disable=SC2086
-    set -- $pair
-    sbin="$1"
-    lbin="$2"
-    command -v "$sbin" >/dev/null 2>&1 || continue
-    raw="$(run_priv "$sbin" -c -t filter 2>/dev/null || true)"
-    if _filter_has_rules "$raw"; then
-      IPT_TOOL="$lbin"
-      SAVE_TOOL="$sbin"
-      return 0
-    fi
-    if [ -z "$fallback_save" ] && printf '%s\n' "$raw" | grep -q '^\*filter'; then
-      fallback_save="$sbin"
-      fallback_tool="$lbin"
-    fi
+  local round pair sbin lbin raw fallback_save="" fallback_tool="" attempt errf
+  for round in 1 2; do
+    fallback_save=""
+    fallback_tool=""
+    for pair in "${SOURCE_PAIRS[@]}"; do
+      # shellcheck disable=SC2086
+      set -- $pair
+      sbin="$1"
+      lbin="$2"
+      command -v "$sbin" >/dev/null 2>&1 || continue
+      attempt=0
+      while [ "$attempt" -lt "$BACKEND_RETRIES" ]; do
+        attempt=$((attempt + 1))
+        errf="$(mktemp 2>/dev/null || echo "/tmp/k3s_backend_err.$$")"
+        raw="$(run_priv "$sbin" -c -t filter 2>"$errf" || true)"
+        if [ -s "$errf" ]; then
+          printf 'INTERVENTION_BACKEND_ERR source=%s attempt=%s detail=%s\n' \
+            "$sbin" "$attempt" "$(tr '\n' ' ' <"$errf" | cut -c1-240)" >&2
+        fi
+        rm -f "$errf" 2>/dev/null || true
+        if _filter_has_rules "$raw"; then
+          IPT_TOOL="$lbin"
+          SAVE_TOOL="$sbin"
+          return 0
+        fi
+        if [ -z "$fallback_save" ] && printf '%s\n' "$raw" | grep -q '^\*filter'; then
+          fallback_save="$sbin"
+          fallback_tool="$lbin"
+        fi
+        [ "$attempt" -lt "$BACKEND_RETRIES" ] && sleep "$BACKEND_RETRY_SLEEP"
+      done
+    done
+    [ "$round" -lt 2 ] && sleep "$BACKEND_RETRY_SLEEP"
   done
   if [ -n "$fallback_save" ]; then
     IPT_TOOL="$fallback_tool"

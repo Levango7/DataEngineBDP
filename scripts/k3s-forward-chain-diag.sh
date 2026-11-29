@@ -72,24 +72,47 @@ _filter_rule_count() {
 }
 
 # 选中后端：优先「有规则」的源；都没有规则时退到第一个有 *filter 表头的源；都没有 ⇒ 失败
+# 2026-11-29 修（Wave1 取证阶段实测）：逐源重试 + 整体两轮扫描 + stderr 不再吞。
+#   机器上 iptables 是 nf_tables 后端，而 iptables-legacy 是独立且恒空的后端
+#   ⇒ 修前 iptables-save 一旦失败就 fallback 到空 legacy 表（Wave1：A1 20/20、A2 19/20 落空）。
+#   stderr 写 stderr（不进 stdout ⇒ stdout marker 契约与 PREREG §7 不变）。
+BACKEND_RETRIES="${BACKEND_RETRIES:-3}"
+BACKEND_RETRY_SLEEP="${BACKEND_RETRY_SLEEP:-1}"
+
 select_backend() {
-  local pair sbin lbin raw fallback_save="" fallback_tool=""
-  for pair in "${SOURCE_PAIRS[@]}"; do
-    # shellcheck disable=SC2086
-    set -- $pair
-    sbin="$1"
-    lbin="$2"
-    have "$sbin" || continue
-    raw="$(run_priv "$sbin" -c -t filter 2>/dev/null || true)"
-    if _filter_has_rules "$raw"; then
-      SAVE_TOOL="$sbin"
-      IPT_TOOL="$lbin"
-      return 0
-    fi
-    if [ -z "$fallback_save" ] && printf '%s\n' "$raw" | grep -q '^\*filter'; then
-      fallback_save="$sbin"
-      fallback_tool="$lbin"
-    fi
+  local round pair sbin lbin raw fallback_save="" fallback_tool="" attempt errf
+  for round in 1 2; do
+    fallback_save=""
+    fallback_tool=""
+    for pair in "${SOURCE_PAIRS[@]}"; do
+      # shellcheck disable=SC2086
+      set -- $pair
+      sbin="$1"
+      lbin="$2"
+      have "$sbin" || continue
+      attempt=0
+      while [ "$attempt" -lt "$BACKEND_RETRIES" ]; do
+        attempt=$((attempt + 1))
+        errf="$(mktemp 2>/dev/null || echo "/tmp/k3s_backend_err.$$")"
+        raw="$(run_priv "$sbin" -c -t filter 2>"$errf" || true)"
+        if [ -s "$errf" ]; then
+          printf 'DIAG_BACKEND_ERR source=%s attempt=%s detail=%s\n' \
+            "$sbin" "$attempt" "$(tr '\n' ' ' <"$errf" | cut -c1-240)" >&2
+        fi
+        rm -f "$errf" 2>/dev/null || true
+        if _filter_has_rules "$raw"; then
+          SAVE_TOOL="$sbin"
+          IPT_TOOL="$lbin"
+          return 0
+        fi
+        if [ -z "$fallback_save" ] && printf '%s\n' "$raw" | grep -q '^\*filter'; then
+          fallback_save="$sbin"
+          fallback_tool="$lbin"
+        fi
+        [ "$attempt" -lt "$BACKEND_RETRIES" ] && sleep "$BACKEND_RETRY_SLEEP"
+      done
+    done
+    [ "$round" -lt 2 ] && sleep "$BACKEND_RETRY_SLEEP"
   done
   if [ -n "$fallback_save" ]; then
     SAVE_TOOL="$fallback_save"
