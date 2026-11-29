@@ -36,6 +36,7 @@ from llmops.api.routers.deps import get_registry
 from llmops.models.model import ModelFilter, ModelInfo, ModelStatus, ModelType, ModelVersion
 from llmops.services.inference_orchestrator import OrchestratorError
 from llmops.services.model_artifact import S3PresignConfig, resolve_model_artifact_url
+from llmops.services.url_security import SsrfBlockedError, validate_url_security
 from llmops.services.registry import ServiceRegistry
 
 router = APIRouter(prefix="/llmops", tags=["llmops-frontend"])
@@ -155,13 +156,21 @@ async def frontend_register_model_version(
         raise HTTPException(status_code=422, detail="version must be a positive integer")
     versions = await registry.modelService.get_model_versions(model_id)
     next_no = (max(v.version for v in versions) + 1) if versions else 1
+    artifact_uri = (payload.get("artifactUri") or "").strip() or None
+    # 注册期 SSRF 校验：http(s) 直链 artifactUri 必须过政策（仅 http/https +
+    # 拒 userinfo + 发请求前 host 校验），与解析期同源（台账 #142 线2）
+    if artifact_uri and artifact_uri.lower().startswith(("http://", "https://")):
+        try:
+            validate_url_security(artifact_uri)
+        except SsrfBlockedError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
     try:
         created = await registry.modelService.add_model_version(
             model_id,
             ModelVersion(
                 version=req_version or next_no,
                 modelId=model_id,
-                artifactUri=(payload.get("artifactUri") or "").strip() or None,
+                artifactUri=artifact_uri,
                 description=payload.get("description"),
                 sourceRunId=payload.get("sourceRunId"),
             ),

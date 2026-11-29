@@ -416,20 +416,20 @@ def test_k8s_deploy_records_model_artifact_url() -> None:
     """G 线：deploy 先建 per-service Secret（URL 只落 Secret），视图记稳定引用，
     Deployment 用 secretKeyRef；signedAt 注解/视图字段就绪（reconcile 重签依赖）。"""
     orch, store, fake = _orch()
-    svc = orch.deploy("t1", {"modelName": "m"}, model_url="https://models.example/own.gguf")
-    assert svc["modelArtifactUrl"] == "https://models.example/own.gguf"  # 非签名 URL 原样
+    svc = orch.deploy("t1", {"modelName": "m"}, model_url="https://8.8.8.8/own.gguf")
+    assert svc["modelArtifactUrl"] == "https://8.8.8.8/own.gguf"  # 非签名 URL 原样
     assert svc.get("modelUrlSignedAt")  # 重签判定时间戳
     # Secret 先于 Deployment；URL 只在 Secret，不在 Deployment spec
     secret_call = next(call for call in fake.calls if call[0] == "create_secret")
     deploy_call = next(call for call in fake.calls if call[0] == "create_deploy")
     assert fake.calls.index(secret_call) < fake.calls.index(deploy_call)
     sbody = secret_call[2]
-    assert sbody["stringData"]["model-url"] == "https://models.example/own.gguf"
+    assert sbody["stringData"]["model-url"] == "https://8.8.8.8/own.gguf"
     assert sbody["metadata"]["annotations"]["llmops.sq/model-url-signed-at"] == svc["modelUrlSignedAt"]
     init = deploy_call[2]["spec"]["template"]["spec"]["initContainers"][0]
     ref = init["env"][0]["valueFrom"]["secretKeyRef"]
     assert ref["key"] == "model-url" and ref["name"].endswith("-model-url")
-    assert "https://models.example" not in str(deploy_call[2])  # URL 不落 Deployment manifest
+    assert "https://8.8.8.8" not in str(deploy_call[2])  # URL 不落 Deployment manifest
 
 
 @pytest.mark.asyncio
@@ -447,7 +447,7 @@ async def test_deploy_route_resolves_registered_model(monkeypatch) -> None:
         ModelInfo(id=str(_uuid.uuid4()), name="own-model", type=ModelType.BASE)
     )
     await app.state.registry.modelService.add_model_version(
-        model.id, ModelVersion(version=1, modelId=model.id, artifactUri="https://models.example/own.gguf")
+        model.id, ModelVersion(version=1, modelId=model.id, artifactUri="https://8.8.8.8/own.gguf")
     )
     client = TestClient(app)
     r = client.post(
@@ -455,13 +455,13 @@ async def test_deploy_route_resolves_registered_model(monkeypatch) -> None:
         json={"modelName": "own-model", "modelVersion": "1", "replicas": 1},
     )
     assert r.status_code == 201, r.text
-    assert r.json()["modelArtifactUrl"] == "https://models.example/own.gguf"
+    assert r.json()["modelArtifactUrl"] == "https://8.8.8.8/own.gguf"
     sbody = next(call[2] for call in fake.calls if call[0] == "create_secret")
-    assert sbody["stringData"]["model-url"] == "https://models.example/own.gguf"
+    assert sbody["stringData"]["model-url"] == "https://8.8.8.8/own.gguf"
     body = next(call[2] for call in fake.calls if call[0] == "create_deploy")
     init = body["spec"]["template"]["spec"]["initContainers"][0]
     assert init["env"][0]["valueFrom"]["secretKeyRef"]["key"] == "model-url"
-    assert "https://models.example" not in str(body)  # URL 不落 Deployment manifest（G 线泄漏面规则）
+    assert "https://8.8.8.8" not in str(body)  # URL 不落 Deployment manifest（G 线泄漏面规则）
 
 
 # ---------------------------------------------------------------- G 线：稳定引用与重签
@@ -505,7 +505,7 @@ def test_stable_ref_for_presigned_and_plain() -> None:
         "&X-Amz-Signature=abc123"
     )
     assert kio._stable_ref_for(presigned) == "s3://demo-bucket/models/qwen.gguf"
-    assert kio._stable_ref_for("https://models.example/own.gguf") == "https://models.example/own.gguf"
+    assert kio._stable_ref_for("https://8.8.8.8/own.gguf") == "https://8.8.8.8/own.gguf"
     # 无法反解的签名 URL（如 virtual-host）⇒ 脱敏占位，绝不回显签名
     weird = "https://demo-bucket.s3.internal:9000/models/qwen.gguf?X-Amz-Signature=abc"
     assert "X-Amz-Signature" not in kio._stable_ref_for(weird)
@@ -581,7 +581,7 @@ def test_reconcile_skips_fresh_signed_at() -> None:
 def test_reconcile_skips_fresh_signed_or_static_urls() -> None:
     """signedAt 新鲜（< TTL/2）或静态 http(s) 引用 ⇒ 不触发重签."""
     orch, store, fake = _orch()
-    svc = orch.deploy("t1", {"modelName": "m"}, model_url="https://models.example/own.gguf")
+    svc = orch.deploy("t1", {"modelName": "m"}, model_url="https://8.8.8.8/own.gguf")
     fake.list_items = [_seen_deploy(svc["id"])]
     orch.reconcile()
     assert not [c for c in fake.calls if c[0] == "patch_secret"]  # 静态 URL 不重签
