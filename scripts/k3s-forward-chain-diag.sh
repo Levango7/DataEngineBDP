@@ -63,12 +63,33 @@ have() { command -v "$1" >/dev/null 2>&1; }
 # 注意：`iptables-save -c` 的规则行带计数器前缀 `[pkts:bytes] -A CHAIN ...`，
 #   只用 `^-A ` 匹配会**永远匹配不到** ⇒ 选源逻辑会误判「该后端无规则」。
 #   故此处兼容两种形态。
+#
+# 2026-11-29 修（Wave2 取证阶段实测，取证实现缺陷、**非判据缺陷**）：
+#   修前是 `printf '%s\n' "$1" | grep -qE '…'`。`grep -q` 命中即退出，
+#   上游 printf 收 **SIGPIPE(141)**；本脚本开了 `set -o pipefail`
+#   ⇒ 管道状态变成 141 ⇒ **「有规则的大表」被判成「空表」**。
+#   实证：Wave2 的 A2r 臂 job 日志 752 行 "Broken pipe"（376 次事件），
+#   导致取证通道整条失效、干预臂判 INVALID。
+#   现改为 bash 内建正则匹配整段文本：**无子进程、无管道、无 SIGPIPE 面**；
+#   语义与修前 grep 完全等价（仍是「行首锚定」）。
+#   配套回归用例见 scripts/selftest_k3s_forward_chain.sh 用例组 4（大载荷）。
+NL=$'\n'
+_FILTER_RULE_RE='(^|'"$NL"')(\[[0-9]+:[0-9]+\][[:space:]]+-A[[:space:]]|-A[[:space:]])'
+_FILTER_HEADER_RE='(^|'"$NL"')\*filter'
+
 _filter_has_rules() {
-  printf '%s\n' "$1" | grep -qE '^\[[0-9]+:[0-9]+\][[:space:]]+-A[[:space:]]|^-A[[:space:]]'
+  [[ $1 =~ $_FILTER_RULE_RE ]]
 }
 
+# 规则行计数：改用 herestring 喂给 `grep -c`（**没有管道**）。
+# `grep -c` 会读完整个输入、不会早退 ⇒ 上游不会收到 SIGPIPE。
 _filter_rule_count() {
-  printf '%s\n' "$1" | grep -cE '^\[[0-9]+:[0-9]+\][[:space:]]+-A[[:space:]]|^-A[[:space:]]' || true
+  grep -cE '^\[[0-9]+:[0-9]+\][[:space:]]+-A[[:space:]]|^-A[[:space:]]' <<< "$1" || true
+}
+
+# filter 表头是否存在（存在以 `*filter` 开头的行）
+_filter_has_header() {
+  [[ $1 =~ $_FILTER_HEADER_RE ]]
 }
 
 # 选中后端：优先「有规则」的源；都没有规则时退到第一个有 *filter 表头的源；都没有 ⇒ 失败
@@ -105,7 +126,7 @@ select_backend() {
           IPT_TOOL="$lbin"
           return 0
         fi
-        if [ -z "$fallback_save" ] && printf '%s\n' "$raw" | grep -q '^\*filter'; then
+        if [ -z "$fallback_save" ] && _filter_has_header "$raw"; then
           fallback_save="$sbin"
           fallback_tool="$lbin"
         fi
@@ -127,11 +148,11 @@ select_backend() {
 # ────────────────────────────────────────────────────────────────────────────
 emit_inventory() {
   echo "DIAG_INVENTORY_BEGIN"
-  echo "DIAG_K3S_VERSION raw=$(k3s --version 2>/dev/null | head -1 || true)"
+  echo "DIAG_K3S_VERSION raw=$(k3s --version 2>/dev/null | sed -n '1p' || true)"
   local v
   for v in iptables iptables-legacy iptables-nft iptables-save nft; do
     if have "$v"; then
-      echo "DIAG_IPTABLES_VERSION tool=${v} raw=$("$v" --version 2>/dev/null | head -1 || true)"
+      echo "DIAG_IPTABLES_VERSION tool=${v} raw=$("$v" --version 2>/dev/null | sed -n '1p' || true)"
     else
       echo "DIAG_IPTABLES_VERSION tool=${v} raw=absent"
     fi
@@ -141,10 +162,15 @@ emit_inventory() {
   kubectl -n kube-system get pods -o wide 2>/dev/null || echo "KUBE_SYSTEM_PODS_UNAVAILABLE"
   echo "DIAG_KUBE_SYSTEM_PODS_END"
 
-  local kr="no"
-  if kubectl -n kube-system get pods -o name 2>/dev/null | grep -qi 'kube-router'; then
-    kr="yes"
-  fi
+  local kr="no" kr_pods=""
+  # 2026-11-29 修（同类 SIGPIPE 面）：修前是 `kubectl … | grep -qi 'kube-router'`。
+  # `grep -q` 命中即退出 → 上游 kubectl 收 SIGPIPE(141)；本脚本开了 `set -o pipefail`
+  # ⇒ 「有 kube-router Pod」会被误判成「没有」。
+  # 改为：先把 Pod 名单取回文本，再用 bash 内建模式匹配（无管道、无子进程）。
+  kr_pods="$(kubectl -n kube-system get pods -o name 2>/dev/null || true)"
+  case "$kr_pods" in
+    *[Kk][Uu][Bb][Ee]-[Rr][Oo][Uu][Tt][Ee][Rr]*) kr="yes" ;;
+  esac
   echo "DIAG_KUBE_ROUTER_PRESENT value=${kr}"
 
   echo "DIAG_CRICTL_IMAGES_BEGIN"
@@ -157,13 +183,16 @@ emit_inventory() {
   ip route show 2>/dev/null || echo "IP_ROUTE_UNAVAILABLE"
 
   # k3s 日志时序：flannel 的 bootstrap 与 kube-proxy 的 sync 谁先谁后
+  # 2026-11-29 修（同类 SIGPIPE 面）：`head -40` 命中 40 行即退出会让上游 grep 收
+  # SIGPIPE(141)，在 pipefail 下让 `|| echo …_UNAVAILABLE` 分支**误触发**（明明取到了日志）。
+  # 改用 `sed -n '1,40p'`：输出仍是前 40 行，但 sed 会读完整个输入 ⇒ 上游不会 SIGPIPE。
   echo "DIAG_K3S_LOG_FLANNEL"
   journalctl -u k3s --no-pager 2>/dev/null \
-    | grep -iE 'flannel|FLANNEL-FWD|bootstrap done' | head -40 \
+    | grep -iE 'flannel|FLANNEL-FWD|bootstrap done' | sed -n '1,40p' \
     || echo "K3S_LOG_FLANNEL_UNAVAILABLE"
   echo "DIAG_K3S_LOG_PROXY"
   journalctl -u k3s --no-pager 2>/dev/null \
-    | grep -iE 'proxy|SyncProxyRules|iptables proxier' | head -40 \
+    | grep -iE 'proxy|SyncProxyRules|iptables proxier' | sed -n '1,40p' \
     || echo "K3S_LOG_PROXY_UNAVAILABLE"
 
   if [ -n "$DIAG_DIR" ]; then
@@ -215,7 +244,9 @@ emit_snapshot() {
   # FORWARD 链顺序（-P 行是链策略，-A 行才是规则；两者都原样保留）
   local order policy
   order="$(run_priv "$listbin" -t filter -S FORWARD 2>/dev/null || true)"
-  policy="$(printf '%s\n' "$order" | awk '/^-P FORWARD /{print $3; exit}')"
+  # 2026-11-29 修（同类 SIGPIPE 面）：修前是 `printf '%s\n' "$order" | awk …{exit}`，
+  # awk 的 `exit` 会让上游 printf 收 SIGPIPE(141)。改用 herestring 喂给 awk：无管道 ⇒ 无 SIGPIPE。
+  policy="$(awk '/^-P FORWARD /{print $3; exit}' <<< "$order")"
   echo "FORWARD_ORDER_BEGIN label=${label}"
   printf '%s\n' "$order"
   echo "FORWARD_ORDER_END label=${label}"

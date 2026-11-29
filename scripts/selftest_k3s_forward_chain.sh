@@ -16,6 +16,9 @@
 #   变异对照：把桩改坏（-I 不生效 / -D 不生效 / 规则原文被改 /
 #             竞态导致 KUBE-SERVICES 跳转被重复写入两次），
 #             断言必须**转红**——否则说明断言本身没在测东西。
+#   大载荷回归（用例组 4）：把 filter 表灌到 ~1 MiB 并把 legacy/nft 后端设为
+#             「save 空 + list 空」，断言取证/干预脚本仍选中正确的后端——
+#             覆盖「`printf | grep -q` 在大表上因 SIGPIPE 把有规则判成空表」的缺陷。
 #
 # 用法:
 #   bash scripts/selftest_k3s_forward_chain.sh            # 正常自测
@@ -63,6 +66,13 @@ CMD = os.environ.get("STUB_CMD", os.path.basename(sys.argv[0]))
 MUTATE = os.environ.get("STUB_MUTATE", "")
 EMPTY_SOURCES = set(x for x in os.environ.get("STUB_EMPTY_SOURCES", "").split(",") if x)
 NO_SOURCES = os.environ.get("STUB_NO_SOURCES", "") == "1"
+# 2026-11-29 新增：让某个后端的 **-S 列链** 也返回空。
+# 现实里 iptables-legacy 是独立且恒空的后端：save 空、list 也空。
+# 桩此前 save/list 不分后端 ⇒ 无法复现「选错后端」的真实后果。
+EMPTY_LIST_TOOLS = set(x for x in os.environ.get("STUB_EMPTY_LIST_TOOLS", "").split(",") if x)
+# 2026-11-29 新增：把 filter 表灌成大载荷（远超任何管道缓冲），
+# 用来覆盖 SIGPIPE 竞态（修前 `printf | grep -q` 在大表上会把「有规则」判成「空表」）。
+BIG_RULES = int(os.environ.get("STUB_BIG_RULES", "0") or "0")
 
 
 def load():
@@ -109,6 +119,17 @@ def seed():
              "pkts": 0, "bytes": 0},
         ],
     }
+    if BIG_RULES > 0:
+        # 大载荷：单独放在 BIGFILL 链，不污染 FORWARD 链的规则数/顺序断言
+        st["chains"]["BIGFILL"] = {
+            "policy": "ACCEPT",
+            "rules": [
+                {"args": ["-m", "comment", "--comment",
+                          "filler-%06d-%s" % (i, "x" * 120), "-j", "ACCEPT"],
+                 "pkts": 0, "bytes": 0}
+                for i in range(BIG_RULES)
+            ],
+        }
     save(st)
     print("STUB_SEEDED")
 
@@ -153,6 +174,8 @@ def do_save(table):
 
 
 def do_list(chain):
+    if CMD in EMPTY_LIST_TOOLS:
+        return ""
     st = load()
     chains = st.get("chains", {})
     c = chains.get(chain)
@@ -503,6 +526,40 @@ if [ -n "$MUT" ]; then
 else
   echo "SELFTEST_MUTATION id=none"
 fi
+
+# ── 用例组 4：大载荷回归（SIGPIPE 竞态覆盖面） ────────────────────────────
+# 为什么需要它：
+#   修前 `_filter_has_rules` / `_filter_has_header` 用 `printf '%s\n' "$1" | grep -qE '…'`，
+#   而本脚本开了 `set -o pipefail`：`grep -q` 命中即退出 → 上游 printf 收 SIGPIPE(141)
+#   → 管道状态变成 141 → 「有规则的大表」被判成「空表」。
+#   实证：Wave2 的 A2r 臂 job 日志 752 行 "Broken pipe"（376 次事件），
+#   导致取证通道整条失效、干预臂判 INVALID。
+#   本组用例把 filter 表灌到 ~1 MiB（远超任何管道缓冲），
+#   并把 legacy / nft 后端设成「save 空 + list 空」（与真机 iptables-legacy 恒空一致）：
+#   若代码仍走「printf | grep -q」，就会误判空表并回退到空后端 ⇒ 断言转红。
+BIG_RULES=6000
+export STUB_BIG_RULES="$BIG_RULES"
+export STUB_EMPTY_SOURCES="iptables-legacy-save,iptables-nft-save"
+export STUB_EMPTY_LIST_TOOLS="iptables-legacy,iptables-nft"
+reset_state
+OUT="${WORK}/snap_big.txt"
+bash "$DIAG" snapshot pod_before_big 10.43.0.5 > "$OUT" 2>&1
+expect_contains T13_big_backend "$OUT" "DIAG_BACKEND source=iptables-save tool=iptables rules=$((5 + BIG_RULES))"
+expect_contains T13_big_filter_begin "$OUT" "FILTER_SAVE_BEGIN source=iptables-save"
+expect_not_contains T13_big_no_brokenpipe "$OUT" "Broken pipe"
+expect_not_contains T13_big_not_legacy "$OUT" "source=iptables-legacy-save"
+expect_not_contains T13_big_not_nft "$OUT" "source=iptables-nft-save"
+
+reset_state
+OUT="${WORK}/int_big.txt"
+bash "$INTERV" move_end > "$OUT" 2>&1
+expect_contains T14_big_interv_ok "$OUT" "INTERVENTION_RESULT action=move_end status=ok"
+expect_contains T14_big_backend "$OUT" "INTERVENTION_BACKEND source=iptables-save tool=iptables"
+expect_not_contains T14_big_no_brokenpipe "$OUT" "Broken pipe"
+expect_not_contains T14_big_not_legacy "$OUT" "INTERVENTION_BACKEND source=iptables-legacy-save"
+
+unset STUB_BIG_RULES STUB_EMPTY_SOURCES STUB_EMPTY_LIST_TOOLS
+reset_state
 
 echo "SELFTEST_SUMMARY pass=${PASS} fail=${FAIL}"
 if [ "$FAIL" -ne 0 ]; then

@@ -75,8 +75,28 @@ run_priv() {
 
 # filter 表里是否含规则行（兼容 `iptables-save -c` 的 [pkts:bytes] 前缀；
 #   只匹配 `^-A ` 会永远匹配不到 ⇒ 选源逻辑会把「有规则的后端」误判成空后端）
+#
+# 2026-11-29 修（Wave2 取证阶段实测，取证实现缺陷、**非判据缺陷**）：
+#   修前是 `printf '%s\n' "$1" | grep -qE '…'`。`grep -q` 命中即退出，
+#   上游 printf 收 **SIGPIPE(141)**；本脚本开了 `set -o pipefail`
+#   ⇒ 管道状态变成 141 ⇒ **「有规则的大表」被判成「空表」**。
+#   实证：Wave2 的 A2r 臂 job 日志 752 行 "Broken pipe"（376 次事件；
+#   本文件 :79 占 24 行/12 次、:115 占 12 行/6 次），
+#   导致干预臂取到空的 legacy 后端 ⇒ E5a 判 failed ⇒ 干预臂判 INVALID。
+#   现改为 bash 内建正则匹配整段文本：**无子进程、无管道、无 SIGPIPE 面**；
+#   语义与修前 grep 完全等价（仍是「行首锚定」）。
+#   配套回归用例见 scripts/selftest_k3s_forward_chain.sh 用例组 4（大载荷）。
+NL=$'\n'
+_FILTER_RULE_RE='(^|'"$NL"')(\[[0-9]+:[0-9]+\][[:space:]]+-A[[:space:]]|-A[[:space:]])'
+_FILTER_HEADER_RE='(^|'"$NL"')\*filter'
+
 _filter_has_rules() {
-  printf '%s\n' "$1" | grep -qE '^\[[0-9]+:[0-9]+\][[:space:]]+-A[[:space:]]|^-A[[:space:]]'
+  [[ $1 =~ $_FILTER_RULE_RE ]]
+}
+
+# filter 表头是否存在（存在以 `*filter` 开头的行）
+_filter_has_header() {
+  [[ $1 =~ $_FILTER_HEADER_RE ]]
 }
 
 # 选中后端：优先「有规则」的源；都没有规则时退到第一个有 *filter 表头的源；
@@ -112,7 +132,7 @@ select_backend() {
           SAVE_TOOL="$sbin"
           return 0
         fi
-        if [ -z "$fallback_save" ] && printf '%s\n' "$raw" | grep -q '^\*filter'; then
+        if [ -z "$fallback_save" ] && _filter_has_header "$raw"; then
           fallback_save="$sbin"
           fallback_tool="$lbin"
         fi
@@ -155,7 +175,10 @@ jump_ordinal() {
 # 同前缀的其它链名（k8s 的 service 链形如 KUBE-SVC-<hash>，此处只按精确 target 计）
 jump_line_text() {
   local target="$1"
-  chain_rules | grep -E -- "-j ${target}$" | head -1 || true
+  # 2026-11-29 修（同类 SIGPIPE 面）：`head -1` 会让上游 grep 收 SIGPIPE(141)，
+  # 在 pipefail 下把整条管道状态变成 141（虽有 `|| true` 兜底，但会掩盖真实状态）。
+  # 改用 `sed -n '1p'`：输出仍是第一行，但 sed 会读完整个输入 ⇒ 上游不会 SIGPIPE。
+  chain_rules | grep -E -- "-j ${target}$" | sed -n '1p' || true
 }
 
 # 某 target 的跳转规则出现次数
