@@ -36,8 +36,8 @@ from llmops.api.routers.deps import get_registry
 from llmops.models.model import ModelFilter, ModelInfo, ModelStatus, ModelType, ModelVersion
 from llmops.services.inference_orchestrator import OrchestratorError
 from llmops.services.model_artifact import S3PresignConfig, resolve_model_artifact_url
-from llmops.services.url_security import SsrfBlockedError, validate_url_security
 from llmops.services.registry import ServiceRegistry
+from llmops.services.url_security import SsrfBlockedError, validate_url_security
 
 router = APIRouter(prefix="/llmops", tags=["llmops-frontend"])
 

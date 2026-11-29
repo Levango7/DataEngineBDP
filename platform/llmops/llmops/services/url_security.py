@@ -30,14 +30,7 @@ def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     # 显式段检查对齐 common-security UrlSecurityValidator 口径。
     if ip.version == 4 and ip.packed[0] == 100 and (ip.packed[1] & 0xC0) == 64:
         return True
-    return (
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_reserved
-        or ip.is_multicast
-        or ip.is_unspecified
-    )
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
 
 
 def validate_host(host: str) -> None:

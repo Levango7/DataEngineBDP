@@ -90,14 +90,18 @@ async def test_resolve_non_http_artifact_returns_none() -> None:
 
 @pytest.mark.asyncio
 async def test_resolve_explicit_version() -> None:
-    svc = await _service_with_versions("m", [(1, "https://8.8.8.8/v1.gguf", False), (2, "https://8.8.8.8/v2.gguf", False)])
+    svc = await _service_with_versions(
+        "m", [(1, "https://8.8.8.8/v1.gguf", False), (2, "https://8.8.8.8/v2.gguf", False)]
+    )
     assert await resolve_model_artifact_url(_Registry(svc), "m", "2") == "https://8.8.8.8/v2.gguf"
     assert await resolve_model_artifact_url(_Registry(svc), "m", 1) == "https://8.8.8.8/v1.gguf"
 
 
 @pytest.mark.asyncio
 async def test_resolve_production_version_when_unspecified() -> None:
-    svc = await _service_with_versions("m", [(1, "https://8.8.8.8/v1.gguf", False), (2, "https://8.8.8.8/v2.gguf", True)])
+    svc = await _service_with_versions(
+        "m", [(1, "https://8.8.8.8/v1.gguf", False), (2, "https://8.8.8.8/v2.gguf", True)]
+    )
     assert await resolve_model_artifact_url(_Registry(svc), "m", None) == "https://8.8.8.8/v2.gguf"
 
 
@@ -115,7 +119,9 @@ def test_pick_version_latest_when_no_production() -> None:
 @pytest.mark.asyncio
 async def test_mock_store_first_version_is_production() -> None:
     """记录 mock 语义：首个版本自动 production ⇒ 不传版本选中它（真实仓由 set_production 决定）."""
-    svc = await _service_with_versions("m", [(1, "https://8.8.8.8/v1.gguf", False), (3, "https://8.8.8.8/v3.gguf", False)])
+    svc = await _service_with_versions(
+        "m", [(1, "https://8.8.8.8/v1.gguf", False), (3, "https://8.8.8.8/v3.gguf", False)]
+    )
     assert await resolve_model_artifact_url(_Registry(svc), "m", None) == "https://8.8.8.8/v1.gguf"
 
 
