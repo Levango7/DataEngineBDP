@@ -3,6 +3,7 @@ package com.levango7.dataenginebdp.sqlgateway.virtual.adapter;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.levango7.dataenginebdp.common.security.UrlSecurityValidator;
 import com.levango7.dataenginebdp.sqlgateway.virtual.ColumnDefinition;
 import com.levango7.dataenginebdp.sqlgateway.virtual.VirtualTableDefinition;
 import org.slf4j.Logger;
@@ -80,6 +81,12 @@ public class RestVirtualAdapter implements VirtualAdapter {
         String url = baseUrl.endsWith("/")
                 ? baseUrl.substring(0, baseUrl.length() - 1) + definition.getSourceObject()
                 : baseUrl + definition.getSourceObject();
+        // 查询期 SSRF 校验：仅 http/https + 拒 userinfo + 发请求前 host 校验（台账 #142）
+        try {
+            UrlSecurityValidator.validateUrl(url);
+        } catch (IllegalArgumentException e) {
+            throw new VirtualAdapterException("REST_URL_BLOCKED", "URL 未通过安全校验（仅允许 http/https 公网地址）");
+        }
 
         try {
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
@@ -93,7 +100,14 @@ public class RestVirtualAdapter implements VirtualAdapter {
             // 注入 headers
             Object headersObj = config.get("headers");
             if (headersObj instanceof Map<?, ?> headersMap) {
-                headersMap.forEach((k, v) -> reqBuilder.header(k.toString(), v.toString()));
+                headersMap.forEach((k, v) -> {
+                    String key = k.toString();
+                    String value = v.toString();
+                    // headers 双控：禁 Host/Authorization/X-Forwarded-*/Proxy-* 与 CRLF 注入
+                    if (isHeaderAllowed(key, value)) {
+                        reqBuilder.header(key, value);
+                    }
+                });
             }
             if (authToken != null && !authToken.isBlank()) {
                 reqBuilder.header("Authorization", "Bearer " + authToken);
@@ -103,7 +117,7 @@ public class RestVirtualAdapter implements VirtualAdapter {
 
             if (response.statusCode() != 200) {
                 throw new VirtualAdapterException("REST_HTTP_ERROR",
-                        "REST API 返回非 200 状态码: " + response.statusCode() + " body=" + response.body());
+                        "REST API 返回非 200 状态码: " + response.statusCode());
             }
 
             JsonNode root = objectMapper.readTree(response.body());
@@ -166,6 +180,8 @@ public class RestVirtualAdapter implements VirtualAdapter {
             String url = baseUrl.endsWith("/")
                     ? baseUrl.substring(0, baseUrl.length() - 1) + definition.getSourceObject()
                     : baseUrl + definition.getSourceObject();
+            // 测试连接同源 SSRF 校验（失败按未连通处理）
+            UrlSecurityValidator.validateUrl(url);
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(5))
@@ -181,6 +197,25 @@ public class RestVirtualAdapter implements VirtualAdapter {
     @Override
     public void close() {
         log.debug("REST 适配器关闭");
+    }
+
+    /** headers 白名单+禁列表双控：禁 Host/Authorization、X-Forwarded- 前缀、Proxy- 前缀与 CRLF（键值均不得含 CR/LF）。 */
+    private static boolean isHeaderAllowed(String key, String value) {
+        if (key == null || value == null) {
+            return false;
+        }
+        if (key.indexOf('\r') >= 0 || key.indexOf('\n') >= 0
+                || value.indexOf('\r') >= 0 || value.indexOf('\n') >= 0) {
+            return false;
+        }
+        String lower = key.toLowerCase(java.util.Locale.ROOT);
+        if (lower.equals("host") || lower.equals("authorization")) {
+            return false;
+        }
+        if (lower.startsWith("x-forwarded-") || lower.startsWith("proxy-")) {
+            return false;
+        }
+        return true;
     }
 
     /**

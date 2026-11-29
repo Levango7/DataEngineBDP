@@ -1,6 +1,9 @@
 package com.levango7.dataenginebdp.sqlgateway.virtual;
 
+import com.levango7.dataenginebdp.common.security.UrlSecurityValidator;
 import com.levango7.dataenginebdp.sqlgateway.virtual.adapter.VirtualAdapter;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.levango7.dataenginebdp.sqlgateway.virtual.adapter.VirtualAdapterException;
 import com.levango7.dataenginebdp.sqlgateway.virtual.adapter.VirtualAdapterRegistry;
 import com.levango7.dataenginebdp.sqlgateway.virtual.materialize.MaterializationScheduler;
@@ -160,7 +163,21 @@ public class VirtualTableService {
             def.setDataSourceType(newDefinition.getDataSourceType());
         }
         if (newDefinition.getConnectionConfig() != null) {
-            def.setConnectionConfig(newDefinition.getConnectionConfig());
+            String newConfig = newDefinition.getConnectionConfig();
+            // 脱敏回显掩码不得覆盖真值：掩码时保留原 authToken，其余字段按新值
+            String merged = maskAuthTokenMerge(def.getConnectionConfig(), newConfig);
+            if (merged != null) {
+                def.setConnectionConfig(merged);
+            } else {
+                // 注册期同源校验：更新 baseUrl 前同样过 SSRF 校验（按更新后的数据源类型）
+                if (def.getDataSourceType() == DataSourceType.REST) {
+                    String baseUrl = extractBaseUrl(newConfig);
+                    if (baseUrl != null && !baseUrl.isBlank()) {
+                        UrlSecurityValidator.validateUrl(baseUrl);
+                    }
+                }
+                def.setConnectionConfig(newConfig);
+            }
         }
         if (newDefinition.getSourceObject() != null) {
             def.setSourceObject(newDefinition.getSourceObject());
@@ -308,6 +325,56 @@ public class VirtualTableService {
     }
 
     /**
+     * 注册期 SSRF 校验：REST 类型的 baseUrl 必须过政策（仅 http/https +
+     * 拒 userinfo + 发请求前 host 校验），与查询期 adapter 校验同源。
+     */
+    private void validateRestBaseUrl(VirtualTableDefinition definition) {
+        if (definition.getDataSourceType() != DataSourceType.REST) {
+            return;
+        }
+        String baseUrl = extractBaseUrl(definition.getConnectionConfig());
+        if (baseUrl != null && !baseUrl.isBlank()) {
+            UrlSecurityValidator.validateUrl(baseUrl);
+        }
+    }
+
+    /** 从 connectionConfig JSON 提取 baseUrl（解析失败按无 baseUrl 处理，交由下游语法校验）。 */
+    private static String extractBaseUrl(String connectionConfig) {
+        if (connectionConfig == null || connectionConfig.isBlank()) {
+            return null;
+        }
+        try {
+            JsonNode root = new ObjectMapper().readTree(connectionConfig);
+            JsonNode baseUrl = root.get("baseUrl");
+            return baseUrl != null && baseUrl.isTextual() ? baseUrl.asText() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 脱敏回显掩码合并：newConfig 的 authToken 为掩码时保留原值；否则返回 null 走正常校验。 */
+    private static String maskAuthTokenMerge(String oldConfig, String newConfig) {
+        try {
+            ObjectMapper om = new ObjectMapper();
+            JsonNode newRoot = om.readTree(newConfig);
+            JsonNode token = newRoot.get("authToken");
+            if (token == null || !token.isTextual() || !"********".equals(token.asText())) {
+                return null;
+            }
+            JsonNode oldRoot = oldConfig != null && !oldConfig.isBlank() ? om.readTree(oldConfig) : null;
+            if (oldRoot != null && oldRoot.get("authToken") != null) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) newRoot)
+                        .put("authToken", oldRoot.get("authToken").asText());
+            } else {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) newRoot).remove("authToken");
+            }
+            return om.writeValueAsString(newRoot);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
      * 校验虚拟表定义必填字段。
      *
      * @param definition 虚拟表定义
@@ -332,5 +399,6 @@ public class VirtualTableService {
         if (definition.getSourceObject() == null || definition.getSourceObject().isBlank()) {
             throw new IllegalArgumentException("外部源对象不能为空");
         }
+        validateRestBaseUrl(definition);
     }
 }
