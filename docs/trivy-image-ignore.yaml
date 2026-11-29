@@ -69,19 +69,19 @@ vulnerabilities:
   # ---- node:22-alpine（frontend 构建阶段）：命中都在镜像自带的 npm 依赖里，同线无更新构建 ----
   - id: CVE-2026-102276
     statement: "node 22-alpine(22.23.3) 自带 npm 的 brace-expansion 2.0.2；SARIF 修复线 2.1.5/3.0.7/5.0.10；同线无更新构建 ⇒ 需 npm 内容更新或跨大版本跃迁（本仓暂无实测干净的 node tag）"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
   - id: CVE-2026-102278
     statement: "同上，brace-expansion 2.0.2 → 2.1.6/3.0.8/5.0.11"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
   - id: CVE-2026-13149
     statement: "同上，brace-expansion 2.0.2 → 2.1.2/1.1.16/5.0.7"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
   - id: CVE-2026-14257
     statement: "同上，brace-expansion 2.0.2 → 2.1.3/3.0.3/5.0.8"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
   - id: CVE-2026-69152
     statement: "同上，brace-expansion 2.0.2 → 2.1.4/3.0.6/5.0.9"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   # ---- maven:3.9-eclipse-temurin-17：2026-10-28 扫描报基座自带 guava 33.6.0-jre ----
   # CVE-2026-102554（HIGH，修复版 33.7.2）。这个 guava 是 Maven 发行包 lib/ 内的自有依赖，
@@ -90,11 +90,11 @@ vulnerabilities:
   # 解锁：上游 maven 基座重建后（docker run <base> ls lib/guava-*.jar 显示 ≥33.7.2）删掉本条。
   - id: CVE-2026-102554
     statement: "guava 33.6.0-jre（maven 基座 lib/ 自带）→ 33.7.2。仅 maven:3.9-eclipse-temurin-17 构建期基座；不进出货镜像；本仓依赖由根 pom 统一抬到 33.7.2-jre"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   - id: CVE-2026-69192
     statement: "node 22-alpine 自带 npm 的 ip-address 10.1.0 → 10.3.1"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   - id: CVE-2026-54369
     statement: "libacl1 2.3.2-2+b1（HIGH，symlink traversal 提权），同基座引用；上游无修复版，出货侧 --only-upgrade libacl1 已至最新可用补丁；应用层不直接调用 libacl 文件系统操作，利用面窄；风险接受，限期复核"
@@ -112,7 +112,7 @@ vulnerabilities:
   #   扫描/跨线跃迁（与 #74 的 12-01 批同路径，不许挪日期）。
   - id: CVE-2026-111497
     statement: "libbrotli1 1.1.0-2build2 → 1.1.0-2ubuntu0.1（HIGH），maven:3.9-eclipse-temurin-17 基座引用（Ubuntu noble 线）；与已清的 brotli-libs@1.2.0-r1（alpine 半边）同 CVE 跨生态形态，系删除复核 fail-closed 自证后补登记"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   - id: CVE-2026-119373
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
@@ -153,8 +153,8 @@ vulnerabilities:
 
   # ---- maven:3.9-eclipse-temurin-17（18 个 Dockerfile 的构建阶段）----
   - id: CVE-2026-84782
-    statement: "maven 3.9-eclipse-temurin-17（jdk-17.0.20.1+1, 2026-09-25）里 Ubuntu jammy 的 openssl / libssl3t64 3.0.13-0ubuntu3.15 → 3.0.13-0ubuntu3.16；同线无更新构建 ⇒ 等镜像重建（构建阶段基座，不随产物出货）"
-    expired_at: 2026-12-01
+    statement: "maven 3.9-eclipse-temurin-17（jdk-17.0.20.1+1, 2026-09-25）里 Ubuntu noble 的 openssl / libssl3t64 3.0.13-0ubuntu3.15 → 3.0.13-0ubuntu3.16；同线无更新构建 ⇒ 等镜像重建（构建阶段基座，不随产物出货）"
+    expired_at: 2026-12-15
 
   - id: CVE-2026-107494
     statement: "openssl-provider-legacy（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核"
@@ -165,7 +165,7 @@ vulnerabilities:
 
   - id: CVE-2026-9496
     statement: "node 22-alpine 自带 npm 的 pacote（19.0.2 与 20.0.1 两处命中）；随 npm 内容更新清"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   - id: CVE-2026-9538
     statement: "perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核"
@@ -173,11 +173,11 @@ vulnerabilities:
 
   - id: CVE-2026-33671
     statement: "node 22-alpine 自带 npm 的 picomatch 4.0.3；随 npm 内容更新清"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   - id: CVE-2026-48815
     statement: "node 22-alpine 自带 npm 的 sigstore 3.1.0；随 npm 内容更新清"
-    expired_at: 2026-12-01
+    expired_at: 2026-12-15
 
   - id: CVE-2026-76642
     statement: "util-linux failed external mount helper（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade util-linux 族已至最新可用补丁；应用不调用 mount 辅助二进制，利用面窄；风险接受，限期复核"
@@ -248,3 +248,18 @@ vulnerabilities:
 # 处置：新登记 libbrotli1 水位（debian / maven:3.9-eclipse-temurin-17，expired_at 2026-12-01 同批，
 #   非挪日期——原条目已删，这是新暴露面的首次登记）；解锁判据=dpkg 直读 ≥1.1.0-2ubuntu0.1。
 #   余量更正：12-01 批＝8 水位 / 12 CVE（原 7 水位 / 11 CVE + 本条 1/1）。
+# ---- 2026-11-29：12-01 批到期前续期复核（机制内重登记，非挪日期）----
+# 主理人「做吧」授权处置 12-01 到期压力，选续期复核路径（跨线跃迁 24 的兼容性验证作并行侦察、
+#   不在到期压力下赶工）。8 水位 / 12 CVE 逐条重核，expired_at 2026-12-01 → 2026-12-15（与 12-15 批同批），
+#   证据=本机真容器直读 + 候选 tag 双口径扫描，全部仍 < 修复线（承重续期，非无证据挪日期）：
+#   · npm 5 记录 9 CVE（node:22-alpine，2026-11-28 raw scan 直读）：brace-expansion 2.0.2（102276/102278/
+#     13149/14257/69152）/ ip-address 10.1.0（69192）/ pacote 19.0.2+20.0.1（9496）/ picomatch 4.0.3
+#     （33671）/ sigstore 3.1.0（48815），均 < 修复线；ign 口径 0 命中=现行豁免账全罩（续期路径成立）。
+#     候选 tag 双口径：node:24-alpine 可把 npm 9 条压到 2 条（brace-expansion×2）但引入豁免账外
+#     undici 4 新暴露（减 7 增 4）；22-alpine3.21/3.22、23-alpine 的 ign 各 51/8/53 命中（同线不划算）。
+#   · maven 3 记录 3 CVE（2026-11-28 re-pull 直读，daocloud up-to-date）：guava 33.6.0-jre（102554，基座
+#     lib/ 自带，本仓 pom 已抬 33.7.2-jre）/ openssl libssl3t64 3.0.13-0ubuntu3.15（84782）/ libbrotli1
+#     1.1.0-2build2（111497），均 < 修复线（基座滚动未带修复版）。
+#   · openssl statement「jammy」系笔误，本次机制内更正为 noble（os-release=Ubuntu 24.04.5 实证；
+#     jammy openssl=3.0.2 线，3.0.13-0ubuntu3.15 属 noble 版本线）。
+# 解锁判据不变：各条按自带判据（基座重建带修复版 / 候选 tag 跃迁 / 跨线升级）清删，到期未解再复核。
