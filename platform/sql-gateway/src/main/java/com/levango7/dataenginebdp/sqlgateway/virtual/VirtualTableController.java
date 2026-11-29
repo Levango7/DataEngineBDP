@@ -78,6 +78,7 @@ public class VirtualTableController {
      */
     @Operation(summary = "注册虚拟表")
     @PostMapping
+    @PreAuthorize("hasRole('SQL_GATEWAY_WRITER') or hasRole('SUPER_ADMIN')")
     public ResponseEntity<?> register(@RequestBody VirtualTableDefinition definition) {
         String tenantId = resolveTenantId(definition.getTenantId());
         definition.setTenantId(tenantId);
@@ -105,9 +106,9 @@ public class VirtualTableController {
         String tenantId = resolveTenantId(null);
         if (dataSourceType != null && !dataSourceType.isBlank()) {
             DataSourceType type = DataSourceType.fromString(dataSourceType);
-            return ResponseEntity.ok(virtualTableService.listByType(tenantId, type));
+            return ResponseEntity.ok(virtualTableService.listByType(tenantId, type).stream().map(this::sanitize).toList());
         }
-        return ResponseEntity.ok(virtualTableService.list(tenantId));
+        return ResponseEntity.ok(virtualTableService.list(tenantId).stream().map(this::sanitize).toList());
     }
 
     /**
@@ -121,7 +122,7 @@ public class VirtualTableController {
     public ResponseEntity<VirtualTableDefinition> get(@PathVariable String tableName) {
         String tenantId = resolveTenantId(null);
         Optional<VirtualTableDefinition> def = virtualTableService.get(tenantId, tableName);
-        return def.map(ResponseEntity::ok)
+        return def.map(this::sanitize).map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -134,6 +135,7 @@ public class VirtualTableController {
      */
     @Operation(summary = "更新虚拟表定义")
     @PutMapping("/{tableName}")
+    @PreAuthorize("hasRole('SQL_GATEWAY_WRITER') or hasRole('SUPER_ADMIN')")
     public ResponseEntity<?> update(@PathVariable String tableName,
                                     @RequestBody VirtualTableDefinition definition) {
         String tenantId = resolveTenantId(null);
@@ -154,6 +156,7 @@ public class VirtualTableController {
      */
     @Operation(summary = "删除虚拟表")
     @DeleteMapping("/{tableName}")
+    @PreAuthorize("hasRole('SQL_GATEWAY_WRITER') or hasRole('SUPER_ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable String tableName) {
         String tenantId = resolveTenantId(null);
         boolean deleted = virtualTableService.delete(tenantId, tableName);
@@ -184,6 +187,9 @@ public class VirtualTableController {
             ));
         } catch (com.levango7.dataenginebdp.sqlgateway.virtual.adapter.VirtualAdapterException e) {
             log.error("虚拟表查询失败 table={} code={} msg={}", tableName, e.getErrorCode(), e.getMessage());
+            if ("REST_URL_BLOCKED".equals(e.getErrorCode())) {
+                return ResponseEntity.badRequest().body(Map.of("error", e.getErrorCode() + ": " + e.getMessage()));
+            }
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getErrorCode() + ": " + e.getMessage()));
         }
@@ -210,6 +216,7 @@ public class VirtualTableController {
      */
     @Operation(summary = "测试虚拟表连接")
     @PostMapping("/{tableName}/test-connection")
+    @PreAuthorize("hasRole('SQL_GATEWAY_WRITER') or hasRole('SUPER_ADMIN')")
     public ResponseEntity<Map<String, Object>> testConnection(@PathVariable String tableName) {
         String tenantId = resolveTenantId(null);
         Optional<VirtualTableDefinition> def = virtualTableService.get(tenantId, tableName);
@@ -228,6 +235,7 @@ public class VirtualTableController {
      */
     @Operation(summary = "手动刷新物化表")
     @PostMapping("/{tableName}/refresh")
+    @PreAuthorize("hasRole('SQL_GATEWAY_WRITER') or hasRole('SUPER_ADMIN')")
     public ResponseEntity<Map<String, Object>> refresh(@PathVariable String tableName) {
         String tenantId = resolveTenantId(null);
         try {
@@ -283,6 +291,41 @@ public class VirtualTableController {
             throw new IllegalStateException("缺少租户上下文");
         }
         return tenantId;
+    }
+
+    /**
+     * 读端点脱敏：connectionConfig 的 authToken 以掩码回显（不回显明文）。
+     *
+     * <p>拷贝 definition 避免污染缓存/DB 对象；掩码与更新期的掩码不覆盖逻辑配套。</p>
+     */
+    private VirtualTableDefinition sanitize(VirtualTableDefinition def) {
+        if (def == null || def.getConnectionConfig() == null) {
+            return def;
+        }
+        String masked = maskAuthToken(def.getConnectionConfig());
+        if (masked.equals(def.getConnectionConfig())) {
+            return def;
+        }
+        VirtualTableDefinition copy = new VirtualTableDefinition();
+        org.springframework.beans.BeanUtils.copyProperties(def, copy);
+        copy.setConnectionConfig(masked);
+        return copy;
+    }
+
+    /** connectionConfig JSON 内的 authToken 替换为掩码；无该字段或解析失败按原文返回。 */
+    private static String maskAuthToken(String connectionConfig) {
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode root = om.readTree(connectionConfig);
+            com.fasterxml.jackson.databind.JsonNode token = root.get("authToken");
+            if (token != null && token.isTextual() && !token.asText().isBlank()) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) root).put("authToken", "********");
+                return om.writeValueAsString(root);
+            }
+        } catch (Exception ignored) {
+            // 非法 JSON 时 authToken 不可见，按原文返回不扩大暴露面
+        }
+        return connectionConfig;
     }
 
     /**
