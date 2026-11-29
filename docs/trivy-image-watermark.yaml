@@ -144,6 +144,18 @@ history_notes: |
   #   · openssl statement「jammy」系笔误，本次机制内更正为 noble（os-release=Ubuntu 24.04.5 实证；
   #     jammy openssl=3.0.2 线，3.0.13-0ubuntu3.15 属 noble 版本线）。
   # 解锁判据不变：各条按自带判据（基座重建带修复版 / 候选 tag 跃迁 / 跨线升级）清删，到期未解再复核。
+  # ---- 2026-11-30：跨线跃迁 node:22-alpine → node:24-alpine（frontend/Dockerfile:5，npm 9→2+undici 4）----
+  # 主理人全面授权推进（特批路径，同续期批口径）。批4 侦察已证 24-alpine 构建兼容（本地 WSL docker
+  #   build 全绿、产物完整）。豁免账变更=删除流机制（水位账→gen→drift）：
+  #   · 删除 7 条（24-alpine 不再命中）：brace-expansion 的 13149/14257/69152、ip-address 69192、
+  #     pacote 9496、picomatch 33671、sigstore 48815——24-alpine 的 npm 依赖版本已越过这些修复线。
+  #   · brace-expansion 改 24 口径：vulnerable_version 2.0.2→5.0.9（24-alpine 的 npm 依赖版本），
+  #     保留 102276/102278（5.0.9 < 修复线 5.0.10/5.0.11 仍命中）。
+  #   · 新登 undici 4 条（109383/109869/19534/87018）：24-alpine 自带 undici 6.28.0 < 修复线，
+  #     系跃迁后新暴露面首次登记（与 12-01 批同批，非挪日期）。
+  # 证据：tag-24-alpine.raw.json（brace-expansion installed 5.0.9、undici installed 6.28.0）；
+  #   24-alpine ign 口径仅 undici 4 命中（brace-expansion 2 条被现行豁免罩住）。
+  # 判据漏洞沿用：删除 CVE 条目按 FROM 清点 × 包族扫该 CVE 所有包形态（本批 npm 全族同包）。
 
 # ── 水位记录 ──────────────────────────────────────────────────────────────────
 watermarks:
@@ -175,7 +187,7 @@ watermarks:
         statement: 'apt / libapt-pkg6.0t64 2.8.3 → 2.8.4ubuntu0.1，仅 maven:3.9-eclipse-temurin-17 的 AS builder 阶段（19 个 Dockerfile）；运行阶段是 temurin-alpine/distroless，apt 不随产物出货。同一 CVE 在 python:3.12-slim 那半已由基座自重建消解（现镜像 3.0.4，PR #769 复跑 0 命中实证），本条只覆盖 Ubuntu 线'
   - package: 'brace-expansion'
     ecosystem: 'npm'
-    vulnerable_version: '2.0.2'
+    vulnerable_version: '5.0.9'
     fixed_versions:
       - '2.1.5'
       - '3.0.7'
@@ -183,30 +195,15 @@ watermarks:
       - '2.1.6'
       - '3.0.8'
       - '5.0.11'
-      - '2.1.2'
-      - '1.1.16'
-      - '5.0.7'
-      - '2.1.3'
-      - '3.0.3'
-      - '5.0.8'
-      - '2.1.4'
-      - '3.0.6'
-      - '5.0.9'
     expired_at: '2026-12-15'
-    statement: 'node 22-alpine(22.23.3) 自带 npm 的 brace-expansion 2.0.2；SARIF 修复线 2.1.5/3.0.7/5.0.10；同线无更新构建 ⇒ 需 npm 内容更新或跨大版本跃迁（本仓暂无实测干净的 node tag）'
+    statement: 'node 24-alpine 自带 npm 的 brace-expansion 5.0.9（跨线跃迁后版本）；SARIF 修复线 2.1.5/3.0.7/5.0.10/2.1.6/3.0.8/5.0.11；同线无更新构建 ⇒ 需 npm 内容更新或再等基座'
     notes:
-      - '# ---- node:22-alpine（frontend 构建阶段）：命中都在镜像自带的 npm 依赖里，同线无更新构建 ----'
+      - '# ---- node:24-alpine（frontend 构建阶段）：跃迁后命中收敛到 brace-expansion 2 条（102276/102278）----'
     cves:
       - id: CVE-2026-102276
-        statement: 'node 22-alpine(22.23.3) 自带 npm 的 brace-expansion 2.0.2；SARIF 修复线 2.1.5/3.0.7/5.0.10；同线无更新构建 ⇒ 需 npm 内容更新或跨大版本跃迁（本仓暂无实测干净的 node tag）'
+        statement: 'node 24-alpine 自带 npm 的 brace-expansion 5.0.9；SARIF 修复线 2.1.5/3.0.7/5.0.10；同线无更新构建 ⇒ 需 npm 内容更新或再等基座'
       - id: CVE-2026-102278
-        statement: '同上，brace-expansion 2.0.2 → 2.1.6/3.0.8/5.0.11'
-      - id: CVE-2026-13149
-        statement: '同上，brace-expansion 2.0.2 → 2.1.2/1.1.16/5.0.7'
-      - id: CVE-2026-14257
-        statement: '同上，brace-expansion 2.0.2 → 2.1.3/3.0.3/5.0.8'
-      - id: CVE-2026-69152
-        statement: '同上，brace-expansion 2.0.2 → 2.1.4/3.0.6/5.0.9'
+        statement: '同上，brace-expansion 5.0.9 → 2.1.6/3.0.8/5.0.11'
   - package: 'guava'
     ecosystem: 'maven'
     vulnerable_version: '33.6.0-jre'
@@ -223,17 +220,29 @@ watermarks:
     cves:
       - id: CVE-2026-102554
         statement: 'guava 33.6.0-jre（maven 基座 lib/ 自带）→ 33.7.2。仅 maven:3.9-eclipse-temurin-17 构建期基座；不进出货镜像；本仓依赖由根 pom 统一抬到 33.7.2-jre'
-  - package: 'ip-address'
+  - package: 'undici'
     ecosystem: 'npm'
-    vulnerable_version: '10.1.0'
+    vulnerable_version: '6.28.0'
     fixed_versions:
-      - '10.3.1'
+      - '6.29.1'
+      - '7.30.1'
+      - '8.12.2'
+      - '6.28.1'
+      - '7.29.1'
+      - '8.10.2'
     expired_at: '2026-12-15'
-    statement: 'node 22-alpine 自带 npm 的 ip-address 10.1.0 → 10.3.1'
-    notes: []
+    statement: 'node 24-alpine 自带 undici 6.28.0 → 修复线 6.29.1/7.30.1/8.12.2（19534 为 6.28.1/7.29.1/8.10.2），跨线跃迁 node:24-alpine 的新暴露面首次登记（与 12-01 批同批，非挪日期）'
+    notes:
+      - '# ---- 2026-11-30：跨线跃迁 node:24-alpine 的新暴露面（与已清的 npm 7 条同批处置）----'
     cves:
-      - id: CVE-2026-69192
-        statement: 'node 22-alpine 自带 npm 的 ip-address 10.1.0 → 10.3.1'
+      - id: CVE-2026-109383
+        statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
+      - id: CVE-2026-109869
+        statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
+      - id: CVE-2026-19534
+        statement: '同上，undici 6.28.0 → 6.28.1/7.29.1/8.10.2'
+      - id: CVE-2026-87018
+        statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
   - package: 'libbrotli1'
     ecosystem: 'debian'
     vulnerable_version: '1.1.0-2build2'
@@ -289,39 +298,6 @@ watermarks:
     cves:
       - id: CVE-2026-84782
         statement: 'maven 3.9-eclipse-temurin-17（jdk-17.0.20.1+1, 2026-09-25）里 Ubuntu noble 的 openssl / libssl3t64 3.0.13-0ubuntu3.15 → 3.0.13-0ubuntu3.16；同线无更新构建 ⇒ 等镜像重建（构建阶段基座，不随产物出货）'
-  - package: 'pacote'
-    ecosystem: 'npm'
-    vulnerable_version: '19.0.2, 20.0.1'
-    fixed_versions:
-      - 'unversioned'
-    expired_at: '2026-12-15'
-    statement: 'node 22-alpine 自带 npm 的 pacote（19.0.2 与 20.0.1 两处命中）；随 npm 内容更新清'
-    notes: []
-    cves:
-      - id: CVE-2026-9496
-        statement: 'node 22-alpine 自带 npm 的 pacote（19.0.2 与 20.0.1 两处命中）；随 npm 内容更新清'
-  - package: 'picomatch'
-    ecosystem: 'npm'
-    vulnerable_version: '4.0.3'
-    fixed_versions:
-      - 'unversioned'
-    expired_at: '2026-12-15'
-    statement: 'node 22-alpine 自带 npm 的 picomatch 4.0.3；随 npm 内容更新清'
-    notes: []
-    cves:
-      - id: CVE-2026-33671
-        statement: 'node 22-alpine 自带 npm 的 picomatch 4.0.3；随 npm 内容更新清'
-  - package: 'sigstore'
-    ecosystem: 'npm'
-    vulnerable_version: '3.1.0'
-    fixed_versions:
-      - 'unversioned'
-    expired_at: '2026-12-15'
-    statement: 'node 22-alpine 自带 npm 的 sigstore 3.1.0；随 npm 内容更新清'
-    notes: []
-    cves:
-      - id: CVE-2026-48815
-        statement: 'node 22-alpine 自带 npm 的 sigstore 3.1.0；随 npm 内容更新清'
 
   # ── 2026-11-25 台账 #137：python:3.12-slim 基座漂至 trixie，CI 报 54 条（去重 14 id）HIGH ──
   # 实测（WSL trivy 0.76.2 同口径）：仅 CVE-2026-124851（libzstd1）有修复版，其余 13 条上游无修复版。
