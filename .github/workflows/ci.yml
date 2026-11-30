@@ -547,6 +547,27 @@ jobs:
       - name: 自测 kube-proxy 计数器取表解析（selftest_probe_counter_parsing）
         run: bash scripts/selftest_probe_counter_parsing.sh
 
+      # 台账 #35「续十二」X 通道（A 通道）取表标注修复的离线自测。
+      # 该通道的旧实现有两个缺陷叠加：① `|| true` 丢弃取表工具的退出码；② stdout 为空
+      # 一律判成 POD_NETNS_DUMP_FAILED reason=empty_or_error ⇒ 真空 netns（netfilter 规则
+      # 本就为空，属预期）与「真取不到」不可区分。CI job 141420632570 实测 8 Pod × 4 源
+      # 全部被误标为 DUMP_FAILED。
+      # 合成夹具自测 + 自包含变异对照：真空 netns 判 EMPTY / 真失败保留 stderr 与退出码 /
+      # 四级 pid 入口各判一种 mode / N14 把「空 ⇒ EMPTY」改回旧实现后必须转红。
+      # 纯本地、无网络、不调 docker、不需要集群，成本可忽略。
+      - name: 自测 X 通道 Pod netns 取表标注（selftest_probe_netns_channel）
+        run: bash scripts/selftest_probe_netns_channel.sh
+
+      # 台账 #35「续十二」SIGPIPE 竞态胜负条件的回归门禁。
+      # 旧写法在 `set -o pipefail` 下：读端提前退出（grep -q / head -N）且写端未写完 ⇒
+      # 写端 write() 收 SIGPIPE ⇒ 管道整体状态 141 ⇒ 依赖该状态做判定的分支误走「失败」。
+      # 胜负取决于「读端退出时刻」与「写端最后一次 write 完成时刻」的先后 ⇒ 负载越大
+      # 越易翻成 141（实测 ≤90KB 恒 0 / ≥128KB 恒 141 / 80–120KB 为概率区）。
+      # 本自测把两个分带各钉一个确定性用例，并验证新写法在各负载档位都稳定判命中。
+      # 纯本地、无网络、不调 docker，成本可忽略。
+      - name: 自测 SIGPIPE 竞态胜负条件（selftest_probe_sigpipe_race）
+        run: bash scripts/selftest_probe_sigpipe_race.sh
+
       # 台账 #116 P3 收尾：compose 宿主端口 vs Windows Hyper-V 保留段静态比对。
       # Jaeger 14318 撞保留段 ⇒ Windows 本机全栈起不来、CI Linux 不暴露。CI runner
       # 是 Linux，保留段检查按平台跳过（脚本 rc=0+说明），真正拦截在 Windows 本机。
