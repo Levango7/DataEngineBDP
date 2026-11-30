@@ -40,14 +40,44 @@ async def _service_with_versions(name: str, versions: list[tuple[int, str, bool]
 
 @pytest.mark.asyncio
 async def test_resolve_http_artifact() -> None:
-    svc = await _service_with_versions("qwen2.5-0.5b", [(1, "https://models.example/qwen.gguf", False)])
+    svc = await _service_with_versions("qwen2.5-0.5b", [(1, "https://8.8.8.8/qwen.gguf", False)])
     url = await resolve_model_artifact_url(_Registry(svc), "qwen2.5-0.5b", "1")
-    assert url == "https://models.example/qwen.gguf"
+    assert url == "https://8.8.8.8/qwen.gguf"
+
+
+@pytest.mark.asyncio
+async def test_resolve_http_artifact_ssrf_blocked() -> None:
+    """SSRF 拦截 fail-closed：http 直链指向环回/私网 ⇒ 上抛 SsrfBlockedError（不回退兜底）."""
+    from llmops.services.url_security import SsrfBlockedError
+
+    svc = await _service_with_versions("ssrf-model", [(1, "http://localhost/x.gguf", False)])
+    with pytest.raises(SsrfBlockedError):
+        await resolve_model_artifact_url(_Registry(svc), "ssrf-model", "1")
+
+
+def test_register_model_version_ssrf_rejected(monkeypatch) -> None:
+    """注册期 SSRF 校验：http 直链指向环回 ⇒ 422（不写入）."""
+    from fastapi.testclient import TestClient
+
+    from llmops.api.app import create_app
+    from llmops.config.settings import Settings
+
+    monkeypatch.setenv("AUTH_MODE", "none")
+    app = create_app(settings=Settings(storeType="mock"))
+    c = TestClient(app)
+    m = c.post("/api/v1/llmops/models", json={"name": "ssrf-reg", "type": "base"})
+    assert m.status_code in (200, 201), m.text
+    model_id = m.json()["id"]
+    r = c.post(
+        f"/api/v1/llmops/models/{model_id}/versions",
+        json={"artifactUri": "http://localhost/x.gguf"},
+    )
+    assert r.status_code == 422
 
 
 @pytest.mark.asyncio
 async def test_resolve_missing_model_returns_none() -> None:
-    svc = await _service_with_versions("qwen2.5-0.5b", [(1, "https://m/a.gguf", False)])
+    svc = await _service_with_versions("qwen2.5-0.5b", [(1, "https://8.8.8.8/a.gguf", False)])
     assert await resolve_model_artifact_url(_Registry(svc), "no-such-model", None) is None
 
 
@@ -60,15 +90,19 @@ async def test_resolve_non_http_artifact_returns_none() -> None:
 
 @pytest.mark.asyncio
 async def test_resolve_explicit_version() -> None:
-    svc = await _service_with_versions("m", [(1, "https://m/v1.gguf", False), (2, "https://m/v2.gguf", False)])
-    assert await resolve_model_artifact_url(_Registry(svc), "m", "2") == "https://m/v2.gguf"
-    assert await resolve_model_artifact_url(_Registry(svc), "m", 1) == "https://m/v1.gguf"
+    svc = await _service_with_versions(
+        "m", [(1, "https://8.8.8.8/v1.gguf", False), (2, "https://8.8.8.8/v2.gguf", False)]
+    )
+    assert await resolve_model_artifact_url(_Registry(svc), "m", "2") == "https://8.8.8.8/v2.gguf"
+    assert await resolve_model_artifact_url(_Registry(svc), "m", 1) == "https://8.8.8.8/v1.gguf"
 
 
 @pytest.mark.asyncio
 async def test_resolve_production_version_when_unspecified() -> None:
-    svc = await _service_with_versions("m", [(1, "https://m/v1.gguf", False), (2, "https://m/v2.gguf", True)])
-    assert await resolve_model_artifact_url(_Registry(svc), "m", None) == "https://m/v2.gguf"
+    svc = await _service_with_versions(
+        "m", [(1, "https://8.8.8.8/v1.gguf", False), (2, "https://8.8.8.8/v2.gguf", True)]
+    )
+    assert await resolve_model_artifact_url(_Registry(svc), "m", None) == "https://8.8.8.8/v2.gguf"
 
 
 def test_pick_version_latest_when_no_production() -> None:
@@ -85,20 +119,22 @@ def test_pick_version_latest_when_no_production() -> None:
 @pytest.mark.asyncio
 async def test_mock_store_first_version_is_production() -> None:
     """记录 mock 语义：首个版本自动 production ⇒ 不传版本选中它（真实仓由 set_production 决定）."""
-    svc = await _service_with_versions("m", [(1, "https://m/v1.gguf", False), (3, "https://m/v3.gguf", False)])
-    assert await resolve_model_artifact_url(_Registry(svc), "m", None) == "https://m/v1.gguf"
+    svc = await _service_with_versions(
+        "m", [(1, "https://8.8.8.8/v1.gguf", False), (3, "https://8.8.8.8/v3.gguf", False)]
+    )
+    assert await resolve_model_artifact_url(_Registry(svc), "m", None) == "https://8.8.8.8/v1.gguf"
 
 
 @pytest.mark.asyncio
 async def test_resolve_version_not_found_returns_none() -> None:
-    svc = await _service_with_versions("m", [(1, "https://m/v1.gguf", False)])
+    svc = await _service_with_versions("m", [(1, "https://8.8.8.8/v1.gguf", False)])
     assert await resolve_model_artifact_url(_Registry(svc), "m", "9") is None
     assert await resolve_model_artifact_url(_Registry(svc), "m", "abc") is None
 
 
 @pytest.mark.asyncio
 async def test_resolve_blank_name_returns_none() -> None:
-    svc = await _service_with_versions("m", [(1, "https://m/v1.gguf", False)])
+    svc = await _service_with_versions("m", [(1, "https://8.8.8.8/v1.gguf", False)])
     assert await resolve_model_artifact_url(_Registry(svc), "  ", None) is None
 
 
@@ -149,24 +185,24 @@ def test_register_model_version_endpoint(monkeypatch) -> None:
 
     r1 = c.post(
         f"/api/v1/llmops/models/{model_id}/versions",
-        json={"artifactUri": "https://models.example/q4.gguf"},
+        json={"artifactUri": "https://8.8.8.8/q4.gguf"},
     )  # 前端契约面（/llmops/models）
     assert r1.status_code == 201, r1.text
-    assert r1.json()["version"] == 1 and r1.json()["artifactUri"] == "https://models.example/q4.gguf"
+    assert r1.json()["version"] == 1 and r1.json()["artifactUri"] == "https://8.8.8.8/q4.gguf"
 
     r2 = c.post(
         f"/api/v1/llmops/models/{model_id}/versions",
-        json={"artifactUri": "https://models.example/q8.gguf"},
+        json={"artifactUri": "https://8.8.8.8/q8.gguf"},
     )
     assert r2.status_code == 201 and r2.json()["version"] == 2
 
     r3 = c.post(
         f"/api/v1/llmops/models/{model_id}/versions",
-        json={"version": 5, "artifactUri": "https://models.example/q5.gguf"},
+        json={"version": 5, "artifactUri": "https://8.8.8.8/q5.gguf"},
     )
     assert r3.status_code == 201 and r3.json()["version"] == 5
 
-    r4 = c.post("/api/v1/llmops/models/no-such-model/versions", json={"artifactUri": "https://x/y.gguf"})
+    r4 = c.post("/api/v1/llmops/models/no-such-model/versions", json={"artifactUri": "https://8.8.8.8/y.gguf"})
     assert r4.status_code == 404
 
 
