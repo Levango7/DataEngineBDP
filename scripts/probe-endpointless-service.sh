@@ -624,6 +624,43 @@ emit_rule_counter_delta() {
 }
 # END_COUNTER_FUNCTIONS
 
+# ────────────────────────────────────────────────────────────────────────────
+# 盲区 (c) 组件级对照臂：FORWARD 链全表取证钩子
+#
+# 为什么需要它：上一轮只取到「含目标 Service IP 的规则」及其计数器增量，取不到
+#   ① filter 表的**全量**规则与链内先后顺序；② nat 表整体结构；③ 原生 nft ruleset；
+#   ⇒ 「Pod 源 SYN 到底被哪条规则处理」这件事至今没有直证。
+#   本钩子在探针窗口前后各取一次**全表快照（带计数器）**，供仓外分析脚本按
+#   PREREG §6 E0–E7 逐字判定。
+#
+# 契约：
+#   · 探针只读；钩子失败不阻断探针（显式打 DIAG_HOOK_FAILED / DIAG_HOOK_UNAVAILABLE）。
+#   · 标签：host_before_<target> / host_after_<target> / pod_before_<target> /
+#     pod_after_<target>（PREREG §7）。
+# 环境变量：
+#   K3S_DIAG_ENABLED  1=启用全表快照钩子（默认 0；实验臂的 workflow 显式置 1）
+#   K3S_DIAG_DIR      可选落盘目录（不设则只进 stdout / job 日志）
+# ────────────────────────────────────────────────────────────────────────────
+# BEGIN_FORWARD_CHAIN_DIAG_HOOK
+K3S_DIAG_ENABLED="${K3S_DIAG_ENABLED:-0}"
+K3S_DIAG_DIR="${K3S_DIAG_DIR:-}"
+
+diag_snapshot() {
+  local label="$1" ip="$2"
+  if [ "$K3S_DIAG_ENABLED" != "1" ]; then
+    return 0
+  fi
+  local script="${SCRIPT_DIR}/k3s-forward-chain-diag.sh"
+  if [ ! -f "$script" ]; then
+    echo "DIAG_HOOK_UNAVAILABLE reason=script_missing path=${script}"
+    return 0
+  fi
+  if ! K3S_DIAG_DIR="$K3S_DIAG_DIR" bash "$script" snapshot "$label" "$ip"; then
+    echo "DIAG_HOOK_FAILED label=${label} reason=nonzero_exit"
+  fi
+}
+# END_FORWARD_CHAIN_DIAG_HOOK
+
 # 启动抓包；输出 PID 到全局 CAP_PID
 CAP_PID=""
 start_capture() {
@@ -726,9 +763,12 @@ for t in $targets; do
   echo "--- 探针 ${name} (${ip}:${port}) 宿主机视角 ---"
   # B. 宿主机视角计数器：探针前后各取一次快照，取差值
   # （v2 只在 Pod 视角分支里取快照 ⇒ 宿主机视角的包从未被计入；v3 两侧各取一次）
+  # 盲区 (c)：全表快照放在计数器快照**外侧**，使取证窗口完整包住探测窗口。
+  diag_snapshot "host_before_${name}" "$ip"
   snapshot_rule_counters "$ip" "$CAP_DIR/host_before_${name}" || true
   python3 "$PROBE_PY" "$ip" "$port" "$TIMEOUT_S" || true
   snapshot_rule_counters "$ip" "$CAP_DIR/host_after_${name}" || true
+  diag_snapshot "host_after_${name}" "$ip"
   emit_rule_counters "$ip" "$CAP_DIR/host_before_${name}" BEFORE host
   emit_rule_counters "$ip" "$CAP_DIR/host_after_${name}" AFTER host
   emit_rule_counter_delta "$ip" "$CAP_DIR/host_before_${name}" "$CAP_DIR/host_after_${name}" host
@@ -743,6 +783,8 @@ for t in $targets; do
     done
     if [ -n "$interp" ]; then
       # B. Pod 视角计数器：探针前后各取一次快照，取差值
+      # 盲区 (c)：全表快照放在计数器快照外侧，窗口完整包住 Pod 视角探测。
+      diag_snapshot "pod_before_${name}" "$ip"
       snapshot_rule_counters "$ip" "$CAP_DIR/pod_before_${name}" || true
       # C. 帧级抓包：仅对首个目标抓，避免重复占用时间
       host_pid=""
@@ -773,6 +815,7 @@ for t in $targets; do
         finish_capture podns "$podns_pid" "$CAP_DIR/podns.cap"
       fi
       snapshot_rule_counters "$ip" "$CAP_DIR/pod_after_${name}" || true
+      diag_snapshot "pod_after_${name}" "$ip"
       emit_rule_counters "$ip" "$CAP_DIR/pod_before_${name}" BEFORE pod
       emit_rule_counters "$ip" "$CAP_DIR/pod_after_${name}" AFTER pod
       emit_rule_counter_delta "$ip" "$CAP_DIR/pod_before_${name}" "$CAP_DIR/pod_after_${name}" pod
