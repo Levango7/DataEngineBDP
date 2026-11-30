@@ -200,7 +200,7 @@ public class RestVirtualAdapter implements VirtualAdapter {
     }
 
     /** headers 白名单+禁列表双控：禁 Host/Authorization、X-Forwarded- 前缀、Proxy- 前缀与 CRLF（键值均不得含 CR/LF）。 */
-    private static boolean isHeaderAllowed(String key, String value) {
+    static boolean isHeaderAllowed(String key, String value) {
         if (key == null || value == null) {
             return false;
         }
