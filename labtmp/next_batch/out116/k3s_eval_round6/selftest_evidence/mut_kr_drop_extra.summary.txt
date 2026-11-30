@@ -1,0 +1,9 @@
+group=mut_kr_drop_extra
+mutation=kr_drop_extra
+expect_rc=0
+actual_rc=0
+expect_rc_match=yes
+SELFTEST_SUMMARY pass=78 fail=0
+SELFTEST_MUTATION id=kr_drop_extra action=remove_kube_router expect_detail=rule_set_changed_beyond_removal
+SELFTEST_CASE id=MUT_detected status=PASS
+SELFTEST_CASE id=MUT_not_backend_failure status=PASS

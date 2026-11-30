@@ -1,0 +1,149 @@
+{
+  "arm": "B0",
+  "action": "none",
+  "version": "v1.36.5+k3s1",
+  "run": "46489369394",
+  "intervention_result": {
+    "action": "none",
+    "status": "ok",
+    "detail": "no_intervention_by_design rules=9"
+  },
+  "intervention_kv": {
+    "rules": "9"
+  },
+  "chain_before_rules": 9,
+  "chain_after_rules": 9,
+  "before_chain_jump_ordinals": [
+    1
+  ],
+  "after_chain_jump_ordinals": [
+    1
+  ],
+  "before_ordinal_reported": null,
+  "before_ordinal_measured": 1,
+  "before_ordinal_discrepancy": [],
+  "E9.1": {
+    "id": "E9.1",
+    "status": "NA",
+    "detail": "action=none，设计如此，无干预可比对"
+  },
+  "E9.3": {
+    "id": "E9.3",
+    "status": "NA",
+    "detail": "action=none，无干预"
+  },
+  "E5a": {
+    "id": "E5a",
+    "status": "NA",
+    "detail": "action=none，设计如此"
+  },
+  "E5a_detail": {
+    "status_ok": true,
+    "multiset_ok": true,
+    "semantics_ok": true
+  },
+  "E9.2": {
+    "id": "E9.2",
+    "status": "NA",
+    "detail": "action=none，无干预"
+  },
+  "E9.2_detail": {},
+  "E4.1": {
+    "id": "E4.1",
+    "status": "PASS",
+    "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+  },
+  "E4.1_detail": {
+    "probe-empty-svc": {
+      "ip": "10.43.23.61",
+      "reject_rules": [
+        "KUBE-SERVICES|-d 10.43.23.61/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+      ],
+      "hit_rules": [
+        {
+          "rule": "KUBE-SERVICES|-d 10.43.23.61/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+          "delta": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "PASS",
+      "detail": "host 视角 KUBE-SERVICES REJECT 命中规则数=1"
+    },
+    "llm-gateway": {
+      "ip": "10.43.139.158",
+      "reject_rules": [
+        "KUBE-SERVICES|-d 10.43.139.158/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+      ],
+      "hit_rules": [
+        {
+          "rule": "KUBE-SERVICES|-d 10.43.139.158/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+          "delta": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "PASS",
+      "detail": "host 视角 KUBE-SERVICES REJECT 命中规则数=1"
+    },
+    "infra-provider-cloud": {
+      "ip": "10.43.169.8",
+      "reject_rules": [
+        "KUBE-SERVICES|-d 10.43.169.8/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+      ],
+      "hit_rules": [
+        {
+          "rule": "KUBE-SERVICES|-d 10.43.169.8/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+          "delta": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "PASS",
+      "detail": "host 视角 KUBE-SERVICES REJECT 命中规则数=1"
+    },
+    "infra-provider-private": {
+      "ip": "10.43.200.133",
+      "reject_rules": [
+        "KUBE-SERVICES|-d 10.43.200.133/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+      ],
+      "hit_rules": [
+        {
+          "rule": "KUBE-SERVICES|-d 10.43.200.133/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+          "delta": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "PASS",
+      "detail": "host 视角 KUBE-SERVICES REJECT 命中规则数=1"
+    },
+    "catalog": {
+      "ip": "10.43.25.255",
+      "reject_rules": [
+        "KUBE-SERVICES|-d 10.43.25.255/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+      ],
+      "hit_rules": [
+        {
+          "rule": "KUBE-SERVICES|-d 10.43.25.255/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+          "delta": 1,
+          "status": "ok"
+        }
+      ],
+      "status": "PASS",
+      "detail": "host 视角 KUBE-SERVICES REJECT 命中规则数=1"
+    }
+  },
+  "E0.1": {
+    "id": "E0.1",
+    "status": "PASS",
+    "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.5+k3s1 (3dd98cc5)，臂指定版本=v1.36.5+k3s1"
+  },
+  "version_raw": "k3s version v1.36.5+k3s1 (3dd98cc5)",
+  "E0.2": {
+    "id": "E0.2",
+    "status": "PASS",
+    "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+  },
+  "E0.3": {
+    "id": "E0.3",
+    "status": "PASS",
+    "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+  }
+}

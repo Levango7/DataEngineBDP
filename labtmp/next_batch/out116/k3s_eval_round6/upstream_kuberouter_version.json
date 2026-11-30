@@ -1,0 +1,102 @@
+{
+  "source": "GitHub API contents endpoint, repo=k3s-io/k3s",
+  "method": "读取 tag ref 下的 go.mod / Dockerfile，筛出 kube-router 相关行",
+  "tags": {
+    "v1.36.5+k3s1": {
+      "go.mod": {
+        "http_rc": 0,
+        "bytes": 29811,
+        "kube_router_lines": [
+          {
+            "line_no": 9,
+            "text": "github.com/cloudnativelabs/kube-router/v2 => github.com/k3s-io/kube-router/v2 v2.6.3-k3s1"
+          },
+          {
+            "line_no": 81,
+            "text": "github.com/cloudnativelabs/kube-router/v2 v2.0.0-00010101000000-000000000000"
+          }
+        ],
+        "parsed_versions": [
+          {
+            "kind": "replace_directive",
+            "module": "github.com/cloudnativelabs/kube-router/v2",
+            "resolved_to": "github.com/k3s-io/kube-router/v2",
+            "version": "v2.6.3-k3s1",
+            "line_no": 9,
+            "text": "github.com/cloudnativelabs/kube-router/v2 => github.com/k3s-io/kube-router/v2 v2.6.3-k3s1"
+          }
+        ],
+        "all_kube_router_lines": [
+          "github.com/cloudnativelabs/kube-router/v2 => github.com/k3s-io/kube-router/v2 v2.6.3-k3s1",
+          "github.com/cloudnativelabs/kube-router/v2 v2.0.0-00010101000000-000000000000"
+        ]
+      },
+      "Dockerfile": {
+        "http_rc": 0,
+        "bytes": 3309,
+        "kube_router_lines": [],
+        "parsed_versions": [],
+        "all_kube_router_lines": []
+      }
+    },
+    "v1.36.6+k3s1": {
+      "go.mod": {
+        "http_rc": 0,
+        "bytes": 29506,
+        "kube_router_lines": [
+          {
+            "line_no": 9,
+            "text": "github.com/cloudnativelabs/kube-router/v2 => github.com/k3s-io/kube-router/v2 v2.11.1-k3s1"
+          },
+          {
+            "line_no": 77,
+            "text": "github.com/cloudnativelabs/kube-router/v2 v2.0.0-00010101000000-000000000000"
+          }
+        ],
+        "parsed_versions": [
+          {
+            "kind": "replace_directive",
+            "module": "github.com/cloudnativelabs/kube-router/v2",
+            "resolved_to": "github.com/k3s-io/kube-router/v2",
+            "version": "v2.11.1-k3s1",
+            "line_no": 9,
+            "text": "github.com/cloudnativelabs/kube-router/v2 => github.com/k3s-io/kube-router/v2 v2.11.1-k3s1"
+          }
+        ],
+        "all_kube_router_lines": [
+          "github.com/cloudnativelabs/kube-router/v2 => github.com/k3s-io/kube-router/v2 v2.11.1-k3s1",
+          "github.com/cloudnativelabs/kube-router/v2 v2.0.0-00010101000000-000000000000"
+        ]
+      },
+      "Dockerfile": {
+        "http_rc": 0,
+        "bytes": 3310,
+        "kube_router_lines": [],
+        "parsed_versions": [],
+        "all_kube_router_lines": []
+      }
+    }
+  },
+  "cross_summary": [
+    {
+      "tag": "v1.36.5+k3s1",
+      "versions": [
+        "v2.6.3-k3s1"
+      ],
+      "sources": [
+        "go.mod"
+      ]
+    },
+    {
+      "tag": "v1.36.6+k3s1",
+      "versions": [
+        "v2.11.1-k3s1"
+      ],
+      "sources": [
+        "go.mod"
+      ]
+    }
+  ],
+  "versions_differ_between_tags": true,
+  "status": "MEASURED"
+}

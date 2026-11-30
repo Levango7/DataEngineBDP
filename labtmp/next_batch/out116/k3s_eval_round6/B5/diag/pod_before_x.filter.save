@@ -1,0 +1,10 @@
+*filter
+:FORWARD ACCEPT [0:0]
+:KUBE-SERVICES ACCEPT [0:0]
+:FLANNEL-FWD ACCEPT [0:0]
+[0:0] -A FORWARD -m conntrack --ctstate NEW -m comment --comment "kubernetes service portals" -j KUBE-SERVICES
+[0:0] -A FORWARD -m comment --comment "flanneld forward" -j FLANNEL-FWD
+[0:0] -A FORWARD -m comment --comment cali-forward -j accept
+[0:0] -A KUBE-SERVICES -m comment --comment "ns/svc:http cluster IP" -p tcp -m tcp --dport 8080 -j REJECT
+[0:0] -A FLANNEL-FWD -s 10.42.0.0/16 -m comment --comment "flanneld forward" -j ACCEPT
+COMMIT

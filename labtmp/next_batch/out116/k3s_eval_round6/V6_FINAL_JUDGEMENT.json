@@ -1,0 +1,2170 @@
+{
+  "arms": [
+    {
+      "arm": "B0",
+      "version": "v1.36.5+k3s1",
+      "action": "none",
+      "run": "46489369394",
+      "signature": "REFUSED",
+      "signature_counts": {
+        "refused": 5,
+        "timeout": 0,
+        "connected": 0,
+        "oserror": 0,
+        "other": 0,
+        "samples": 5
+      },
+      "E0": {
+        "E0.1": {
+          "id": "E0.1",
+          "status": "PASS",
+          "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.5+k3s1 (3dd98cc5)，臂指定版本=v1.36.5+k3s1"
+        },
+        "E0.2": {
+          "id": "E0.2",
+          "status": "PASS",
+          "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+        },
+        "E0.3": {
+          "id": "E0.3",
+          "status": "PASS",
+          "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+        }
+      },
+      "E1": {
+        "id": "E1",
+        "status": "PASS",
+        "detail": "签名=REFUSED，样本={\"refused\": 5, \"timeout\": 0, \"connected\": 0, \"oserror\": 0, \"other\": 0, \"samples\": 5}（v6 §6 E1：签名 ∈ {REFUSED,TIMEOUT} 且样本 ≥3 ⇒ 可作 L1 证据）"
+      },
+      "E2": {
+        "E2.1": {
+          "id": "E2.1",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER filter 快照均存在且带计数器、source 已记录"
+        },
+        "E2.2": {
+          "id": "E2.2",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER 均含 FORWARD_ORDER"
+        },
+        "E2.3": {
+          "id": "E2.3",
+          "status": "PASS",
+          "detail": "落盘 nft ruleset 的快照数=10（要求 ≥1）"
+        }
+      },
+      "E3": {
+        "flannel_jump_line": 9,
+        "kube_services_jump_line": 4,
+        "kube_router_jump_line": 1,
+        "flannel_first": false,
+        "kube_router_first": true,
+        "rule_count": 9
+      },
+      "E4": {
+        "E4.1": {
+          "id": "E4.1",
+          "status": "PASS",
+          "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+        },
+        "E4.2": {
+          "id": "E4.2",
+          "status": "PASS",
+          "detail": "Pod 窗口内 KUBE-SERVICES REJECT 命中目标数=5/5"
+        },
+        "E4.3": {
+          "id": "E4.3",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 FLANNEL-FWD ACCEPT 命中目标数=0/5"
+        },
+        "E4.4": {
+          "id": "E4.4",
+          "status": "PASS",
+          "detail": "M 规模=81（Pod 窗口内 delta ≥1 的规则集合）"
+        }
+      },
+      "E5a": {
+        "id": "E5a",
+        "status": "NA",
+        "detail": "action=none，设计如此"
+      },
+      "E8": {
+        "status": "PASS",
+        "early_verdict": "ACCEPT",
+        "crosscheck": {
+          "status": "PASS",
+          "detail": "工件 filter.save 与日志内嵌快照交叉核对：比对 570 条规则 delta，不一致 0 条",
+          "checked": 570,
+          "mismatches": []
+        },
+        "detail": "E8.1/E8.2/E8.4 规则集表见 E8_mechanism_table_all.md；E8.3 提前终局 verdict=ACCEPT；工件交叉核对=PASS"
+      },
+      "E9": {
+        "E9.1": {
+          "id": "E9.1",
+          "status": "NA",
+          "detail": "action=none，设计如此，无干预可比对"
+        },
+        "E9.2": {
+          "id": "E9.2",
+          "status": "NA",
+          "detail": "action=none，无干预"
+        },
+        "E9.3": {
+          "id": "E9.3",
+          "status": "NA",
+          "detail": "action=none，无干预"
+        }
+      },
+      "E6": {
+        "E6.1": {
+          "id": "E6.1",
+          "status": "FAIL",
+          "detail": "kube-system Pod 清单 0 行；kube_router_present=no"
+        },
+        "E6.2": {
+          "id": "E6.2",
+          "status": "PASS",
+          "detail": "crictl images 清单 1 行（预期为空 ⇒ 佐证组件在进程内）"
+        },
+        "E6.3": {
+          "id": "E6.3",
+          "status": "PASS",
+          "detail": "flannel 日志行=1，kube-proxy 日志行=23231"
+        }
+      },
+      "K": "K0",
+      "K_reason": "数据不足/矛盾：FORWARD 链命中数=6，命中 ACCEPT 规则数=1，但未满足 K1 的「恰为」条件",
+      "M_size": 81,
+      "reject_detail": {
+        "probe-empty-svc": {
+          "ip": "10.43.23.61",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.23.61/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.23.61/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "llm-gateway": {
+          "ip": "10.43.139.158",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.139.158/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.139.158/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-cloud": {
+          "ip": "10.43.169.8",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.169.8/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.169.8/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-private": {
+          "ip": "10.43.200.133",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.200.133/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.200.133/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "catalog": {
+          "ip": "10.43.25.255",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.25.255/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.25.255/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        }
+      },
+      "flannel_detail": {
+        "probe-empty-svc": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "inventory_detail": {
+        "kube_system_pods": [],
+        "crictl_images": [
+          "CRICTL_IMAGES_UNAVAILABLE"
+        ],
+        "kube_router_present": "no",
+        "iptables_versions": [
+          "DIAG_IPTABLES_VERSION tool=iptables raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-legacy raw=iptables v1.8.11 (legacy)",
+          "DIAG_IPTABLES_VERSION tool=iptables-nft raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-save raw=iptables-save v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=nft raw=nftables v1.1.6 (Commodore Bullmoose #7)"
+        ]
+      },
+      "intervention_kv": {
+        "rules": "9"
+      },
+      "before_ordinal_reported": null,
+      "before_ordinal_measured": 1,
+      "before_ordinal_discrepancy": [],
+      "invalid_reasons": [],
+      "arm_valid": true,
+      "arm_status": "VALID",
+      "E5": {
+        "E5b": {
+          "id": "E5b",
+          "status": "PASS",
+          "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+        },
+        "E5c": {
+          "id": "E5c",
+          "status": "PASS",
+          "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+        },
+        "E5d": {
+          "id": "E5d",
+          "status": "INVALID",
+          "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+        },
+        "E5e": {
+          "id": "E5e",
+          "status": "PASS",
+          "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+        },
+        "E5f": {
+          "id": "E5f",
+          "status": "NA",
+          "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+        }
+      },
+      "E7": {
+        "E7.1": {
+          "id": "E7.1",
+          "status": "PASS",
+          "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+        },
+        "E7.2": {
+          "id": "E7.2",
+          "status": "PASS",
+          "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+        }
+      }
+    },
+    {
+      "arm": "B1",
+      "version": "v1.36.6+k3s1",
+      "action": "none",
+      "run": "46489422235",
+      "signature": "TIMEOUT",
+      "signature_counts": {
+        "refused": 0,
+        "timeout": 5,
+        "connected": 0,
+        "oserror": 0,
+        "other": 0,
+        "samples": 5
+      },
+      "E0": {
+        "E0.1": {
+          "id": "E0.1",
+          "status": "PASS",
+          "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.6+k3s1 (fa45d6a5)，臂指定版本=v1.36.6+k3s1"
+        },
+        "E0.2": {
+          "id": "E0.2",
+          "status": "PASS",
+          "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+        },
+        "E0.3": {
+          "id": "E0.3",
+          "status": "PASS",
+          "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+        }
+      },
+      "E1": {
+        "id": "E1",
+        "status": "PASS",
+        "detail": "签名=TIMEOUT，样本={\"refused\": 0, \"timeout\": 5, \"connected\": 0, \"oserror\": 0, \"other\": 0, \"samples\": 5}（v6 §6 E1：签名 ∈ {REFUSED,TIMEOUT} 且样本 ≥3 ⇒ 可作 L1 证据）"
+      },
+      "E2": {
+        "E2.1": {
+          "id": "E2.1",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER filter 快照均存在且带计数器、source 已记录"
+        },
+        "E2.2": {
+          "id": "E2.2",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER 均含 FORWARD_ORDER"
+        },
+        "E2.3": {
+          "id": "E2.3",
+          "status": "PASS",
+          "detail": "落盘 nft ruleset 的快照数=10（要求 ≥1）"
+        }
+      },
+      "E3": {
+        "flannel_jump_line": 8,
+        "kube_services_jump_line": 4,
+        "kube_router_jump_line": 1,
+        "flannel_first": false,
+        "kube_router_first": true,
+        "rule_count": 8
+      },
+      "E4": {
+        "E4.1": {
+          "id": "E4.1",
+          "status": "PASS",
+          "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+        },
+        "E4.2": {
+          "id": "E4.2",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 KUBE-SERVICES REJECT 命中目标数=0/5"
+        },
+        "E4.3": {
+          "id": "E4.3",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 FLANNEL-FWD ACCEPT 命中目标数=0/5"
+        },
+        "E4.4": {
+          "id": "E4.4",
+          "status": "PASS",
+          "detail": "M 规模=63（Pod 窗口内 delta ≥1 的规则集合）"
+        }
+      },
+      "E5a": {
+        "id": "E5a",
+        "status": "NA",
+        "detail": "action=none，设计如此"
+      },
+      "E8": {
+        "status": "PASS",
+        "early_verdict": "ACCEPT",
+        "crosscheck": {
+          "status": "PASS",
+          "detail": "工件 filter.save 与日志内嵌快照交叉核对：比对 585 条规则 delta，不一致 0 条",
+          "checked": 585,
+          "mismatches": []
+        },
+        "detail": "E8.1/E8.2/E8.4 规则集表见 E8_mechanism_table_all.md；E8.3 提前终局 verdict=ACCEPT；工件交叉核对=PASS"
+      },
+      "E9": {
+        "E9.1": {
+          "id": "E9.1",
+          "status": "NA",
+          "detail": "action=none，设计如此，无干预可比对"
+        },
+        "E9.2": {
+          "id": "E9.2",
+          "status": "NA",
+          "detail": "action=none，无干预"
+        },
+        "E9.3": {
+          "id": "E9.3",
+          "status": "NA",
+          "detail": "action=none，无干预"
+        }
+      },
+      "E6": {
+        "E6.1": {
+          "id": "E6.1",
+          "status": "FAIL",
+          "detail": "kube-system Pod 清单 0 行；kube_router_present=no"
+        },
+        "E6.2": {
+          "id": "E6.2",
+          "status": "PASS",
+          "detail": "crictl images 清单 1 行（预期为空 ⇒ 佐证组件在进程内）"
+        },
+        "E6.3": {
+          "id": "E6.3",
+          "status": "PASS",
+          "detail": "flannel 日志行=1，kube-proxy 日志行=23416"
+        }
+      },
+      "K": "K1",
+      "K_reason": "M 中 FORWARD 链自身命中的规则恰为 kube-router netpol 跳转（FORWARD|-m comment --comment \"kube-router netpol - TEMCG2JMHZYE7H7T\" -j KUBE-ROUTER-FORWARD），且其下游子树内存在命中 ≥1 的 -j ACCEPT",
+      "M_size": 63,
+      "reject_detail": {
+        "probe-empty-svc": {
+          "ip": "10.43.189.78",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.189.78/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.189.78/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "ip": "10.43.250.225",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.250.225/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.250.225/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "ip": "10.43.48.174",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.48.174/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.48.174/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "ip": "10.43.202.166",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.202.166/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.202.166/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "ip": "10.43.189.105",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.189.105/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.189.105/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "flannel_detail": {
+        "probe-empty-svc": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "inventory_detail": {
+        "kube_system_pods": [],
+        "crictl_images": [
+          "CRICTL_IMAGES_UNAVAILABLE"
+        ],
+        "kube_router_present": "no",
+        "iptables_versions": [
+          "DIAG_IPTABLES_VERSION tool=iptables raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-legacy raw=iptables v1.8.11 (legacy)",
+          "DIAG_IPTABLES_VERSION tool=iptables-nft raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-save raw=iptables-save v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=nft raw=nftables v1.1.6 (Commodore Bullmoose #7)"
+        ]
+      },
+      "intervention_kv": {
+        "rules": "8"
+      },
+      "before_ordinal_reported": null,
+      "before_ordinal_measured": 1,
+      "before_ordinal_discrepancy": [],
+      "invalid_reasons": [],
+      "arm_valid": true,
+      "arm_status": "VALID",
+      "E5": {
+        "E5b": {
+          "id": "E5b",
+          "status": "PASS",
+          "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+        },
+        "E5c": {
+          "id": "E5c",
+          "status": "PASS",
+          "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+        },
+        "E5d": {
+          "id": "E5d",
+          "status": "INVALID",
+          "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+        },
+        "E5e": {
+          "id": "E5e",
+          "status": "PASS",
+          "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+        },
+        "E5f": {
+          "id": "E5f",
+          "status": "NA",
+          "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+        }
+      },
+      "E7": {
+        "E7.1": {
+          "id": "E7.1",
+          "status": "PASS",
+          "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+        },
+        "E7.2": {
+          "id": "E7.2",
+          "status": "PASS",
+          "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+        }
+      }
+    },
+    {
+      "arm": "B2",
+      "version": "v1.36.6+k3s1",
+      "action": "remove_kube_router",
+      "run": "46501241882",
+      "signature": "REFUSED",
+      "signature_counts": {
+        "refused": 5,
+        "timeout": 0,
+        "connected": 0,
+        "oserror": 0,
+        "other": 0,
+        "samples": 5
+      },
+      "E0": {
+        "E0.1": {
+          "id": "E0.1",
+          "status": "PASS",
+          "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.6+k3s1 (fa45d6a5)，臂指定版本=v1.36.6+k3s1"
+        },
+        "E0.2": {
+          "id": "E0.2",
+          "status": "PASS",
+          "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+        },
+        "E0.3": {
+          "id": "E0.3",
+          "status": "PASS",
+          "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+        }
+      },
+      "E1": {
+        "id": "E1",
+        "status": "PASS",
+        "detail": "签名=REFUSED，样本={\"refused\": 5, \"timeout\": 0, \"connected\": 0, \"oserror\": 0, \"other\": 0, \"samples\": 5}（v6 §6 E1：签名 ∈ {REFUSED,TIMEOUT} 且样本 ≥3 ⇒ 可作 L1 证据）"
+      },
+      "E2": {
+        "E2.1": {
+          "id": "E2.1",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER filter 快照均存在且带计数器、source 已记录"
+        },
+        "E2.2": {
+          "id": "E2.2",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER 均含 FORWARD_ORDER"
+        },
+        "E2.3": {
+          "id": "E2.3",
+          "status": "PASS",
+          "detail": "落盘 nft ruleset 的快照数=10（要求 ≥1）"
+        }
+      },
+      "E3": {
+        "flannel_jump_line": 7,
+        "kube_services_jump_line": 3,
+        "kube_router_jump_line": "absent",
+        "flannel_first": false,
+        "kube_router_first": false,
+        "rule_count": 7
+      },
+      "E4": {
+        "E4.1": {
+          "id": "E4.1",
+          "status": "PASS",
+          "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+        },
+        "E4.2": {
+          "id": "E4.2",
+          "status": "PASS",
+          "detail": "Pod 窗口内 KUBE-SERVICES REJECT 命中目标数=5/5"
+        },
+        "E4.3": {
+          "id": "E4.3",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 FLANNEL-FWD ACCEPT 命中目标数=0/5"
+        },
+        "E4.4": {
+          "id": "E4.4",
+          "status": "PASS",
+          "detail": "M 规模=60（Pod 窗口内 delta ≥1 的规则集合）"
+        }
+      },
+      "E5a": {
+        "id": "E5a",
+        "status": "PASS",
+        "detail": "status=ok? True；多重集自检：before 集合减去被删那一条 vs AFTER ⇒ 相等；动作语义: AFTER 链中跳转 ordinals=[]（remove 要求 0 条）"
+      },
+      "E8": {
+        "status": "PASS",
+        "early_verdict": "ACCEPT",
+        "crosscheck": {
+          "status": "PASS",
+          "detail": "工件 filter.save 与日志内嵌快照交叉核对：比对 585 条规则 delta，不一致 0 条",
+          "checked": 585,
+          "mismatches": []
+        },
+        "detail": "E8.1/E8.2/E8.4 规则集表见 E8_mechanism_table_all.md；E8.3 提前终局 verdict=ACCEPT；工件交叉核对=PASS"
+      },
+      "E9": {
+        "E9.1": {
+          "id": "E9.1",
+          "status": "PASS",
+          "detail": "AFTER 链中 -j KUBE-ROUTER-FORWARD 出现 0 次（remove 类要求 0 次）⇒ 非空操作成立"
+        },
+        "E9.2": {
+          "id": "E9.2",
+          "status": "PASS",
+          "detail": "探针前（pod_before_*）干预状态全部保持: True；探针后（pod_after_*）干预状态全部保持: True；5 个目标快照齐全: True"
+        },
+        "E9.3": {
+          "id": "E9.3",
+          "status": "PASS",
+          "detail": "干预后 FORWARD 链中 -j KUBE-ROUTER-FORWARD 出现 0 次（期望 0）"
+        }
+      },
+      "E6": {
+        "E6.1": {
+          "id": "E6.1",
+          "status": "FAIL",
+          "detail": "kube-system Pod 清单 0 行；kube_router_present=no"
+        },
+        "E6.2": {
+          "id": "E6.2",
+          "status": "PASS",
+          "detail": "crictl images 清单 1 行（预期为空 ⇒ 佐证组件在进程内）"
+        },
+        "E6.3": {
+          "id": "E6.3",
+          "status": "PASS",
+          "detail": "flannel 日志行=1，kube-proxy 日志行=23366"
+        }
+      },
+      "K": "K2",
+      "K_reason": "FORWARD 链中不存在 -j KUBE-ROUTER-FORWARD 跳转 ⇒ H-KR-B（跳转缺失）",
+      "M_size": 60,
+      "reject_detail": {
+        "probe-empty-svc": {
+          "ip": "10.43.168.74",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.168.74/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.168.74/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "llm-gateway": {
+          "ip": "10.43.199.102",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.199.102/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.199.102/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-cloud": {
+          "ip": "10.43.186.127",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.186.127/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.186.127/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-private": {
+          "ip": "10.43.149.217",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.149.217/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.149.217/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "catalog": {
+          "ip": "10.43.250.14",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.250.14/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.250.14/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        }
+      },
+      "flannel_detail": {
+        "probe-empty-svc": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "inventory_detail": {
+        "kube_system_pods": [],
+        "crictl_images": [
+          "CRICTL_IMAGES_UNAVAILABLE"
+        ],
+        "kube_router_present": "no",
+        "iptables_versions": [
+          "DIAG_IPTABLES_VERSION tool=iptables raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-legacy raw=iptables v1.8.11 (legacy)",
+          "DIAG_IPTABLES_VERSION tool=iptables-nft raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-save raw=iptables-save v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=nft raw=nftables v1.1.6 (Commodore Bullmoose #7)"
+        ]
+      },
+      "intervention_kv": {
+        "ordinal": "1",
+        "before_ordinal": "1",
+        "hash": "TEMCG2JMHZYE7H7T",
+        "rules_before": "8",
+        "rules_after": "7",
+        "fingerprint_stable": "yes"
+      },
+      "before_ordinal_reported": 1,
+      "before_ordinal_measured": 1,
+      "before_ordinal_discrepancy": [],
+      "invalid_reasons": [],
+      "arm_valid": true,
+      "arm_status": "VALID",
+      "E5": {
+        "E5b": {
+          "id": "E5b",
+          "status": "PASS",
+          "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+        },
+        "E5c": {
+          "id": "E5c",
+          "status": "PASS",
+          "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+        },
+        "E5d": {
+          "id": "E5d",
+          "status": "INVALID",
+          "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+        },
+        "E5e": {
+          "id": "E5e",
+          "status": "PASS",
+          "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+        },
+        "E5f": {
+          "id": "E5f",
+          "status": "NA",
+          "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+        }
+      },
+      "E7": {
+        "E7.1": {
+          "id": "E7.1",
+          "status": "PASS",
+          "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+        },
+        "E7.2": {
+          "id": "E7.2",
+          "status": "PASS",
+          "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+        }
+      }
+    },
+    {
+      "arm": "B3",
+      "version": "v1.36.6+k3s1",
+      "action": "move_end_kube_router",
+      "run": "46501258007",
+      "signature": "REFUSED",
+      "signature_counts": {
+        "refused": 5,
+        "timeout": 0,
+        "connected": 0,
+        "oserror": 0,
+        "other": 0,
+        "samples": 5
+      },
+      "E0": {
+        "E0.1": {
+          "id": "E0.1",
+          "status": "PASS",
+          "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.6+k3s1 (fa45d6a5)，臂指定版本=v1.36.6+k3s1"
+        },
+        "E0.2": {
+          "id": "E0.2",
+          "status": "PASS",
+          "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+        },
+        "E0.3": {
+          "id": "E0.3",
+          "status": "PASS",
+          "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+        }
+      },
+      "E1": {
+        "id": "E1",
+        "status": "PASS",
+        "detail": "签名=REFUSED，样本={\"refused\": 5, \"timeout\": 0, \"connected\": 0, \"oserror\": 0, \"other\": 0, \"samples\": 5}（v6 §6 E1：签名 ∈ {REFUSED,TIMEOUT} 且样本 ≥3 ⇒ 可作 L1 证据）"
+      },
+      "E2": {
+        "E2.1": {
+          "id": "E2.1",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER filter 快照均存在且带计数器、source 已记录"
+        },
+        "E2.2": {
+          "id": "E2.2",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER 均含 FORWARD_ORDER"
+        },
+        "E2.3": {
+          "id": "E2.3",
+          "status": "PASS",
+          "detail": "落盘 nft ruleset 的快照数=10（要求 ≥1）"
+        }
+      },
+      "E3": {
+        "flannel_jump_line": 7,
+        "kube_services_jump_line": 3,
+        "kube_router_jump_line": 8,
+        "flannel_first": false,
+        "kube_router_first": false,
+        "rule_count": 8
+      },
+      "E4": {
+        "E4.1": {
+          "id": "E4.1",
+          "status": "PASS",
+          "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+        },
+        "E4.2": {
+          "id": "E4.2",
+          "status": "PASS",
+          "detail": "Pod 窗口内 KUBE-SERVICES REJECT 命中目标数=5/5"
+        },
+        "E4.3": {
+          "id": "E4.3",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 FLANNEL-FWD ACCEPT 命中目标数=0/5"
+        },
+        "E4.4": {
+          "id": "E4.4",
+          "status": "PASS",
+          "detail": "M 规模=63（Pod 窗口内 delta ≥1 的规则集合）"
+        }
+      },
+      "E5a": {
+        "id": "E5a",
+        "status": "PASS",
+        "detail": "status=ok? True；多重集自检：before vs AFTER ⇒ 相等；动作语义: 跳转在链尾 ordinal=8/8"
+      },
+      "E8": {
+        "status": "PASS",
+        "early_verdict": "ACCEPT",
+        "crosscheck": {
+          "status": "PASS",
+          "detail": "工件 filter.save 与日志内嵌快照交叉核对：比对 585 条规则 delta，不一致 0 条",
+          "checked": 585,
+          "mismatches": []
+        },
+        "detail": "E8.1/E8.2/E8.4 规则集表见 E8_mechanism_table_all.md；E8.3 提前终局 verdict=ACCEPT；工件交叉核对=PASS"
+      },
+      "E9": {
+        "E9.1": {
+          "id": "E9.1",
+          "status": "PASS",
+          "detail": "before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=8 ⇒ 位置确实改变（非空操作）"
+        },
+        "E9.2": {
+          "id": "E9.2",
+          "status": "PASS",
+          "detail": "探针前（pod_before_*）干预状态全部保持: True；探针后（pod_after_*）干预状态全部保持: True；5 个目标快照齐全: True"
+        },
+        "E9.3": {
+          "id": "E9.3",
+          "status": "PASS",
+          "detail": "干预后 FORWARD 链中 -j KUBE-ROUTER-FORWARD 出现 1 次（期望 1）"
+        }
+      },
+      "E6": {
+        "E6.1": {
+          "id": "E6.1",
+          "status": "FAIL",
+          "detail": "kube-system Pod 清单 0 行；kube_router_present=no"
+        },
+        "E6.2": {
+          "id": "E6.2",
+          "status": "PASS",
+          "detail": "crictl images 清单 1 行（预期为空 ⇒ 佐证组件在进程内）"
+        },
+        "E6.3": {
+          "id": "E6.3",
+          "status": "PASS",
+          "detail": "flannel 日志行=1，kube-proxy 日志行=23419"
+        }
+      },
+      "K": "K4",
+      "K_reason": "跳转存在、M 非空，但 FORWARD 链命中的不是它 ⇒ H-A（其他规则先命中）",
+      "M_size": 63,
+      "reject_detail": {
+        "probe-empty-svc": {
+          "ip": "10.43.99.201",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.99.201/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.99.201/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "llm-gateway": {
+          "ip": "10.43.139.29",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.139.29/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.139.29/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-cloud": {
+          "ip": "10.43.63.135",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.63.135/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.63.135/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-private": {
+          "ip": "10.43.196.131",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.196.131/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.196.131/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "catalog": {
+          "ip": "10.43.47.134",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.47.134/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.47.134/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        }
+      },
+      "flannel_detail": {
+        "probe-empty-svc": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "inventory_detail": {
+        "kube_system_pods": [],
+        "crictl_images": [
+          "CRICTL_IMAGES_UNAVAILABLE"
+        ],
+        "kube_router_present": "no",
+        "iptables_versions": [
+          "DIAG_IPTABLES_VERSION tool=iptables raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-legacy raw=iptables v1.8.11 (legacy)",
+          "DIAG_IPTABLES_VERSION tool=iptables-nft raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-save raw=iptables-save v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=nft raw=nftables v1.1.6 (Commodore Bullmoose #7)"
+        ]
+      },
+      "intervention_kv": {
+        "kube_router_jump_ordinal": "8",
+        "before_ordinal": "1",
+        "hash": "TEMCG2JMHZYE7H7T",
+        "rules": "8",
+        "fingerprint_stable": "yes"
+      },
+      "before_ordinal_reported": 1,
+      "before_ordinal_measured": 1,
+      "before_ordinal_discrepancy": [],
+      "invalid_reasons": [],
+      "arm_valid": true,
+      "arm_status": "VALID",
+      "E5": {
+        "E5b": {
+          "id": "E5b",
+          "status": "PASS",
+          "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+        },
+        "E5c": {
+          "id": "E5c",
+          "status": "PASS",
+          "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+        },
+        "E5d": {
+          "id": "E5d",
+          "status": "INVALID",
+          "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+        },
+        "E5e": {
+          "id": "E5e",
+          "status": "PASS",
+          "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+        },
+        "E5f": {
+          "id": "E5f",
+          "status": "NA",
+          "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+        }
+      },
+      "E7": {
+        "E7.1": {
+          "id": "E7.1",
+          "status": "PASS",
+          "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+        },
+        "E7.2": {
+          "id": "E7.2",
+          "status": "PASS",
+          "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+        }
+      }
+    },
+    {
+      "arm": "B4",
+      "version": "v1.36.6+k3s1",
+      "action": "insert_head_kube_router",
+      "run": "46501273550",
+      "signature": "TIMEOUT",
+      "signature_counts": {
+        "refused": 0,
+        "timeout": 5,
+        "connected": 0,
+        "oserror": 0,
+        "other": 0,
+        "samples": 5
+      },
+      "E0": {
+        "E0.1": {
+          "id": "E0.1",
+          "status": "PASS",
+          "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.6+k3s1 (fa45d6a5)，臂指定版本=v1.36.6+k3s1"
+        },
+        "E0.2": {
+          "id": "E0.2",
+          "status": "PASS",
+          "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+        },
+        "E0.3": {
+          "id": "E0.3",
+          "status": "PASS",
+          "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+        }
+      },
+      "E1": {
+        "id": "E1",
+        "status": "PASS",
+        "detail": "签名=TIMEOUT，样本={\"refused\": 0, \"timeout\": 5, \"connected\": 0, \"oserror\": 0, \"other\": 0, \"samples\": 5}（v6 §6 E1：签名 ∈ {REFUSED,TIMEOUT} 且样本 ≥3 ⇒ 可作 L1 证据）"
+      },
+      "E2": {
+        "E2.1": {
+          "id": "E2.1",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER filter 快照均存在且带计数器、source 已记录"
+        },
+        "E2.2": {
+          "id": "E2.2",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER 均含 FORWARD_ORDER"
+        },
+        "E2.3": {
+          "id": "E2.3",
+          "status": "PASS",
+          "detail": "落盘 nft ruleset 的快照数=10（要求 ≥1）"
+        }
+      },
+      "E3": {
+        "flannel_jump_line": 8,
+        "kube_services_jump_line": 4,
+        "kube_router_jump_line": 1,
+        "flannel_first": false,
+        "kube_router_first": true,
+        "rule_count": 8
+      },
+      "E4": {
+        "E4.1": {
+          "id": "E4.1",
+          "status": "PASS",
+          "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+        },
+        "E4.2": {
+          "id": "E4.2",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 KUBE-SERVICES REJECT 命中目标数=0/5"
+        },
+        "E4.3": {
+          "id": "E4.3",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 FLANNEL-FWD ACCEPT 命中目标数=0/5"
+        },
+        "E4.4": {
+          "id": "E4.4",
+          "status": "PASS",
+          "detail": "M 规模=63（Pod 窗口内 delta ≥1 的规则集合）"
+        }
+      },
+      "E5a": {
+        "id": "E5a",
+        "status": "PASS",
+        "detail": "status=ok? True；多重集自检：before vs AFTER ⇒ 相等；动作语义: 跳转在链首 ordinal=1"
+      },
+      "E8": {
+        "status": "PASS",
+        "early_verdict": "ACCEPT",
+        "crosscheck": {
+          "status": "PASS",
+          "detail": "工件 filter.save 与日志内嵌快照交叉核对：比对 585 条规则 delta，不一致 0 条",
+          "checked": 585,
+          "mismatches": []
+        },
+        "detail": "E8.1/E8.2/E8.4 规则集表见 E8_mechanism_table_all.md；E8.3 提前终局 verdict=ACCEPT；工件交叉核对=PASS"
+      },
+      "E9": {
+        "E9.1": {
+          "id": "E9.1",
+          "status": "FAIL",
+          "detail": "before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作"
+        },
+        "E9.2": {
+          "id": "E9.2",
+          "status": "PASS",
+          "detail": "探针前（pod_before_*）干预状态全部保持: True；探针后（pod_after_*）干预状态全部保持: True；5 个目标快照齐全: True"
+        },
+        "E9.3": {
+          "id": "E9.3",
+          "status": "PASS",
+          "detail": "干预后 FORWARD 链中 -j KUBE-ROUTER-FORWARD 出现 1 次（期望 1）"
+        }
+      },
+      "E6": {
+        "E6.1": {
+          "id": "E6.1",
+          "status": "FAIL",
+          "detail": "kube-system Pod 清单 0 行；kube_router_present=no"
+        },
+        "E6.2": {
+          "id": "E6.2",
+          "status": "PASS",
+          "detail": "crictl images 清单 1 行（预期为空 ⇒ 佐证组件在进程内）"
+        },
+        "E6.3": {
+          "id": "E6.3",
+          "status": "PASS",
+          "detail": "flannel 日志行=1，kube-proxy 日志行=23413"
+        }
+      },
+      "K": "K1",
+      "K_reason": "M 中 FORWARD 链自身命中的规则恰为 kube-router netpol 跳转（FORWARD|-m comment --comment \"kube-router netpol - TEMCG2JMHZYE7H7T\" -j KUBE-ROUTER-FORWARD），且其下游子树内存在命中 ≥1 的 -j ACCEPT",
+      "M_size": 63,
+      "reject_detail": {
+        "probe-empty-svc": {
+          "ip": "10.43.233.40",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.233.40/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.233.40/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "ip": "10.43.136.103",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.136.103/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.136.103/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "ip": "10.43.184.198",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.184.198/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.184.198/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "ip": "10.43.120.130",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.120.130/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.120.130/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "ip": "10.43.136.194",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.136.194/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.136.194/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "flannel_detail": {
+        "probe-empty-svc": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "inventory_detail": {
+        "kube_system_pods": [],
+        "crictl_images": [
+          "CRICTL_IMAGES_UNAVAILABLE"
+        ],
+        "kube_router_present": "no",
+        "iptables_versions": [
+          "DIAG_IPTABLES_VERSION tool=iptables raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-legacy raw=iptables v1.8.11 (legacy)",
+          "DIAG_IPTABLES_VERSION tool=iptables-nft raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-save raw=iptables-save v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=nft raw=nftables v1.1.6 (Commodore Bullmoose #7)"
+        ]
+      },
+      "intervention_kv": {
+        "kube_router_jump_ordinal": "1",
+        "before_ordinal": "1",
+        "hash": "TEMCG2JMHZYE7H7T",
+        "rules": "8",
+        "fingerprint_stable": "yes"
+      },
+      "before_ordinal_reported": 1,
+      "before_ordinal_measured": 1,
+      "before_ordinal_discrepancy": [],
+      "invalid_reasons": [
+        "E9.1"
+      ],
+      "arm_valid": false,
+      "arm_status": "INVALID",
+      "E5": {
+        "E5b": {
+          "id": "E5b",
+          "status": "PASS",
+          "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+        },
+        "E5c": {
+          "id": "E5c",
+          "status": "PASS",
+          "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+        },
+        "E5d": {
+          "id": "E5d",
+          "status": "INVALID",
+          "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+        },
+        "E5e": {
+          "id": "E5e",
+          "status": "PASS",
+          "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+        },
+        "E5f": {
+          "id": "E5f",
+          "status": "NA",
+          "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+        }
+      },
+      "E7": {
+        "E7.1": {
+          "id": "E7.1",
+          "status": "PASS",
+          "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+        },
+        "E7.2": {
+          "id": "E7.2",
+          "status": "PASS",
+          "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+        }
+      }
+    },
+    {
+      "arm": "B5",
+      "version": "v1.36.5+k3s1",
+      "action": "remove_kube_router",
+      "run": "46501291306",
+      "signature": "REFUSED",
+      "signature_counts": {
+        "refused": 5,
+        "timeout": 0,
+        "connected": 0,
+        "oserror": 0,
+        "other": 0,
+        "samples": 5
+      },
+      "E0": {
+        "E0.1": {
+          "id": "E0.1",
+          "status": "PASS",
+          "detail": "DIAG_K3S_VERSION raw=k3s version v1.36.5+k3s1 (3dd98cc5)，臂指定版本=v1.36.5+k3s1"
+        },
+        "E0.2": {
+          "id": "E0.2",
+          "status": "PASS",
+          "detail": "Pod 视角探针样本数=5（要求 ≥3）"
+        },
+        "E0.3": {
+          "id": "E0.3",
+          "status": "PASS",
+          "detail": "成对 pod_before/pod_after filter 快照 5/5 对"
+        }
+      },
+      "E1": {
+        "id": "E1",
+        "status": "PASS",
+        "detail": "签名=REFUSED，样本={\"refused\": 5, \"timeout\": 0, \"connected\": 0, \"oserror\": 0, \"other\": 0, \"samples\": 5}（v6 §6 E1：签名 ∈ {REFUSED,TIMEOUT} 且样本 ≥3 ⇒ 可作 L1 证据）"
+      },
+      "E2": {
+        "E2.1": {
+          "id": "E2.1",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER filter 快照均存在且带计数器、source 已记录"
+        },
+        "E2.2": {
+          "id": "E2.2",
+          "status": "PASS",
+          "detail": "5 目标 BEFORE/AFTER 均含 FORWARD_ORDER"
+        },
+        "E2.3": {
+          "id": "E2.3",
+          "status": "PASS",
+          "detail": "落盘 nft ruleset 的快照数=10（要求 ≥1）"
+        }
+      },
+      "E3": {
+        "flannel_jump_line": 8,
+        "kube_services_jump_line": 3,
+        "kube_router_jump_line": "absent",
+        "flannel_first": false,
+        "kube_router_first": false,
+        "rule_count": 8
+      },
+      "E4": {
+        "E4.1": {
+          "id": "E4.1",
+          "status": "PASS",
+          "detail": "host 视角阳性对照 5 目标全命中: True；快照齐全: True"
+        },
+        "E4.2": {
+          "id": "E4.2",
+          "status": "PASS",
+          "detail": "Pod 窗口内 KUBE-SERVICES REJECT 命中目标数=5/5"
+        },
+        "E4.3": {
+          "id": "E4.3",
+          "status": "FAIL",
+          "detail": "Pod 窗口内 FLANNEL-FWD ACCEPT 命中目标数=0/5"
+        },
+        "E4.4": {
+          "id": "E4.4",
+          "status": "PASS",
+          "detail": "M 规模=61（Pod 窗口内 delta ≥1 的规则集合）"
+        }
+      },
+      "E5a": {
+        "id": "E5a",
+        "status": "PASS",
+        "detail": "status=ok? True；多重集自检：before 集合减去被删那一条 vs AFTER ⇒ 相等；动作语义: AFTER 链中跳转 ordinals=[]（remove 要求 0 条）"
+      },
+      "E8": {
+        "status": "PASS",
+        "early_verdict": "ACCEPT",
+        "crosscheck": {
+          "status": "PASS",
+          "detail": "工件 filter.save 与日志内嵌快照交叉核对：比对 570 条规则 delta，不一致 0 条",
+          "checked": 570,
+          "mismatches": []
+        },
+        "detail": "E8.1/E8.2/E8.4 规则集表见 E8_mechanism_table_all.md；E8.3 提前终局 verdict=ACCEPT；工件交叉核对=PASS"
+      },
+      "E9": {
+        "E9.1": {
+          "id": "E9.1",
+          "status": "PASS",
+          "detail": "AFTER 链中 -j KUBE-ROUTER-FORWARD 出现 0 次（remove 类要求 0 次）⇒ 非空操作成立"
+        },
+        "E9.2": {
+          "id": "E9.2",
+          "status": "PASS",
+          "detail": "探针前（pod_before_*）干预状态全部保持: True；探针后（pod_after_*）干预状态全部保持: True；5 个目标快照齐全: True"
+        },
+        "E9.3": {
+          "id": "E9.3",
+          "status": "PASS",
+          "detail": "干预后 FORWARD 链中 -j KUBE-ROUTER-FORWARD 出现 0 次（期望 0）"
+        }
+      },
+      "E6": {
+        "E6.1": {
+          "id": "E6.1",
+          "status": "FAIL",
+          "detail": "kube-system Pod 清单 0 行；kube_router_present=no"
+        },
+        "E6.2": {
+          "id": "E6.2",
+          "status": "PASS",
+          "detail": "crictl images 清单 1 行（预期为空 ⇒ 佐证组件在进程内）"
+        },
+        "E6.3": {
+          "id": "E6.3",
+          "status": "PASS",
+          "detail": "flannel 日志行=1，kube-proxy 日志行=23184"
+        }
+      },
+      "K": "K2",
+      "K_reason": "FORWARD 链中不存在 -j KUBE-ROUTER-FORWARD 跳转 ⇒ H-KR-B（跳转缺失）",
+      "M_size": 61,
+      "reject_detail": {
+        "probe-empty-svc": {
+          "ip": "10.43.17.112",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.17.112/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.17.112/32 -p tcp -m comment --comment \"shuqing/probe-empty-svc:http has no endpoints\" -m tcp --dport 8080 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "llm-gateway": {
+          "ip": "10.43.238.39",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.238.39/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.238.39/32 -p tcp -m comment --comment \"shuqing/llm-gateway:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-cloud": {
+          "ip": "10.43.243.240",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.243.240/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.243.240/32 -p tcp -m comment --comment \"shuqing/infra-provider-cloud:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "infra-provider-private": {
+          "ip": "10.43.253.247",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.253.247/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.253.247/32 -p tcp -m comment --comment \"shuqing/infra-provider-private:http has no endpoints\" -m tcp --dport 8084 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        },
+        "catalog": {
+          "ip": "10.43.247.227",
+          "reject_rules": [
+            "KUBE-SERVICES|-d 10.43.247.227/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable"
+          ],
+          "hits": [
+            {
+              "rule": "KUBE-SERVICES|-d 10.43.247.227/32 -p tcp -m comment --comment \"shuqing/catalog:http has no endpoints\" -m tcp --dport 8082 -j REJECT --reject-with icmp-port-unreachable",
+              "delta": 1,
+              "status": "ok",
+              "hit": true
+            }
+          ],
+          "status": "PASS"
+        }
+      },
+      "flannel_detail": {
+        "probe-empty-svc": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "llm-gateway": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-cloud": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "infra-provider-private": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        },
+        "catalog": {
+          "accept_rules": [
+            "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT"
+          ],
+          "hits": [
+            {
+              "rule": "FLANNEL-FWD|-s 10.42.0.0/16 -m comment --comment \"flanneld forward\" -j ACCEPT",
+              "delta": 0,
+              "status": "ok",
+              "hit": false
+            }
+          ],
+          "status": "FAIL"
+        }
+      },
+      "inventory_detail": {
+        "kube_system_pods": [],
+        "crictl_images": [
+          "CRICTL_IMAGES_UNAVAILABLE"
+        ],
+        "kube_router_present": "no",
+        "iptables_versions": [
+          "DIAG_IPTABLES_VERSION tool=iptables raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-legacy raw=iptables v1.8.11 (legacy)",
+          "DIAG_IPTABLES_VERSION tool=iptables-nft raw=iptables v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=iptables-save raw=iptables-save v1.8.11 (nf_tables)",
+          "DIAG_IPTABLES_VERSION tool=nft raw=nftables v1.1.6 (Commodore Bullmoose #7)"
+        ]
+      },
+      "intervention_kv": {
+        "ordinal": "1",
+        "before_ordinal": "1",
+        "hash": "TEMCG2JMHZYE7H7T",
+        "rules_before": "9",
+        "rules_after": "8",
+        "fingerprint_stable": "yes"
+      },
+      "before_ordinal_reported": 1,
+      "before_ordinal_measured": 1,
+      "before_ordinal_discrepancy": [],
+      "invalid_reasons": [],
+      "arm_valid": true,
+      "arm_status": "VALID",
+      "E5": {
+        "E5b": {
+          "id": "E5b",
+          "status": "PASS",
+          "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+        },
+        "E5c": {
+          "id": "E5c",
+          "status": "PASS",
+          "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+        },
+        "E5d": {
+          "id": "E5d",
+          "status": "INVALID",
+          "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+        },
+        "E5e": {
+          "id": "E5e",
+          "status": "PASS",
+          "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+        },
+        "E5f": {
+          "id": "E5f",
+          "status": "NA",
+          "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+        }
+      },
+      "E7": {
+        "E7.1": {
+          "id": "E7.1",
+          "status": "PASS",
+          "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+        },
+        "E7.2": {
+          "id": "E7.2",
+          "status": "PASS",
+          "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+        }
+      }
+    }
+  ],
+  "summary": {
+    "matched_row": 1,
+    "conclusion_key": "3-因果层已闭合：kube-router netpol 的 FORWARD 跳转为必要条件（机制直证）",
+    "evidence_level": "直证",
+    "mechanism_statements": [
+      {
+        "statement": "kube-router netpol 的 FORWARD 跳转及其下游提前 ACCEPT 是红臂 timeout 的必要条件",
+        "evidence_level": "直证",
+        "source": "PREREG §5.3 第 1 支（B2 remove 翻转）"
+      },
+      {
+        "statement": "FORWARD 链内该跳转的位置（位于链首）是充分因子",
+        "evidence_level": "直证",
+        "source": "PREREG §5.3 第 2 支（B3 move_end 翻转）"
+      }
+    ],
+    "hard_constraint": "结论键「3-…」不得写成「已定位完整变更点」；上游变更点（k3s v1.36.5→v1.36.6 的 pkg/agent/netpol/netpol.go 改动）只能作为**候选**且仍标「机制推断」（PREREG §6 硬约束 + §5.3）。",
+    "upstream_attribution": "机制推断：上游变更点未独立取证（PREREG §9.8：kube-router 上游版本对应关系未核实）；规则层干预不等于「换一个 kube-router 版本」（PREREG §9.5）⇒ 不得断言「升级/降级 kube-router 到某版本即可修复」。"
+  },
+  "e5": {
+    "E5b": {
+      "id": "E5b",
+      "status": "PASS",
+      "detail": "B2（remove_kube_router）E1 签名=REFUSED（红臂 B1=TIMEOUT）⇒ 「kube-router netpol 的 FORWARD 跳转是红臂 timeout 的必要条件」得证（直证）"
+    },
+    "E5c": {
+      "id": "E5c",
+      "status": "PASS",
+      "detail": "B3（move_end_kube_router，位置 1→链尾）E1 签名=REFUSED ⇒ 「FORWARD 链内该跳转的位置」是充分因子（直证）"
+    },
+    "E5d": {
+      "id": "E5d",
+      "status": "INVALID",
+      "detail": "B4 判 INVALID（E9.1 位置空操作：before_ordinal=1 == after_ordinal=before_ordinal=1（marker 实测 BEFORE 链=1）vs after_ordinal=1 ⇒ 位置未改变 ⇒ 空操作）⇒ 按 PREREG §4.4 事先接受，不得读作「未翻转」证据，也不计入判定"
+    },
+    "E5e": {
+      "id": "E5e",
+      "status": "PASS",
+      "detail": "B5（绿臂 remove）E1 签名=REFUSED ⇒ 「该跳转对绿臂行为无影响」得证（直证）"
+    },
+    "E5f": {
+      "id": "E5f",
+      "status": "NA",
+      "detail": "无 VALID 臂翻转为 TIMEOUT ⇒ 无同形性证据"
+    }
+  },
+  "e7": {
+    "E7.1": {
+      "id": "E7.1",
+      "status": "PASS",
+      "detail": "B0 签名=REFUSED（须 REFUSED）、B1 签名=TIMEOUT（须 TIMEOUT）"
+    },
+    "E7.2": {
+      "id": "E7.2",
+      "status": "PASS",
+      "detail": "B0/B1 组件清单（kube-system Pod 行）逐字一致: True"
+    }
+  }
+}

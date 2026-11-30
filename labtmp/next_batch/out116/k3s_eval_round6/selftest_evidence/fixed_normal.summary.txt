@@ -1,0 +1,7 @@
+group=fixed_normal
+mutation=none
+expect_rc=0
+actual_rc=0
+expect_rc_match=yes
+SELFTEST_SUMMARY pass=76 fail=0
+SELFTEST_MUTATION id=none

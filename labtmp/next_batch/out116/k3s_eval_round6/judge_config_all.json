@@ -1,0 +1,53 @@
+{
+  "arms": [
+    {
+      "id": "B0",
+      "log": "F:\\Agent\\mcode\\system\\sessions\\mvs_44c13b6b0e704e7ea773a761f149ad43\\workspace\\labtmp\\next_batch\\out116\\k3s_eval_round6\\extracted\\B0\\raw_0_K3s Suite (burn-in).txt",
+      "version": "v1.36.5+k3s1",
+      "action": "none",
+      "run": "46489369394",
+      "job": "K3s Suite (burn-in)"
+    },
+    {
+      "id": "B1",
+      "log": "F:\\Agent\\mcode\\system\\sessions\\mvs_44c13b6b0e704e7ea773a761f149ad43\\workspace\\labtmp\\next_batch\\out116\\k3s_eval_round6\\extracted\\B1\\raw_0_K3s Suite (burn-in).txt",
+      "version": "v1.36.6+k3s1",
+      "action": "none",
+      "run": "46489422235",
+      "job": "K3s Suite (burn-in)"
+    },
+    {
+      "id": "B2",
+      "log": "F:\\Agent\\mcode\\system\\sessions\\mvs_44c13b6b0e704e7ea773a761f149ad43\\workspace\\labtmp\\next_batch\\out116\\k3s_eval_round6\\extracted\\B2\\raw_0_K3s Suite (burn-in).txt",
+      "version": "v1.36.6+k3s1",
+      "action": "remove_kube_router",
+      "run": "46501241882",
+      "job": "K3s Suite (burn-in)"
+    },
+    {
+      "id": "B3",
+      "log": "F:\\Agent\\mcode\\system\\sessions\\mvs_44c13b6b0e704e7ea773a761f149ad43\\workspace\\labtmp\\next_batch\\out116\\k3s_eval_round6\\extracted\\B3\\raw_0_K3s Suite (burn-in).txt",
+      "version": "v1.36.6+k3s1",
+      "action": "move_end_kube_router",
+      "run": "46501258007",
+      "job": "K3s Suite (burn-in)"
+    },
+    {
+      "id": "B4",
+      "log": "F:\\Agent\\mcode\\system\\sessions\\mvs_44c13b6b0e704e7ea773a761f149ad43\\workspace\\labtmp\\next_batch\\out116\\k3s_eval_round6\\extracted\\B4\\raw_0_K3s Suite (burn-in).txt",
+      "version": "v1.36.6+k3s1",
+      "action": "insert_head_kube_router",
+      "run": "46501273550",
+      "job": "K3s Suite (burn-in)"
+    },
+    {
+      "id": "B5",
+      "log": "F:\\Agent\\mcode\\system\\sessions\\mvs_44c13b6b0e704e7ea773a761f149ad43\\workspace\\labtmp\\next_batch\\out116\\k3s_eval_round6\\extracted\\B5\\raw_0_K3s Suite (burn-in).txt",
+      "version": "v1.36.5+k3s1",
+      "action": "remove_kube_router",
+      "run": "46501291306",
+      "job": "K3s Suite (burn-in)"
+    }
+  ],
+  "note": "v6 PREREG 全六臂（B0–B5）。日志 = run 级 zip 内 0_K3s Suite (burn-in).txt（整 job 日志）。judge_v6.py 负责 E0–E7/E8/E1 + §5.2 K 分类 + 工件交叉核对；judge_v6_intervention.py 负责 E5a/E9.1/E9.2/E9.3 + E4.1 阳性对照。"
+}

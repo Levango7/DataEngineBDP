@@ -1,0 +1,1029 @@
+table ip security {
+	chain INPUT {
+		type filter hook input priority 150; policy accept;
+	}
+
+	chain FORWARD {
+		type filter hook forward priority 150; policy accept;
+	}
+
+	chain OUTPUT {
+		type filter hook output priority 150; policy accept;
+		ip daddr 168.63.129.16 tcp dport 53 counter packets 0 bytes 0 accept
+		ip daddr 168.63.129.16 ip protocol tcp skuid 0 counter packets 1718 bytes 425276 accept
+		ip daddr 168.63.129.16 ip protocol tcp ct state invalid,new counter packets 0 bytes 0 drop
+	}
+}
+table ip nat {
+	chain PREROUTING {
+		type nat hook prerouting priority dstnat; policy accept;
+		 counter packets 162 bytes 9959 jump KUBE-SERVICES
+		fib daddr type local counter packets 1 bytes 60 jump DOCKER
+		fib daddr type local counter packets 0 bytes 0 jump CNI-HOSTPORT-DNAT
+	}
+
+	chain INPUT {
+		type nat hook input priority srcnat; policy accept;
+	}
+
+	chain OUTPUT {
+		type nat hook output priority dstnat; policy accept;
+		 counter packets 1661 bytes 104128 jump KUBE-SERVICES
+		ip daddr != 127.0.0.0/8 fib daddr type local counter packets 1 bytes 60 jump DOCKER
+		fib daddr type local counter packets 218 bytes 14760 jump CNI-HOSTPORT-DNAT
+	}
+
+	chain POSTROUTING {
+		type nat hook postrouting priority srcnat; policy accept;
+		 counter packets 1564 bytes 97225 jump CNI-HOSTPORT-MASQ
+		 counter packets 1790 bytes 112107 jump KUBE-POSTROUTING
+		ip saddr 172.17.0.0/16 oifname != "docker0" counter packets 133 bytes 8195 masquerade
+		 counter packets 1624 bytes 101619 jump FLANNEL-POSTRTG
+	}
+
+	chain DOCKER {
+	}
+
+	chain KUBE-KUBELET-CANARY {
+	}
+
+	chain KUBE-PROXY-CANARY {
+	}
+
+	chain KUBE-SERVICES {
+		ip daddr 10.43.60.85 ip protocol tcp  tcp dport 8085 counter packets 0 bytes 0 jump KUBE-SVC-HHDVMVCOCXUALWPE
+		ip daddr 10.43.0.10 ip protocol udp  udp dport 53 counter packets 0 bytes 0 jump KUBE-SVC-TCOU7JCQXEZGVUNU
+		ip daddr 10.43.0.10 ip protocol tcp  tcp dport 9153 counter packets 0 bytes 0 jump KUBE-SVC-JD5MR3NA4I4DYORP
+		ip daddr 10.43.245.215 ip protocol tcp  tcp dport 80 counter packets 0 bytes 0 jump KUBE-SVC-UQMCRMJZLI3FTLDP
+		ip daddr 10.1.1.27 ip protocol tcp  tcp dport 80 counter packets 0 bytes 0 jump KUBE-EXT-UQMCRMJZLI3FTLDP
+		ip daddr 10.43.103.155 ip protocol tcp  tcp dport 8081 counter packets 0 bytes 0 jump KUBE-SVC-RIHEVWPY6DUJKEJI
+		ip daddr 10.43.180.51 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-SVC-Z4ANX4WAEWEBLCTM
+		ip daddr 10.43.134.206 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 jump KUBE-SVC-6R5A7MS6LFGR3HUE
+		ip daddr 10.43.147.0 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 jump KUBE-SVC-B6GRJFAK6XMAMDKF
+		ip daddr 10.43.0.10 ip protocol tcp  tcp dport 53 counter packets 0 bytes 0 jump KUBE-SVC-ERIFXISQEP7F7OF4
+		ip daddr 10.43.96.233 ip protocol tcp  tcp dport 8086 counter packets 0 bytes 0 jump KUBE-SVC-OKVTPSNVWIAK2WLM
+		ip daddr 10.43.0.1 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-SVC-NPX46M4PTMTKRN6Y
+		ip daddr 10.43.245.215 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-SVC-CVG3OEGEH7H5P3HQ
+		ip daddr 10.1.1.27 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-EXT-CVG3OEGEH7H5P3HQ
+		ip daddr 10.43.176.172 ip protocol tcp  tcp dport 8093 counter packets 0 bytes 0 jump KUBE-SVC-DM3VGZUMVUN6K6OC
+		 fib daddr type local counter packets 83 bytes 5010 jump KUBE-NODEPORTS
+	}
+
+	chain KUBE-POSTROUTING {
+		meta mark & 0x00004000 != 0x00004000 counter packets 199 bytes 11970 return
+		counter packets 0 bytes 0 meta mark set mark xor 0x4000
+		 counter packets 0 bytes 0 masquerade fully-random
+	}
+
+	chain KUBE-NODEPORTS {
+		ip daddr 127.0.0.0/8 ip protocol tcp  tcp dport 30969 xt match "nfacct" counter packets 0 bytes 0 jump KUBE-EXT-UQMCRMJZLI3FTLDP
+		ip protocol tcp  tcp dport 30969 counter packets 0 bytes 0 jump KUBE-EXT-UQMCRMJZLI3FTLDP
+		ip daddr 127.0.0.0/8 ip protocol tcp  tcp dport 32454 xt match "nfacct" counter packets 0 bytes 0 jump KUBE-EXT-CVG3OEGEH7H5P3HQ
+		ip protocol tcp  tcp dport 32454 counter packets 0 bytes 0 jump KUBE-EXT-CVG3OEGEH7H5P3HQ
+	}
+
+	chain KUBE-MARK-MASQ {
+		counter packets 0 bytes 0 meta mark set mark or 0x4000
+	}
+
+	chain KUBE-SVC-NPX46M4PTMTKRN6Y {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.0.1 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 22 bytes 1320 jump KUBE-SEP-4VU56AYAIIJMQOYC
+	}
+
+	chain KUBE-SEP-4VU56AYAIIJMQOYC {
+		ip saddr 10.1.1.27  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 22 bytes 1320 dnat to 10.1.1.27:6443
+	}
+
+	chain FLANNEL-POSTRTG {
+		meta mark & 0x00004000 == 0x00004000  counter packets 0 bytes 0 return
+		ip saddr 10.42.0.0/24 ip daddr 10.42.0.0/16  counter packets 691 bytes 41460 return
+		ip saddr 10.42.0.0/16 ip daddr 10.42.0.0/24  counter packets 0 bytes 0 return
+		ip saddr != 10.42.0.0/16 ip daddr 10.42.0.0/24  counter packets 0 bytes 0 return
+		ip saddr 10.42.0.0/16 ip daddr != 224.0.0.0/4  counter packets 1 bytes 84 masquerade fully-random
+		ip saddr != 10.42.0.0/16 ip daddr 10.42.0.0/16  counter packets 0 bytes 0 masquerade fully-random
+	}
+
+	chain KUBE-SVC-TCOU7JCQXEZGVUNU {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.0.10 ip protocol udp  udp dport 53 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-VOJ5KSDSMKF2NGVM
+	}
+
+	chain KUBE-SEP-VOJ5KSDSMKF2NGVM {
+		ip saddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol udp  meta l4proto udp counter packets 0 bytes 0 dnat to 10.42.0.2:53
+	}
+
+	chain KUBE-SVC-ERIFXISQEP7F7OF4 {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.0.10 ip protocol tcp  tcp dport 53 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-YP32F2HEJI64ZYJN
+	}
+
+	chain KUBE-SEP-YP32F2HEJI64ZYJN {
+		ip saddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.2:53
+	}
+
+	chain KUBE-SVC-JD5MR3NA4I4DYORP {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.0.10 ip protocol tcp  tcp dport 9153 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-6KJXLLADRY4FRUOJ
+	}
+
+	chain KUBE-SEP-6KJXLLADRY4FRUOJ {
+		ip saddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.2:9153
+	}
+
+	chain KUBE-SVC-Z4ANX4WAEWEBLCTM {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.180.51 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-U5J636EHMZWW53MJ
+	}
+
+	chain KUBE-SEP-U5J636EHMZWW53MJ {
+		ip saddr 10.42.0.4  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.4:10250
+	}
+
+	chain CNI-HOSTPORT-SETMARK {
+		 counter packets 0 bytes 0 meta mark set mark or 0x2000
+	}
+
+	chain CNI-HOSTPORT-MASQ {
+		meta mark & 0x00002000 == 0x00002000 counter packets 0 bytes 0 masquerade
+	}
+
+	chain CNI-HOSTPORT-DNAT {
+		ip protocol tcp  tcp dport { 80, 443 } counter packets 0 bytes 0 jump CNI-DN-df3e536846314ab2f93b2
+	}
+
+	chain CNI-DN-df3e536846314ab2f93b2 {
+		ip saddr 10.42.0.0/24 tcp dport 80 counter packets 0 bytes 0 jump CNI-HOSTPORT-SETMARK
+		ip saddr 127.0.0.1 tcp dport 80 counter packets 0 bytes 0 jump CNI-HOSTPORT-SETMARK
+		tcp dport 80 counter packets 0 bytes 0 dnat to 10.42.0.7:80
+		ip saddr 10.42.0.0/24 tcp dport 443 counter packets 0 bytes 0 jump CNI-HOSTPORT-SETMARK
+		ip saddr 127.0.0.1 tcp dport 443 counter packets 0 bytes 0 jump CNI-HOSTPORT-SETMARK
+		tcp dport 443 counter packets 0 bytes 0 dnat to 10.42.0.7:443
+	}
+
+	chain KUBE-EXT-UQMCRMJZLI3FTLDP {
+		 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		counter packets 0 bytes 0 jump KUBE-SVC-UQMCRMJZLI3FTLDP
+	}
+
+	chain KUBE-SVC-UQMCRMJZLI3FTLDP {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.245.215 ip protocol tcp  tcp dport 80 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-TO6DGEX6YA4F3F65
+	}
+
+	chain KUBE-SEP-TO6DGEX6YA4F3F65 {
+		ip saddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.8:8000
+	}
+
+	chain KUBE-EXT-CVG3OEGEH7H5P3HQ {
+		 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		counter packets 0 bytes 0 jump KUBE-SVC-CVG3OEGEH7H5P3HQ
+	}
+
+	chain KUBE-SVC-CVG3OEGEH7H5P3HQ {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.245.215 ip protocol tcp  tcp dport 443 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-MYQ5ZTRJQYQJPUAK
+	}
+
+	chain KUBE-SEP-MYQ5ZTRJQYQJPUAK {
+		ip saddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.8:8443
+	}
+
+	chain KUBE-SVC-DM3VGZUMVUN6K6OC {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.176.172 ip protocol tcp  tcp dport 8093 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-ZHUOL2WIMR4TM7QJ
+	}
+
+	chain KUBE-SEP-ZHUOL2WIMR4TM7QJ {
+		ip saddr 10.42.0.27  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.27:8093
+	}
+
+	chain KUBE-SVC-B6GRJFAK6XMAMDKF {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.147.0 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-E6NSI5XSUV6WZPNI
+	}
+
+	chain KUBE-SEP-E6NSI5XSUV6WZPNI {
+		ip saddr 10.42.0.18  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.18:8080
+	}
+
+	chain KUBE-SVC-HHDVMVCOCXUALWPE {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.60.85 ip protocol tcp  tcp dport 8085 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-ZV2WN3Q27ZLB5NOD
+	}
+
+	chain KUBE-SEP-ZV2WN3Q27ZLB5NOD {
+		ip saddr 10.42.0.14  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.14:8085
+	}
+
+	chain KUBE-SVC-RIHEVWPY6DUJKEJI {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.103.155 ip protocol tcp  tcp dport 8081 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-75RYP67SM65DW746
+	}
+
+	chain KUBE-SEP-75RYP67SM65DW746 {
+		ip saddr 10.42.0.28  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.28:8081
+	}
+
+	chain KUBE-SVC-OKVTPSNVWIAK2WLM {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.96.233 ip protocol tcp  tcp dport 8086 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-BQAMKNJNE6GMJPYC
+	}
+
+	chain KUBE-SEP-BQAMKNJNE6GMJPYC {
+		ip saddr 10.42.0.21  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.21:8086
+	}
+
+	chain KUBE-SVC-6R5A7MS6LFGR3HUE {
+		ip saddr != 10.42.0.0/16 ip daddr 10.43.134.206 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		 counter packets 0 bytes 0 jump KUBE-SEP-W4A2SU2ADPJD4HGN
+	}
+
+	chain KUBE-SEP-W4A2SU2ADPJD4HGN {
+		ip saddr 10.42.0.12  counter packets 0 bytes 0 jump KUBE-MARK-MASQ
+		ip protocol tcp  meta l4proto tcp counter packets 0 bytes 0 dnat to 10.42.0.12:8080
+	}
+}
+table ip6 filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+		counter packets 0 bytes 0 jump KUBE-FIREWALL
+		ct state new  counter packets 0 bytes 0 jump KUBE-PROXY-FIREWALL
+		 counter packets 0 bytes 0 jump KUBE-NODEPORTS
+		ct state new  counter packets 0 bytes 0 jump KUBE-EXTERNAL-SERVICES
+	}
+
+	chain FORWARD {
+		type filter hook forward priority filter; policy accept;
+		ct state new  counter packets 0 bytes 0 jump KUBE-PROXY-FIREWALL
+		 counter packets 4574 bytes 289424 jump KUBE-FORWARD
+		ct state new  counter packets 0 bytes 0 jump KUBE-SERVICES
+		ct state new  counter packets 0 bytes 0 jump KUBE-EXTERNAL-SERVICES
+		counter packets 4574 bytes 289424 jump DOCKER-USER
+		counter packets 4574 bytes 289424 jump DOCKER-FORWARD
+	}
+
+	chain OUTPUT {
+		type filter hook output priority filter; policy accept;
+		counter packets 402 bytes 30928 jump KUBE-FIREWALL
+		ct state new  counter packets 0 bytes 0 jump KUBE-PROXY-FIREWALL
+		ct state new  counter packets 0 bytes 0 jump KUBE-SERVICES
+	}
+
+	chain DOCKER {
+	}
+
+	chain DOCKER-BRIDGE {
+	}
+
+	chain DOCKER-CT {
+	}
+
+	chain DOCKER-FORWARD {
+		counter packets 4574 bytes 289424 jump DOCKER-CT
+		counter packets 4574 bytes 289424 jump DOCKER-INTERNAL
+		counter packets 4574 bytes 289424 jump DOCKER-BRIDGE
+	}
+
+	chain DOCKER-INTERNAL {
+	}
+
+	chain DOCKER-USER {
+	}
+
+	chain KUBE-KUBELET-CANARY {
+	}
+
+	chain KUBE-PROXY-CANARY {
+	}
+
+	chain KUBE-EXTERNAL-SERVICES {
+	}
+
+	chain KUBE-NODEPORTS {
+	}
+
+	chain KUBE-SERVICES {
+	}
+
+	chain KUBE-FORWARD {
+		 meta mark & 0x00004000 == 0x00004000 counter packets 0 bytes 0 accept
+		 ct state related,established counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-PROXY-FIREWALL {
+	}
+
+	chain KUBE-FIREWALL {
+	}
+}
+table ip6 nat {
+	chain PREROUTING {
+		type nat hook prerouting priority dstnat; policy accept;
+		 counter packets 0 bytes 0 jump KUBE-SERVICES
+		fib daddr type local counter packets 0 bytes 0 jump DOCKER
+	}
+
+	chain INPUT {
+		type nat hook input priority srcnat; policy accept;
+	}
+
+	chain OUTPUT {
+		type nat hook output priority dstnat; policy accept;
+		 counter packets 0 bytes 0 jump KUBE-SERVICES
+		ip6 daddr != ::1 fib daddr type local counter packets 0 bytes 0 jump DOCKER
+	}
+
+	chain POSTROUTING {
+		type nat hook postrouting priority srcnat; policy accept;
+		 counter packets 0 bytes 0 jump KUBE-POSTROUTING
+	}
+
+	chain DOCKER {
+	}
+
+	chain KUBE-KUBELET-CANARY {
+	}
+
+	chain KUBE-PROXY-CANARY {
+	}
+
+	chain KUBE-SERVICES {
+		ip6 daddr != ::1  fib daddr type local counter packets 0 bytes 0 jump KUBE-NODEPORTS
+	}
+
+	chain KUBE-POSTROUTING {
+		meta mark & 0x00004000 != 0x00004000 counter packets 0 bytes 0 return
+		counter packets 0 bytes 0 meta mark set mark xor 0x4000
+		 counter packets 0 bytes 0 xt target "MASQUERADE"
+	}
+
+	chain KUBE-NODEPORTS {
+	}
+
+	chain KUBE-MARK-MASQ {
+		counter packets 0 bytes 0 meta mark set mark or 0x4000
+	}
+}
+table ip mangle {
+	chain KUBE-IPTABLES-HINT {
+	}
+
+	chain KUBE-KUBELET-CANARY {
+	}
+
+	chain KUBE-PROXY-CANARY {
+	}
+}
+table ip6 mangle {
+	chain KUBE-IPTABLES-HINT {
+	}
+
+	chain KUBE-KUBELET-CANARY {
+	}
+
+	chain KUBE-PROXY-CANARY {
+	}
+}
+table ip raw {
+	chain PREROUTING {
+		type filter hook prerouting priority raw; policy accept;
+	}
+}
+table ip filter {
+	chain INPUT {
+		type filter hook input priority filter; policy accept;
+		 counter packets 7079 bytes 3120359 jump KUBE-ROUTER-INPUT
+		ct state new  counter packets 110 bytes 6918 jump KUBE-PROXY-FIREWALL
+		 counter packets 6527 bytes 2997667 jump KUBE-NODEPORTS
+		ct state new  counter packets 110 bytes 6918 jump KUBE-EXTERNAL-SERVICES
+		counter packets 6527 bytes 2997667 jump KUBE-FIREWALL
+	}
+
+	chain FORWARD {
+		type filter hook forward priority filter; policy drop;
+		ct state new  counter packets 5 bytes 300 jump KUBE-PROXY-FIREWALL
+		 counter packets 5 bytes 300 jump KUBE-FORWARD
+		ct state new  counter packets 5 bytes 300 jump KUBE-SERVICES
+		ct state new  counter packets 0 bytes 0 jump KUBE-EXTERNAL-SERVICES
+		counter packets 0 bytes 0 jump DOCKER-USER
+		counter packets 0 bytes 0 jump DOCKER-FORWARD
+		 counter packets 0 bytes 0 jump FLANNEL-FWD
+		 counter packets 0 bytes 0 jump KUBE-ROUTER-FORWARD
+	}
+
+	chain OUTPUT {
+		type filter hook output priority filter; policy accept;
+		 counter packets 7491 bytes 5991957 jump KUBE-ROUTER-OUTPUT
+		ct state new  counter packets 175 bytes 11070 jump KUBE-PROXY-FIREWALL
+		ct state new  counter packets 175 bytes 11070 jump KUBE-SERVICES
+		counter packets 6832 bytes 5897691 jump KUBE-FIREWALL
+	}
+
+	chain DOCKER {
+		iifname != "docker0" oifname "docker0" counter packets 0 bytes 0 drop
+	}
+
+	chain DOCKER-BRIDGE {
+		oifname "docker0" counter packets 0 bytes 0 jump DOCKER
+	}
+
+	chain DOCKER-CT {
+		oifname "docker0" ct state related,established counter packets 0 bytes 0 accept
+	}
+
+	chain DOCKER-FORWARD {
+		counter packets 0 bytes 0 jump DOCKER-CT
+		counter packets 0 bytes 0 jump DOCKER-INTERNAL
+		counter packets 0 bytes 0 jump DOCKER-BRIDGE
+		iifname "docker0" counter packets 0 bytes 0 accept
+	}
+
+	chain DOCKER-INTERNAL {
+	}
+
+	chain DOCKER-USER {
+	}
+
+	chain FLANNEL-FWD {
+		ip saddr 10.42.0.0/16  counter packets 0 bytes 0 accept
+		ip daddr 10.42.0.0/16  counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-EXTERNAL-SERVICES {
+	}
+
+	chain KUBE-FIREWALL {
+		ip saddr != 127.0.0.0/8 ip daddr 127.0.0.0/8  ct status dnat counter packets 0 bytes 0 drop
+	}
+
+	chain KUBE-FORWARD {
+		 meta mark & 0x00004000 == 0x00004000 counter packets 0 bytes 0 accept
+		 ct state related,established counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-KUBELET-CANARY {
+	}
+
+	chain KUBE-NODEPORTS {
+	}
+
+	chain KUBE-NWPLCY-COMMON {
+		 ct state invalid counter packets 0 bytes 0 drop
+		 ct state related,established counter packets 1132 bytes 212218 accept
+		ip protocol icmp  icmp type echo-request counter packets 0 bytes 0 accept
+		ip protocol icmp  icmp type destination-unreachable counter packets 0 bytes 0 accept
+		ip protocol icmp  icmp type time-exceeded counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-NWPLCY-DEFAULT {
+		 counter packets 0 bytes 0 meta mark set mark or 0x10000
+	}
+
+	chain KUBE-NWPLCY-TAIL {
+		 meta mark & 0x00020000 == 0x00020000 counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-PROXY-CANARY {
+	}
+
+	chain KUBE-PROXY-FIREWALL {
+	}
+
+	chain KUBE-ROUTER-FORWARD {
+		ip daddr 10.42.0.12  counter packets 0 bytes 0 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip daddr 10.42.0.12 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip saddr 10.42.0.12  counter packets 0 bytes 0 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip saddr 10.42.0.12 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip daddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip daddr 10.42.0.16 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip saddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip saddr 10.42.0.16 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip daddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip daddr 10.42.0.17 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip saddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip saddr 10.42.0.17 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip daddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip daddr 10.42.0.29 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip saddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip saddr 10.42.0.29 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip daddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip daddr 10.42.0.2 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip saddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip saddr 10.42.0.2 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip daddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip daddr 10.42.0.22 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip saddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip saddr 10.42.0.22 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip daddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip daddr 10.42.0.9 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip saddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip saddr 10.42.0.9 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip daddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip daddr 10.42.0.30 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip saddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip saddr 10.42.0.30 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip daddr 10.42.0.3  counter packets 0 bytes 0 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip daddr 10.42.0.3 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip saddr 10.42.0.3  counter packets 0 bytes 0 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip saddr 10.42.0.3 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip daddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip daddr 10.42.0.26 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip saddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip saddr 10.42.0.26 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip daddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip daddr 10.42.0.24 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip saddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip saddr 10.42.0.24 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip daddr 10.42.0.28  counter packets 0 bytes 0 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip daddr 10.42.0.28 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip saddr 10.42.0.28  counter packets 0 bytes 0 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip saddr 10.42.0.28 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip daddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip daddr 10.42.0.15 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip saddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip saddr 10.42.0.15 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip daddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip daddr 10.42.0.19 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip saddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip saddr 10.42.0.19 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip daddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip daddr 10.42.0.11 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip saddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip saddr 10.42.0.11 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip daddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip daddr 10.42.0.23 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip saddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip saddr 10.42.0.23 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip daddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip daddr 10.42.0.25 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip saddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip saddr 10.42.0.25 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip daddr 10.42.0.21  counter packets 0 bytes 0 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip daddr 10.42.0.21 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip saddr 10.42.0.21  counter packets 0 bytes 0 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip saddr 10.42.0.21 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip daddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip daddr 10.42.0.7 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip saddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip saddr 10.42.0.7 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip daddr 10.42.0.27  counter packets 0 bytes 0 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip daddr 10.42.0.27 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip saddr 10.42.0.27  counter packets 0 bytes 0 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip saddr 10.42.0.27 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip daddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip daddr 10.42.0.8 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip saddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip saddr 10.42.0.8 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip daddr 10.42.0.18  counter packets 0 bytes 0 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip daddr 10.42.0.18 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip saddr 10.42.0.18  counter packets 0 bytes 0 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip saddr 10.42.0.18 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip daddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip daddr 10.42.0.20 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip saddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip saddr 10.42.0.20 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip daddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip daddr 10.42.0.10 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip saddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip saddr 10.42.0.10 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip daddr 10.42.0.4  counter packets 0 bytes 0 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip daddr 10.42.0.4 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip saddr 10.42.0.4  counter packets 0 bytes 0 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip saddr 10.42.0.4 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip daddr 10.42.0.13  counter packets 0 bytes 0 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip daddr 10.42.0.13 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip saddr 10.42.0.13  counter packets 0 bytes 0 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip saddr 10.42.0.13 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip daddr 10.42.0.14  counter packets 0 bytes 0 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		ip daddr 10.42.0.14 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		ip saddr 10.42.0.14  counter packets 0 bytes 0 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		ip saddr 10.42.0.14 xt match "physdev"  counter packets 0 bytes 0 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-TAIL
+		 meta mark & 0x00020000 == 0x00020000 counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-ROUTER-INPUT {
+		ip daddr 10.43.0.0/16  counter packets 0 bytes 0 return
+		ip protocol tcp  fib daddr type local tcp dport 30000-32767 counter packets 0 bytes 0 return
+		ip protocol udp  fib daddr type local udp dport 30000-32767 counter packets 0 bytes 0 return
+		ip protocol sctp  fib daddr type local sctp dport 30000-32767 counter packets 0 bytes 0 return
+		ip saddr 10.42.0.12  counter packets 20 bytes 2992 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip saddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip saddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip saddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip saddr 10.42.0.2  counter packets 101 bytes 8123 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip saddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip saddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip saddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip saddr 10.42.0.3  counter packets 6 bytes 438 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip saddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip saddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip saddr 10.42.0.28  counter packets 25 bytes 3740 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip saddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip saddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip saddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip saddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip saddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip saddr 10.42.0.21  counter packets 20 bytes 2636 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip saddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip saddr 10.42.0.27  counter packets 22 bytes 2640 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip saddr 10.42.0.8  counter packets 58 bytes 3971 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip saddr 10.42.0.18  counter packets 20 bytes 1916 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip saddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip saddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip saddr 10.42.0.4  counter packets 230 bytes 90779 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip saddr 10.42.0.13  counter packets 29 bytes 2413 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip saddr 10.42.0.14  counter packets 21 bytes 3044 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		 counter packets 6527 bytes 2997667 jump KUBE-NWPLCY-TAIL
+		 meta mark & 0x00020000 == 0x00020000 counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-ROUTER-OUTPUT {
+		ip daddr 10.42.0.12  counter packets 28 bytes 1956 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip saddr 10.42.0.12  counter packets 0 bytes 0 jump KUBE-POD-FW-WF4OANRVDLX7AE7Z
+		ip daddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip saddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-POD-FW-BLG346MV4FRM5QRM
+		ip daddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip saddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-POD-FW-VVDR3XZRJGVOETLZ
+		ip daddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip saddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-POD-FW-ELI7UIIVZNRIGMJH
+		ip daddr 10.42.0.2  counter packets 106 bytes 10017 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip saddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-POD-FW-N5E7RD2NLXDOLHGG
+		ip daddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip saddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-POD-FW-EZ74RLAVYCSGIH4P
+		ip daddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip saddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-POD-FW-MWNPD64HLTJIXHYQ
+		ip daddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip saddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-POD-FW-2WM27IUFYRRAOEDB
+		ip daddr 10.42.0.3  counter packets 5 bytes 738 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip saddr 10.42.0.3  counter packets 0 bytes 0 jump KUBE-POD-FW-NEODXJEZCP7VDSFY
+		ip daddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip saddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-POD-FW-L4DSKJXMRN4AIFHG
+		ip daddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip saddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-POD-FW-XM46UMXMGKUQRM6L
+		ip daddr 10.42.0.28  counter packets 35 bytes 2445 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip saddr 10.42.0.28  counter packets 0 bytes 0 jump KUBE-POD-FW-G5UFRCE35TJ4M4L5
+		ip daddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip saddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-POD-FW-XSYIPEPZWNVTBQEP
+		ip daddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip saddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-POD-FW-NW6RIW3LZPPKOI6H
+		ip daddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip saddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-POD-FW-ECU6QGX6I3MTCXIM
+		ip daddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip saddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-POD-FW-KBSGDLLR5J5EFXI7
+		ip daddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip saddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-POD-FW-WKMLBQNZY6LWEBLK
+		ip daddr 10.42.0.21  counter packets 28 bytes 1956 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip saddr 10.42.0.21  counter packets 0 bytes 0 jump KUBE-POD-FW-JJJZ7BXMXZRJY7Z4
+		ip daddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip saddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-POD-FW-WQUATUBPRR3AXGFI
+		ip daddr 10.42.0.27  counter packets 28 bytes 1948 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip saddr 10.42.0.27  counter packets 0 bytes 0 jump KUBE-POD-FW-EB2I3YDIJG4ZLGQS
+		ip daddr 10.42.0.8  counter packets 58 bytes 10091 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip saddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-POD-FW-OZ27URFDEGJTVWYX
+		ip daddr 10.42.0.18  counter packets 33 bytes 2360 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip saddr 10.42.0.18  counter packets 0 bytes 0 jump KUBE-POD-FW-RQNZBPR33TFCO4FN
+		ip daddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip saddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-POD-FW-C52HKZXJJU3KVD3J
+		ip daddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip saddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-POD-FW-UR3GT7ZOJXUMXWDZ
+		ip daddr 10.42.0.4  counter packets 272 bytes 58203 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip saddr 10.42.0.4  counter packets 0 bytes 0 jump KUBE-POD-FW-R3TMZ3YOVGT5ALIO
+		ip daddr 10.42.0.13  counter packets 34 bytes 2348 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip saddr 10.42.0.13  counter packets 0 bytes 0 jump KUBE-POD-FW-YKXOLDSAB2ZULRKP
+		ip daddr 10.42.0.14  counter packets 27 bytes 1904 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		ip saddr 10.42.0.14  counter packets 0 bytes 0 jump KUBE-POD-FW-GXA2VNYYE4JRYQ77
+		 counter packets 6837 bytes 5897991 jump KUBE-NWPLCY-TAIL
+		 meta mark & 0x00020000 == 0x00020000 counter packets 0 bytes 0 accept
+	}
+
+	chain KUBE-SERVICES {
+		ip daddr 10.43.30.38 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 reject
+		ip daddr 10.43.63.135 ip protocol tcp  tcp dport 8084 counter packets 2 bytes 120 reject
+		ip daddr 10.43.109.7 ip protocol tcp  tcp dport 8083 counter packets 0 bytes 0 reject
+		ip daddr 10.43.139.29 ip protocol tcp  tcp dport 8084 counter packets 2 bytes 120 reject
+		ip daddr 10.43.196.131 ip protocol tcp  tcp dport 8084 counter packets 2 bytes 120 reject
+		ip daddr 10.43.171.211 ip protocol tcp  tcp dport 8084 counter packets 0 bytes 0 reject
+		ip daddr 10.43.73.248 ip protocol tcp  tcp dport 8091 counter packets 0 bytes 0 reject
+		ip daddr 10.43.177.75 ip protocol tcp  tcp dport 8087 counter packets 0 bytes 0 reject
+		ip daddr 10.43.189.34 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 reject
+		ip daddr 10.43.151.115 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 reject
+		ip daddr 10.43.158.59 ip protocol tcp  tcp dport 8090 counter packets 0 bytes 0 reject
+		ip daddr 10.43.196.74 ip protocol tcp  tcp dport 8081 counter packets 0 bytes 0 reject
+		ip daddr 10.43.23.217 ip protocol tcp  tcp dport 8088 counter packets 0 bytes 0 reject
+		ip daddr 10.43.47.134 ip protocol tcp  tcp dport 8082 counter packets 2 bytes 120 reject
+		ip daddr 10.43.170.148 ip protocol tcp  tcp dport 8086 counter packets 0 bytes 0 reject
+		ip daddr 10.43.228.67 ip protocol tcp  tcp dport 8080 counter packets 0 bytes 0 reject
+		ip daddr 10.43.99.201 ip protocol tcp  tcp dport 8080 counter packets 2 bytes 120 reject
+	}
+
+	chain KUBE-POD-FW-WF4OANRVDLX7AE7Z {
+		 counter packets 48 bytes 4948 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.12  fib saddr type local counter packets 4 bytes 240 accept
+		ip saddr 10.42.0.12  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.12  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-BLG346MV4FRM5QRM {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.16  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.16  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-VVDR3XZRJGVOETLZ {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.17  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.17  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-ELI7UIIVZNRIGMJH {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.29  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.29  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-N5E7RD2NLXDOLHGG {
+		 counter packets 207 bytes 18140 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.2  fib saddr type local counter packets 19 bytes 1140 accept
+		ip saddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.2  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-EZ74RLAVYCSGIH4P {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.22  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.22  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-MWNPD64HLTJIXHYQ {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.9  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.9  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-2WM27IUFYRRAOEDB {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.30  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.30  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-NEODXJEZCP7VDSFY {
+		 counter packets 11 bytes 1176 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.3  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.3  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.3  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-L4DSKJXMRN4AIFHG {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.26  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.26  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-XM46UMXMGKUQRM6L {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.24  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.24  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-G5UFRCE35TJ4M4L5 {
+		 counter packets 60 bytes 6185 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.28  fib saddr type local counter packets 5 bytes 300 accept
+		ip saddr 10.42.0.28  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.28  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-XSYIPEPZWNVTBQEP {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.15  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.15  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-NW6RIW3LZPPKOI6H {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.19  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.19  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-ECU6QGX6I3MTCXIM {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.11  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.11  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-KBSGDLLR5J5EFXI7 {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.23  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.23  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-WKMLBQNZY6LWEBLK {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.25  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.25  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-JJJZ7BXMXZRJY7Z4 {
+		 counter packets 48 bytes 4592 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.21  fib saddr type local counter packets 4 bytes 240 accept
+		ip saddr 10.42.0.21  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.21  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-WQUATUBPRR3AXGFI {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.7  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.7  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-EB2I3YDIJG4ZLGQS {
+		 counter packets 50 bytes 4588 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.27  fib saddr type local counter packets 4 bytes 240 accept
+		ip saddr 10.42.0.27  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.27  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-OZ27URFDEGJTVWYX {
+		 counter packets 116 bytes 14062 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.8  fib saddr type local counter packets 6 bytes 360 accept
+		ip saddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.8  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-RQNZBPR33TFCO4FN {
+		 counter packets 53 bytes 4276 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.18  fib saddr type local counter packets 4 bytes 240 accept
+		ip saddr 10.42.0.18  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.18  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-C52HKZXJJU3KVD3J {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.20  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.20  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-UR3GT7ZOJXUMXWDZ {
+		 counter packets 0 bytes 0 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.10  fib saddr type local counter packets 0 bytes 0 accept
+		ip saddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.10  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-R3TMZ3YOVGT5ALIO {
+		 counter packets 502 bytes 148982 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.4  fib saddr type local counter packets 19 bytes 1140 accept
+		ip saddr 10.42.0.4  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.4  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-YKXOLDSAB2ZULRKP {
+		 counter packets 63 bytes 4761 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.13  fib saddr type local counter packets 5 bytes 300 accept
+		ip saddr 10.42.0.13  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.13  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+
+	chain KUBE-POD-FW-GXA2VNYYE4JRYQ77 {
+		 counter packets 48 bytes 4948 jump KUBE-NWPLCY-COMMON
+		ip daddr 10.42.0.14  fib saddr type local counter packets 4 bytes 240 accept
+		ip saddr 10.42.0.14  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		ip daddr 10.42.0.14  counter packets 0 bytes 0 jump KUBE-NWPLCY-DEFAULT
+		 meta mark & 0x00010000 != 0x00010000 limit rate 10/minute burst 10 packets counter packets 0 bytes 0 log group 100
+		 meta mark & 0x00010000 != 0x00010000 counter packets 0 bytes 0 reject
+		counter packets 0 bytes 0 meta mark set mark and 0xfffeffff
+		 counter packets 0 bytes 0 meta mark set mark or 0x20000
+	}
+}

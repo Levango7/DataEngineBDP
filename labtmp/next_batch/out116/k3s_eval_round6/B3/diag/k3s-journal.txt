@@ -1,0 +1,419 @@
+Nov 30 20:01:06 runnervm3lb7s systemd[1]: Starting k3s.service - Lightweight Kubernetes...
+Nov 30 20:01:06 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:06Z" level=info msg="Acquiring lock file /var/lib/rancher/k3s/data/.lock"
+Nov 30 20:01:06 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:06Z" level=info msg="Preparing data dir /var/lib/rancher/k3s/data/e6ab6378493c071ed142e3df20e4ffcbf3a7da20c2aea31dc3f2e8638c878872"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Starting k3s v1.36.6+k3s1 (fa45d6a5)"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Configuring sqlite3 database connection pooling: maxIdle=20, maxOpen=0, maxLifetime=0s, maxIdleTime=2m0s"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Kine built with sqlite from github.com/mattn/go-sqlite3 version 3.53.4"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Configuring database table schema and indexes, this may take a moment..."
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Database tables and indexes are up to date"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Running startup VACUUM to reclaim disk space, this may take a moment..."
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Startup VACUUM completed successfully"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Kine available at unix://kine.sock"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Opening etcd client connection with endpoints [unix://kine.sock]"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Datastore connection validated successfully, proceeding with bootstrap data generation"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="generated self-signed CA certificate CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07.362529091 +0000 UTC notAfter=2036-11-27 19:01:07.362529091 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=system:admin,O=system:masters signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=system:k3s-supervisor,O=system:masters signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=system:kube-controller-manager signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=system:kube-scheduler signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=system:apiserver,O=system:masters signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=k3s-cloud-controller-manager signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="generated self-signed CA certificate CN=k3s-server-ca@1796068867: notBefore=2026-11-30 19:01:07.365296663 +0000 UTC notAfter=2036-11-27 19:01:07.365296663 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=kube-apiserver signed by CN=k3s-server-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=kube-scheduler signed by CN=k3s-server-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=kube-controller-manager signed by CN=k3s-server-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="generated self-signed CA certificate CN=k3s-request-header-ca@1796068867: notBefore=2026-11-30 19:01:07.368531182 +0000 UTC notAfter=2036-11-27 19:01:07.368531182 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=system:auth-proxy signed by CN=k3s-request-header-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="generated self-signed CA certificate CN=etcd-server-ca@1796068867: notBefore=2026-11-30 19:01:07.369171016 +0000 UTC notAfter=2036-11-27 19:01:07.369171016 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=etcd-client signed by CN=etcd-server-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="generated self-signed CA certificate CN=etcd-peer-ca@1796068867: notBefore=2026-11-30 19:01:07.369780945 +0000 UTC notAfter=2036-11-27 19:01:07.369780945 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=etcd-peer signed by CN=etcd-peer-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=etcd-server signed by CN=etcd-server-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="certificate CN=k3s,O=k3s signed by CN=k3s-server-ca@1796068867: notBefore=2026-11-30 19:01:07 +0000 UTC notAfter=2027-11-30 19:01:07 +0000 UTC"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=warning msg="dynamiclistener [::]:6443: no cached certificate available for preload - deferring certificate load until storage initialization or first client request"
+Nov 30 20:01:07 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:07Z" level=info msg="Active TLS secret / (ver=) (count 10): map[listener.cattle.io/cn-10.1.1.27:10.1.1.27 listener.cattle.io/cn-10.43.0.1:10.43.0.1 listener.cattle.io/cn-127.0.0.1:127.0.0.1 listener.cattle.io/cn-__1-f16284:::1 listener.cattle.io/cn-kubernetes:kubernetes listener.cattle.io/cn-kubernetes.default:kubernetes.default listener.cattle.io/cn-kubernetes.default.svc:kubernetes.default.svc listener.cattle.io/cn-kubernetes.default.svc.cluster.local:kubernetes.default.svc.cluster.local listener.cattle.io/cn-localhost:localhost listener.cattle.io/cn-runnervm3lb7s:runnervm3lb7s listener.cattle.io/fingerprint:SHA1=CD1307BC49B1F2EAE91D320E5D3758395BD4097E]"
+Nov 30 20:01:12 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:12Z" level=info msg="Password verified locally for node runnervm3lb7s"
+Nov 30 20:01:12 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:12Z" level=info msg="certificate CN=runnervm3lb7s signed by CN=k3s-server-ca@1796068867: notBefore=2026-11-30 19:01:12 +0000 UTC notAfter=2027-11-30 19:01:12 +0000 UTC"
+Nov 30 20:01:12 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:12Z" level=info msg="certificate CN=system:node:runnervm3lb7s,O=system:nodes signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:12 +0000 UTC notAfter=2027-11-30 19:01:12 +0000 UTC"
+Nov 30 20:01:12 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:12Z" level=info msg="certificate CN=system:kube-proxy signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:12 +0000 UTC notAfter=2027-11-30 19:01:12 +0000 UTC"
+Nov 30 20:01:12 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:12Z" level=info msg="certificate CN=system:k3s-controller signed by CN=k3s-client-ca@1796068867: notBefore=2026-11-30 19:01:12 +0000 UTC notAfter=2027-11-30 19:01:12 +0000 UTC"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=error msg="Sending HTTP/1.1 503 response to 127.0.0.1:44696: runtime core not ready"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Module overlay was already loaded"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Module nf_conntrack was already loaded"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Module br_netfilter was already loaded"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=warning msg="Failed to load kernel module nft-expr-counter with modprobe"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Set sysctl 'net/netfilter/nf_conntrack_max' to 131072"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Set sysctl 'net/netfilter/nf_conntrack_tcp_timeout_established' to 86400"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Set sysctl 'net/netfilter/nf_conntrack_tcp_timeout_close_wait' to 3600"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Found crun container runtime at /usr/bin/crun"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Logging containerd to /var/lib/rancher/k3s/agent/containerd/containerd.log"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Running containerd -c /var/lib/rancher/k3s/agent/etc/containerd/config.toml"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Creating k3s-cert-monitor event broadcaster"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Connecting to proxy" url="wss://127.0.0.1:6443/v1-k3s/connect"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Saving cluster bootstrap data to datastore"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Polling for API server readiness: GET /readyz failed: the server is currently unable to handle the request"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Handling backend connection request [runnervm3lb7s]"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Opening etcd client connection with endpoints [unix://kine.sock]"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Connection to etcd is ready"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="ETCD server is now running"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Connected to proxy" url="wss://127.0.0.1:6443/v1-k3s/connect"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Remotedialer connected to proxy" url="wss://127.0.0.1:6443/v1-k3s/connect"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Running kube-apiserver --advertise-port=6443 --allow-privileged=true --anonymous-auth=false --api-audiences=https://kubernetes.default.svc.cluster.local,k3s --authorization-mode=Node,RBAC --bind-address=127.0.0.1 --cert-dir=/var/lib/rancher/k3s/server/tls/temporary-certs --client-ca-file=/var/lib/rancher/k3s/server/tls/client-ca.crt --egress-selector-config-file=/var/lib/rancher/k3s/server/etc/egress-selector-config.yaml --enable-admission-plugins=NodeRestriction --enable-aggregator-routing=true --enable-bootstrap-token-auth=true --etcd-servers=unix://kine.sock --kubelet-certificate-authority=/var/lib/rancher/k3s/server/tls/server-ca.crt --kubelet-client-certificate=/var/lib/rancher/k3s/server/tls/client-kube-apiserver.crt --kubelet-client-key=/var/lib/rancher/k3s/server/tls/client-kube-apiserver.key --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname --profiling=false --proxy-client-cert-file=/var/lib/rancher/k3s/server/tls/client-auth-proxy.crt --proxy-client-key-file=/var/lib/rancher/k3s/server/tls/client-auth-proxy.key --requestheader-allowed-names=system:auth-proxy --requestheader-client-ca-file=/var/lib/rancher/k3s/server/tls/request-header-ca.crt --requestheader-extra-headers-prefix=X-Remote-Extra- --requestheader-group-headers=X-Remote-Group --requestheader-username-headers=X-Remote-User --secure-port=6444 --service-account-issuer=https://kubernetes.default.svc.cluster.local --service-account-key-file=/var/lib/rancher/k3s/server/tls/service.key --service-account-signing-key-file=/var/lib/rancher/k3s/server/tls/service.current.key --service-cluster-ip-range=10.43.0.0/16 --service-node-port-range=30000-32767 --storage-backend=etcd3 --tls-cert-file=/var/lib/rancher/k3s/server/tls/serving-kube-apiserver.crt --tls-cipher-suites=TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305 --tls-private-key-file=/var/lib/rancher/k3s/server/tls/serving-kube-apiserver.key"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Running kube-scheduler --authentication-kubeconfig=/var/lib/rancher/k3s/server/cred/scheduler.kubeconfig --authorization-kubeconfig=/var/lib/rancher/k3s/server/cred/scheduler.kubeconfig --bind-address=127.0.0.1 --kubeconfig=/var/lib/rancher/k3s/server/cred/scheduler.kubeconfig --leader-elect=false --profiling=false --secure-port=10259 --tls-cert-file=/var/lib/rancher/k3s/server/tls/kube-scheduler/kube-scheduler.crt --tls-private-key-file=/var/lib/rancher/k3s/server/tls/kube-scheduler/kube-scheduler.key"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Running kube-controller-manager --allocate-node-cidrs=true --authentication-kubeconfig=/var/lib/rancher/k3s/server/cred/controller.kubeconfig --authorization-kubeconfig=/var/lib/rancher/k3s/server/cred/controller.kubeconfig --bind-address=127.0.0.1 --cluster-cidr=10.42.0.0/16 --cluster-signing-kube-apiserver-client-cert-file=/var/lib/rancher/k3s/server/tls/client-ca.nochain.crt --cluster-signing-kube-apiserver-client-key-file=/var/lib/rancher/k3s/server/tls/client-ca.key --cluster-signing-kubelet-client-cert-file=/var/lib/rancher/k3s/server/tls/client-ca.nochain.crt --cluster-signing-kubelet-client-key-file=/var/lib/rancher/k3s/server/tls/client-ca.key --cluster-signing-kubelet-serving-cert-file=/var/lib/rancher/k3s/server/tls/server-ca.nochain.crt --cluster-signing-kubelet-serving-key-file=/var/lib/rancher/k3s/server/tls/server-ca.key --cluster-signing-legacy-unknown-cert-file=/var/lib/rancher/k3s/server/tls/server-ca.nochain.crt --cluster-signing-legacy-unknown-key-file=/var/lib/rancher/k3s/server/tls/server-ca.key --configure-cloud-routes=false --controllers=*,tokencleaner,-service,-route,-cloud-node-lifecycle --kubeconfig=/var/lib/rancher/k3s/server/cred/controller.kubeconfig --leader-elect=false --profiling=false --root-ca-file=/var/lib/rancher/k3s/server/tls/server-ca.crt --secure-port=10257 --service-account-private-key-file=/var/lib/rancher/k3s/server/tls/service.current.key --service-cluster-ip-range=10.43.0.0/16 --tls-cert-file=/var/lib/rancher/k3s/server/tls/kube-controller-manager/kube-controller-manager.crt --tls-private-key-file=/var/lib/rancher/k3s/server/tls/kube-controller-manager/kube-controller-manager.key --use-service-account-credentials=true"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.176641    3910 options.go:263] external host was not specified, using 10.1.1.27
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Running cloud-controller-manager --allocate-node-cidrs=true --authentication-kubeconfig=/var/lib/rancher/k3s/server/cred/cloud-controller.kubeconfig --authorization-kubeconfig=/var/lib/rancher/k3s/server/cred/cloud-controller.kubeconfig --bind-address=127.0.0.1 --cloud-config=/var/lib/rancher/k3s/server/etc/cloud-config.yaml --cloud-provider=k3s --cluster-cidr=10.42.0.0/16 --configure-cloud-routes=false --controllers=*,-route --kubeconfig=/var/lib/rancher/k3s/server/cred/cloud-controller.kubeconfig --leader-elect=false --leader-elect-resource-name=k3s-cloud-controller-manager --node-status-update-frequency=1m0s --profiling=false"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Server node token is available at /var/lib/rancher/k3s/server/token"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="To join server node to cluster: k3s server -s https://10.1.1.27:6443 -t ${SERVER_NODE_TOKEN}"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Agent node token is available at /var/lib/rancher/k3s/server/agent-token"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="To join agent node to cluster: k3s agent -s https://10.1.1.27:6443 -t ${AGENT_NODE_TOKEN}"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.179529    3910 server.go:158] Version: v1.36.6+k3s1
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.179555    3910 server.go:160] "Golang settings" GOGC="" GOMAXPROCS="" GOTRACEBACK=""
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Wrote kubeconfig /etc/rancher/k3s/k3s.yaml"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Run: k3s kubectl"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=error msg="Sending HTTP/1.1 503 response to 127.0.0.1:44732: runtime core not ready"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Running kube-proxy --cluster-cidr=10.42.0.0/16 --conntrack-max-per-core=0 --conntrack-tcp-timeout-close-wait=0s --conntrack-tcp-timeout-established=0s --healthz-bind-address=127.0.0.1 --hostname-override=runnervm3lb7s --kubeconfig=/var/lib/rancher/k3s/agent/kubeproxy.kubeconfig --proxy-mode=iptables"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.443259    3910 shared_informer.go:381] "Waiting for caches to sync" controller="node_authorizer"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: E1130 20:01:13.443420    3910 options.go:205] The manifest file is empty, ignoring.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.445310    3910 shared_informer.go:402] "Waiting for caches to sync"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.447201    3910 shared_informer.go:402] "Waiting for caches to sync"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.448664    3910 plugins.go:157] Loaded 15 mutating admission controller(s) successfully in the following order: NamespaceLifecycle,LimitRanger,ServiceAccount,NodeRestriction,TaintNodesByCondition,Priority,DefaultTolerationSeconds,DefaultStorageClass,StorageObjectInUseProtection,PodGroupProtection,RuntimeClass,DefaultIngressClass,PodTopologyLabels,MutatingAdmissionPolicy,MutatingAdmissionWebhook.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.448682    3910 plugins.go:160] Loaded 17 validating admission controller(s) successfully in the following order: LimitRanger,ServiceAccount,PodSecurity,Priority,PersistentVolumeClaimResize,RuntimeClass,CertificateApproval,CertificateSigning,ClusterTrustBundleAttest,CertificateSubjectRestriction,PodGroupWorkloadExists,NodeDeclaredFeatureValidator,JobValidation,PodResizeValidator,ValidatingAdmissionPolicy,ValidatingAdmissionWebhook,ResourceQuota.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.448983    3910 instance.go:240] Using reconciler: lease
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.452332    3910 handler.go:304] Adding GroupVersion apiextensions.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.452352    3910 genericapiserver.go:798] Skipping API apiextensions.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.454256    3910 cidrallocator.go:198] starting ServiceCIDR Allocator Controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.470507    3910 handler.go:304] Adding GroupVersion  v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.470704    3910 apis.go:112] API group "internal.apiserver.k8s.io" is not enabled, skipping.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.483234    3910 apis.go:112] API group "storagemigration.k8s.io" is not enabled, skipping.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.507523    3910 handler.go:304] Adding GroupVersion authentication.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.507553    3910 genericapiserver.go:798] Skipping API authentication.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.507560    3910 genericapiserver.go:798] Skipping API authentication.k8s.io/v1alpha1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.507847    3910 handler.go:304] Adding GroupVersion authorization.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.507859    3910 genericapiserver.go:798] Skipping API authorization.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.508334    3910 handler.go:304] Adding GroupVersion autoscaling v2 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.508745    3910 handler.go:304] Adding GroupVersion autoscaling v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.509769    3910 handler.go:304] Adding GroupVersion batch v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.509783    3910 genericapiserver.go:798] Skipping API batch/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.510226    3910 handler.go:304] Adding GroupVersion certificates.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.510239    3910 genericapiserver.go:798] Skipping API certificates.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.510244    3910 genericapiserver.go:798] Skipping API certificates.k8s.io/v1alpha1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.510558    3910 handler.go:304] Adding GroupVersion coordination.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.510569    3910 genericapiserver.go:798] Skipping API coordination.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.510573    3910 genericapiserver.go:798] Skipping API coordination.k8s.io/v1alpha2 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.510912    3910 handler.go:304] Adding GroupVersion discovery.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.510925    3910 genericapiserver.go:798] Skipping API discovery.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.512151    3910 handler.go:304] Adding GroupVersion networking.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.512164    3910 genericapiserver.go:798] Skipping API networking.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.512448    3910 handler.go:304] Adding GroupVersion node.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.512458    3910 genericapiserver.go:798] Skipping API node.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.512462    3910 genericapiserver.go:798] Skipping API node.k8s.io/v1alpha1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.512974    3910 handler.go:304] Adding GroupVersion policy v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.512987    3910 genericapiserver.go:798] Skipping API policy/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.514067    3910 handler.go:304] Adding GroupVersion rbac.authorization.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.514079    3910 genericapiserver.go:798] Skipping API rbac.authorization.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.514084    3910 genericapiserver.go:798] Skipping API rbac.authorization.k8s.io/v1alpha1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.514355    3910 handler.go:304] Adding GroupVersion scheduling.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.514365    3910 genericapiserver.go:798] Skipping API scheduling.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.514369    3910 genericapiserver.go:798] Skipping API scheduling.k8s.io/v1alpha2 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.515601    3910 handler.go:304] Adding GroupVersion storage.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.515615    3910 genericapiserver.go:798] Skipping API storage.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.515620    3910 genericapiserver.go:798] Skipping API storage.k8s.io/v1alpha1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.516223    3910 handler.go:304] Adding GroupVersion flowcontrol.apiserver.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.516235    3910 genericapiserver.go:798] Skipping API flowcontrol.apiserver.k8s.io/v1beta3 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.516240    3910 genericapiserver.go:798] Skipping API flowcontrol.apiserver.k8s.io/v1beta2 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.516242    3910 genericapiserver.go:798] Skipping API flowcontrol.apiserver.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.518094    3910 handler.go:304] Adding GroupVersion apps v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.518108    3910 genericapiserver.go:798] Skipping API apps/v1beta2 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.518112    3910 genericapiserver.go:798] Skipping API apps/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.519464    3910 handler.go:304] Adding GroupVersion admissionregistration.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.519476    3910 genericapiserver.go:798] Skipping API admissionregistration.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.519480    3910 genericapiserver.go:798] Skipping API admissionregistration.k8s.io/v1alpha1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.519758    3910 handler.go:304] Adding GroupVersion events.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.519769    3910 genericapiserver.go:798] Skipping API events.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.520685    3910 handler.go:304] Adding GroupVersion resource.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.520696    3910 genericapiserver.go:798] Skipping API resource.k8s.io/v1beta2 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.520700    3910 genericapiserver.go:798] Skipping API resource.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.520703    3910 genericapiserver.go:798] Skipping API resource.k8s.io/v1alpha3 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.522890    3910 handler.go:304] Adding GroupVersion apiregistration.k8s.io v1 to ResourceManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.522906    3910 genericapiserver.go:798] Skipping API apiregistration.k8s.io/v1beta1 because it has no resources.
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.782850    3910 dynamic_cafile_content.go:161] "Starting controller" name="request-header::/var/lib/rancher/k3s/server/tls/request-header-ca.crt"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.782852    3910 dynamic_cafile_content.go:161] "Starting controller" name="client-ca-bundle::/var/lib/rancher/k3s/server/tls/client-ca.crt"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.782940    3910 dynamic_serving_content.go:135] "Starting controller" name="serving-cert::/var/lib/rancher/k3s/server/tls/serving-kube-apiserver.crt::/var/lib/rancher/k3s/server/tls/serving-kube-apiserver.key"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783177    3910 secure_serving.go:216] Serving securely on 127.0.0.1:6444
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783222    3910 tlsconfig.go:243] "Starting DynamicServingCertificateController"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783774    3910 local_available_controller.go:156] Starting LocalAvailability controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783787    3910 cache.go:32] Waiting for caches to sync for LocalAvailability controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783803    3910 controller.go:89] "Starting OpenAPI V3 AggregationController"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783871    3910 apiservice_controller.go:100] Starting APIServiceRegistrationController
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783880    3910 cache.go:32] Waiting for caches to sync for APIServiceRegistrationController controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783922    3910 storage_readiness_hook.go:70] Storage is ready for all registered resources
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Starting apiserver lease garbage collector" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Waiting for caches to sync" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.783947    3910 controller.go:113] "Deleting old lease on startup" lease="kube-system/apiserver-2eteuhjzu54zms5qa5ljuidriq"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784015    3910 system_namespaces_controller.go:66] Starting system namespaces controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784115    3910 cluster_authentication_trust_controller.go:459] Starting cluster_authentication_trust_controller controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Waiting for caches to sync" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784143    3910 apf_controller.go:377] Starting API Priority and Fairness config controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784335    3910 remote_available_controller.go:434] Starting RemoteAvailability controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784346    3910 cache.go:32] Waiting for caches to sync for RemoteAvailability controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784352    3910 dynamic_cafile_content.go:161] "Starting controller" name="client-ca-bundle::/var/lib/rancher/k3s/server/tls/client-ca.crt"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784401    3910 dynamic_cafile_content.go:161] "Starting controller" name="request-header::/var/lib/rancher/k3s/server/tls/request-header-ca.crt"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784412    3910 repairip.go:210] Starting ipallocator-repair-controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784420    3910 shared_informer.go:381] "Waiting for caches to sync" controller="ipallocator-repair-controller"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784627    3910 customresource_discovery_controller.go:294] Starting DiscoveryController
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784948    3910 controller.go:87] "Starting OpenAPI AggregationController"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Starting legacy_token_tracking_controller" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Waiting for caches to sync" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Starting CRDFinalizer" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg=Starting controller=kubernetes-service-cidr-controller logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Waiting for caches to sync" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784992    3910 aggregator.go:185] waiting for initial CRD sync...
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785030    3910 crdregistration_controller.go:114] Starting crd-autoregister controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785615    3910 shared_informer.go:381] "Waiting for caches to sync" controller="crd-autoregister"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785206    3910 controller.go:142] Starting OpenAPI controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785236    3910 controller.go:90] Starting OpenAPI V3 controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785244    3910 naming_controller.go:305] Starting NamingConditionController
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785270    3910 nonstructuralschema_controller.go:202] Starting NonStructuralSchemaConditionController
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.785280    3910 apiapproval_controller.go:196] Starting KubernetesAPIApprovalPolicyConformantConditionController
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.784339    3910 dynamic_serving_content.go:135] "Starting controller" name="aggregator-proxy-cert::/var/lib/rancher/k3s/server/tls/client-auth-proxy.crt::/var/lib/rancher/k3s/server/tls/client-auth-proxy.key"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.844287    3910 shared_informer.go:388] "Caches are synced" controller="node_authorizer"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.846399    3910 shared_informer.go:409] "Caches are synced"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.846425    3910 policy_source.go:248] refreshing policies
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.847568    3910 shared_informer.go:409] "Caches are synced"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.847591    3910 policy_source.go:248] refreshing policies
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: E1130 20:01:13.852262    3910 controller.go:201] "Failed to ensure lease exists, will retry" err="namespaces \"kube-system\" not found" interval="200ms"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884574    3910 apf_controller.go:382] Running API Priority and Fairness config worker
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884609    3910 apf_controller.go:385] Running API Priority and Fairness periodic rebalancing process
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884626    3910 shared_informer.go:388] "Caches are synced" controller="ipallocator-repair-controller"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Caches are synced" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884577    3910 cache.go:39] Caches are synced for APIServiceRegistrationController controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884753    3910 cache.go:39] Caches are synced for LocalAvailability controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884772    3910 cache.go:39] Caches are synced for RemoteAvailability controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.884777    3910 handler_discovery.go:459] Starting ResourceDiscoveryManager
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Caches are synced" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Caches are synced" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Caches are synced" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Creating default ServiceCIDR" CIDRs="[10.43.0.0/16]" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.885700    3910 shared_informer.go:388] "Caches are synced" controller="crd-autoregister"
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.885725    3910 aggregator.go:187] initial CRD sync complete...
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.885733    3910 autoregister_controller.go:144] Starting autoregister controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.885738    3910 cache.go:32] Waiting for caches to sync for autoregister controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.885743    3910 cache.go:39] Caches are synced for autoregister controller
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.889229    3910 cidrallocator.go:302] created ClusterIP allocator for Service CIDR 10.43.0.0/16
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:13Z" level=info msg="Setting default ServiceCIDR condition Ready to True" logger=k3s
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.901774    3910 cidrallocator.go:278] updated ClusterIP allocator for Service CIDR 10.43.0.0/16
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.939039    3910 alloc.go:329] "allocated clusterIPs" service="default/kubernetes" clusterIPs={"IPv4":"10.43.0.1"}
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: W1130 20:01:13.941524    3910 lease.go:265] Resetting endpoints for master service "kubernetes" to [10.1.1.27]
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.942140    3910 controller.go:667] quota admission added evaluator for: endpoints
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: I1130 20:01:13.945040    3910 controller.go:667] quota admission added evaluator for: endpointslices.discovery.k8s.io
+Nov 30 20:01:13 runnervm3lb7s k3s[3910]: E1130 20:01:13.948713    3910 controller.go:102] Error removing old endpoints from kubernetes service: no API server IP addresses were listed in storage, refusing to erase all endpoints for the kubernetes Service
+Nov 30 20:01:14 runnervm3lb7s k3s[3910]: I1130 20:01:14.054662    3910 controller.go:667] quota admission added evaluator for: leases.coordination.k8s.io
+Nov 30 20:01:14 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:14Z" level=info msg="containerd is now running"
+Nov 30 20:01:14 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:14Z" level=info msg="Running kubelet --cloud-provider=external --config-dir=/var/lib/rancher/k3s/agent/etc/kubelet.conf.d --containerd=/run/k3s/containerd/containerd.sock --hostname-override=runnervm3lb7s --kubeconfig=/var/lib/rancher/k3s/agent/kubelet.kubeconfig --node-ip=10.1.1.27 --node-labels= --read-only-port=0"
+Nov 30 20:01:14 runnervm3lb7s k3s[3910]: I1130 20:01:14.788370    3910 storage_scheduling.go:137] created PriorityClass system-node-critical with value 2000001000
+Nov 30 20:01:14 runnervm3lb7s k3s[3910]: I1130 20:01:14.789934    3910 storage_scheduling.go:137] created PriorityClass system-cluster-critical with value 2000000000
+Nov 30 20:01:14 runnervm3lb7s k3s[3910]: I1130 20:01:14.789950    3910 storage_scheduling.go:153] all system priority classes are created successfully or already exist.
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.016600    3910 controller.go:667] quota admission added evaluator for: roles.rbac.authorization.k8s.io
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.032305    3910 controller.go:667] quota admission added evaluator for: rolebindings.rbac.authorization.k8s.io
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Kube API server is now running"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="k3s is up and running"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Waiting for untainted node"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: Flag --containerd has been deprecated, This is a cadvisor flag that was mistakenly registered with the Kubelet. Due to legacy concerns, it will follow the standard CLI deprecation timeline before being removed.
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Creating k3s-supervisor event broadcaster"
+Nov 30 20:01:15 runnervm3lb7s systemd[1]: Started k3s.service - Lightweight Kubernetes.
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Node and Certificate Authority certificates managed by k3s are OK" object=runnervm3lb7s reason=CertificateExpirationOK type=Normal
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.177179    3910 server.go:541] "Kubelet version" kubeletVersion="v1.36.6+k3s1"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.177198    3910 server.go:543] "Golang settings" GOGC="" GOMAXPROCS="" GOTRACEBACK=""
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.177227    3910 watchdog_linux.go:94] "Systemd watchdog is not enabled"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.177234    3910 watchdog_linux.go:137] "Systemd watchdog is not enabled or the interval is invalid, so health checking will not be started."
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.184743    3910 dynamic_cafile_content.go:161] "Starting controller" name="client-ca-bundle::/var/lib/rancher/k3s/agent/client-ca.crt"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Creating embedded CRD addons.k3s.cattle.io"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.189627    3910 options.go:205] The manifest file is empty, ignoring.
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Creating embedded CRD etcdsnapshotfiles.k3s.cattle.io"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.192836    3910 controllermanager.go:204] "Starting" version="v1.36.6+k3s1"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.192964    3910 controllermanager.go:206] "Golang settings" GOGC="" GOMAXPROCS="" GOTRACEBACK=""
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.195146    3910 server.go:1444] "Using cgroup driver setting received from the CRI runtime" cgroupDriver="systemd"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.196010    3910 secure_serving.go:216] Serving securely on 127.0.0.1:10257
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Creating embedded CRD helmchartconfigs.helm.cattle.io"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.196739    3910 requestheader_controller.go:180] Starting RequestHeaderAuthRequestController
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.196833    3910 shared_informer.go:402] "Waiting for caches to sync"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.196856    3910 dynamic_serving_content.go:135] "Starting controller" name="serving-cert::/var/lib/rancher/k3s/server/tls/kube-controller-manager/kube-controller-manager.crt::/var/lib/rancher/k3s/server/tls/kube-controller-manager/kube-controller-manager.key"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.197099    3910 tlsconfig.go:243] "Starting DynamicServingCertificateController"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.197195    3910 configmap_cafile_content.go:205] "Starting controller" name="client-ca::kube-system::extension-apiserver-authentication::client-ca-file"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.197205    3910 shared_informer.go:402] "Waiting for caches to sync"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.197214    3910 configmap_cafile_content.go:205] "Starting controller" name="client-ca::kube-system::extension-apiserver-authentication::requestheader-client-ca-file"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.197225    3910 shared_informer.go:402] "Waiting for caches to sync"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.203833    3910 controllermanager.go:689] "Warning: controller is disabled" controller="service-lb-controller"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.206689    3910 handler.go:304] Adding GroupVersion k3s.cattle.io v1 to ResourceManager
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.208764    3910 controller.go:667] quota admission added evaluator for: serviceaccounts
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Creating embedded CRD helmcharts.helm.cattle.io"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.217315    3910 handler.go:304] Adding GroupVersion k3s.cattle.io v1 to ResourceManager
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Waiting for CRD helmchartconfigs.helm.cattle.io to become available"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.228332    3910 server.go:804] "--cgroups-per-qos enabled, but --cgroup-root was not specified.  Defaulting to /"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.228361    3910 server.go:865] "NoSwap is set due to memorySwapBehavior not specified" memorySwapBehavior="" FailSwapOn=false
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.228454    3910 swap_util.go:119] "Swap is on" /proc/swaps contents=<
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]:         Filename                                Type                Size                Used                Priority
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]:         /swapfile                               file                3145724                0                -1
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]:  >
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.228606    3910 container_manager_linux.go:273] "Container manager verified user specified cgroup-root exists" cgroupRoot=[]
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.228625    3910 container_manager_linux.go:278] "Creating Container Manager object based on Node Config" nodeConfig={"NodeName":"runnervm3lb7s","RuntimeCgroupsName":"","SystemCgroupsName":"","KubeletCgroupsName":"","KubeletOOMScoreAdj":-999,"ContainerRuntime":"","CgroupsPerQOS":true,"CgroupRoot":"/","CgroupDriver":"systemd","KubeletRootDir":"/var/lib/kubelet","ProtectKernelDefaults":false,"KubeReservedCgroupName":"","SystemReservedCgroupName":"","ReservedSystemCPUs":{},"EnforceNodeAllocatable":{"pods":{}},"KubeReserved":null,"SystemReserved":null,"HardEvictionThresholds":[{"Signal":"imagefs.available","Operator":"LessThan","Value":{"Quantity":null,"Percentage":0.05},"GracePeriod":0,"MinReclaim":null},{"Signal":"nodefs.available","Operator":"LessThan","Value":{"Quantity":null,"Percentage":0.05},"GracePeriod":0,"MinReclaim":null}],"QOSReserved":{},"CPUManagerPolicy":"none","CPUManagerPolicyOptions":null,"TopologyManagerScope":"container","CPUManagerReconcilePeriod":10000000000,"MemoryManagerPolicy":"None","MemoryManagerReservedMemory":null,"MemoryReservationPolicy":"None","PodPidsLimit":-1,"EnforceCPULimits":true,"CPUCFSQuotaPeriod":100000000,"TopologyManagerPolicy":"none","TopologyManagerPolicyOptions":null,"CgroupVersion":2}
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.229241    3910 topology_manager.go:172] "Creating topology manager with none policy"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.229333    3910 container_manager_linux.go:309] "Creating device plugin manager"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.229422    3910 container_manager_linux.go:318] "Creating Dynamic Resource Allocation (DRA) manager"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.231079    3910 state_mem.go:45] "Initialized" logger="CPUManager state memory"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.231314    3910 kubelet.go:485] "Attempting to sync node with API server"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.232254    3910 kubelet.go:386] "Adding static pod path" path="/var/lib/rancher/k3s/agent/pod-manifests"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.232276    3910 kubelet.go:397] "Adding apiserver pod source"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.232285    3910 apiserver.go:41] "Waiting for node sync before watching apiserver pods"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.233718    3910 kuberuntime_manager.go:308] "Container runtime initialized" containerRuntime="containerd" version="v2.3.7-k3s1.36" apiVersion="v1"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.234359    3910 kubelet.go:1002] "Not starting ClusterTrustBundle informer because we are in static kubelet mode or the ClusterTrustBundleProjection featuregate is disabled"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.234387    3910 kubelet.go:1029] "Not starting PodCertificateRequest manager because we are in static kubelet mode or the PodCertificateProjection feature gate is disabled"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: W1130 20:01:15.234448    3910 probe.go:275] Flexvolume plugin directory at /usr/libexec/kubernetes/kubelet-plugins/volume/exec/ does not exist. Recreating.
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.235025    3910 handler.go:304] Adding GroupVersion helm.cattle.io v1 to ResourceManager
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.236744    3910 server.go:1280] "Started kubelet"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.239735    3910 server.go:193] "Starting to listen" address="0.0.0.0" port=10250
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.240399    3910 server.go:354] "Adding debug handlers to kubelet server"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.241492    3910 ratelimit.go:56] "Setting rate limiting for endpoint" service="podresources" qps=100 burstTokens=10
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.241642    3910 server_v1.go:49] "podresources" method="list" useActivePods=true
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.242272    3910 kubelet.go:1725] "Image garbage collection failed once. Stats initialization may not have completed yet" err="invalid capacity 0 on image filesystem"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.242868    3910 server.go:264] "Starting to serve the podresources API" endpoint="unix:/var/lib/kubelet/pod-resources/kubelet.sock"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.243358    3910 fs_resource_analyzer.go:69] "Starting FS ResourceAnalyzer"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.243576    3910 dynamic_serving_content.go:135] "Starting controller" name="kubelet-server-cert-files::/var/lib/rancher/k3s/agent/serving-kubelet.crt::/var/lib/rancher/k3s/agent/serving-kubelet.key"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.243659    3910 tlsconfig.go:243] "Starting DynamicServingCertificateController"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.245275    3910 volume_manager.go:310] "Starting Kubelet Volume Manager"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.245464    3910 desired_state_of_world_populator.go:146] "Desired state populator starts to run"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.245601    3910 reconciler.go:29] "Reconciler: start to sync state"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.246849    3910 kubelet_node_status.go:396] "Error getting the current node from lister" err="node \"runnervm3lb7s\" not found"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.246997    3910 kubelet.go:3516] "Unable to register mirror pod because node is not registered yet" err="node \"runnervm3lb7s\" not found" node="runnervm3lb7s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.247300    3910 factory.go:222] Registration of the systemd container factory successfully
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.247373    3910 factory.go:220] Registration of the crio container factory failed: Get "http://%2Fvar%2Frun%2Fcrio%2Fcrio.sock/info": dial unix /var/run/crio/crio.sock: connect: no such file or directory
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.249270    3910 shared_informer.go:402] "Waiting for caches to sync"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.252722    3910 factory.go:222] Registration of the containerd container factory successfully
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.261734    3910 handler.go:304] Adding GroupVersion helm.cattle.io v1 to ResourceManager
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.269773    3910 nodelease.go:50] "Failed to get node when trying to set owner ref to the node lease" err="nodes \"runnervm3lb7s\" not found" node="runnervm3lb7s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.282917    3910 cpu_manager.go:235] "Starting" policy="none"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.283354    3910 cpu_manager.go:236] "Reconciling" reconcilePeriod="10s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.283374    3910 state_mem.go:45] "Initialized" logger="CPUManager state checkpoint.CPUManager state memory"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.285858    3910 policy_none.go:50] "Start"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.285876    3910 memory_manager.go:190] "Starting memorymanager" policy="None"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.285889    3910 state_mem.go:40] "Initializing new in-memory state store" logger="Memory Manager state checkpoint"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.289454    3910 policy_none.go:44] "Start"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.291641    3910 controller_descriptor.go:99] "Controller is disabled by a feature gate" controller="podgroup-protection-controller" requiredFeatureGates=["GenericWorkload"]
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.291668    3910 controllermanager.go:641] "Warning: skipping controller" controller="podgroup-protection-controller"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.291674    3910 controllermanager.go:689] "Warning: controller is disabled" controller="cloud-node-lifecycle-controller"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.291681    3910 controllermanager.go:689] "Warning: controller is disabled" controller="selinux-warning-controller"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.295422    3910 kubelet_network_linux.go:53] "Initialized iptables rules." protocol="IPv4"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.296891    3910 shared_informer.go:409] "Caches are synced"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.297281    3910 shared_informer.go:409] "Caches are synced"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.297429    3910 shared_informer.go:409] "Caches are synced"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.297585    3910 kubelet_network_linux.go:53] "Initialized iptables rules." protocol="IPv6"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.297616    3910 status_manager.go:277] "Starting to sync pod status with apiserver"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.297637    3910 kubelet.go:2622] "Starting kubelet main sync loop"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.297704    3910 kubelet.go:2646] "Skipping pod synchronization" err="[container runtime status check may not have completed yet, PLEG is not healthy: pleg has yet to be successful]"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.333289    3910 controller_descriptor.go:99] "Controller is disabled by a feature gate" controller="podcertificaterequest-cleaner-controller" requiredFeatureGates=["PodCertificateRequest"]
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.333498    3910 controllermanager.go:641] "Warning: skipping controller" controller="podcertificaterequest-cleaner-controller"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.334994    3910 manager.go:525] "Failed to read data from checkpoint" err="checkpoint is not found" checkpoint="kubelet_internal_checkpoint"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.335122    3910 eviction_manager.go:194] "Eviction manager: starting control loop"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.335132    3910 container_log_manager.go:146] "Initializing container log rotate workers" workers=1 monitorPeriod="10s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.335733    3910 plugin_manager.go:121] "Starting Kubelet Plugin Manager"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.336940    3910 eviction_manager.go:272] "eviction manager: failed to check if we have separate container filesystem. Ignoring." err="no imagefs label for configured runtime"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.336969    3910 eviction_manager.go:297] "Eviction manager: failed to get summary stats" err="failed to get node info: node \"runnervm3lb7s\" not found"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.347759    3910 kubelet.go:3516] "Unable to register mirror pod because node is not registered yet" err="node \"runnervm3lb7s\" not found" node="runnervm3lb7s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.349605    3910 shared_informer.go:409] "Caches are synced"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.436427    3910 kubelet_node_status.go:75] "Attempting to register node" node="runnervm3lb7s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.439485    3910 kubelet_node_status.go:78] "Successfully registered node" node="runnervm3lb7s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: E1130 20:01:15.439631    3910 kubelet_node_status.go:479] "Error updating node status, will retry" err="error getting node \"runnervm3lb7s\": node \"runnervm3lb7s\" not found"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Annotations and labels have been set successfully on node: runnervm3lb7s"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Starting flannel with backend vxlan"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.456706    3910 controller_descriptor.go:99] "Controller is disabled by a feature gate" controller="kube-apiserver-serving-clustertrustbundle-publisher-controller" requiredFeatureGates=["ClusterTrustBundle"]
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.456723    3910 controllermanager.go:641] "Warning: skipping controller" controller="kube-apiserver-serving-clustertrustbundle-publisher-controller"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: I1130 20:01:15.649690    3910 kubelet_node_status.go:431] "Fast updating node status as it just became ready"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Done waiting for CRD helmchartconfigs.helm.cattle.io to become available"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Waiting for CRD helmcharts.helm.cattle.io to become available"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Done waiting for CRD helmcharts.helm.cattle.io to become available"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing static file: /var/lib/rancher/k3s/server/static/charts/traefik-40.1.7+up40.1.0.tgz"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing static file: /var/lib/rancher/k3s/server/static/charts/traefik-crd-40.1.7+up40.1.0.tgz"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/ccm.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/coredns.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/local-storage.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/aggregated-metrics-reader.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/auth-delegator.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/auth-reader.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/metrics-apiservice.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-deployment.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/metrics-server-service.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/metrics-server/resource-reader.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/rolebindings.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/runtimes.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Writing manifest: /var/lib/rancher/k3s/server/manifests/traefik.yaml"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Tunnel server egress proxy mode: agent"
+Nov 30 20:01:15 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:15Z" level=info msg="Starting dynamiclistener CN filter node controller with SANs: [127.0.0.1 ::1 localhost runnervm3lb7s 10.1.1.27 10.43.0.1 kubernetes kubernetes.default kubernetes.default.svc kubernetes.default.svc.cluster.local]"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.232858    3910 apiserver.go:51] "Watching apiserver"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.246070    3910 desired_state_of_world_populator.go:154] "Finished populating initial desired state of world"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.350494    3910 server.go:228] "Successfully retrieved NodeIPs" NodeIPs=["10.1.1.27"]
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: E1130 20:01:16.352201    3910 server.go:265] "Kube-proxy configuration may be incomplete or incorrect" err="nodePortAddresses is unset; NodePort connections will be accepted on all local IPs. Consider using `--nodeport-addresses primary`"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.356733    3910 server.go:274] "kube-proxy running in dual-stack mode" primary ipFamily="IPv4"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.356762    3910 server_linux.go:137] "Using iptables Proxier"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.360503    3910 proxier.go:241] "Setting route_localnet=1 to allow node-ports on localhost; to change this either disable iptables.localhostNodePorts (--iptables-localhost-nodeports) or set nodePortAddresses (--nodeport-addresses) to filter loopback addresses" ipFamily="IPv4"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.360632    3910 proxier.go:253] "nf_conntrack_tcp_be_liberal set, not installing DROP rules for INVALID packets" ipFamily="IPv4"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.363675    3910 proxier.go:253] "nf_conntrack_tcp_be_liberal set, not installing DROP rules for INVALID packets" ipFamily="IPv6"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.363737    3910 server.go:539] "Version info" version="v1.36.6+k3s1"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.363755    3910 server.go:541] "Golang settings" GOGC="" GOMAXPROCS="" GOTRACEBACK=""
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.364839    3910 config.go:200] "Starting service config controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.364857    3910 shared_informer.go:381] "Waiting for caches to sync" controller="service config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.364870    3910 config.go:106] "Starting endpoint slice config controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.364879    3910 shared_informer.go:381] "Waiting for caches to sync" controller="endpoint slice config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.364888    3910 config.go:403] "Starting serviceCIDR config controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.364896    3910 shared_informer.go:381] "Waiting for caches to sync" controller="serviceCIDR config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.365382    3910 config.go:309] "Starting node config controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.365397    3910 shared_informer.go:381] "Waiting for caches to sync" controller="node config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.365404    3910 shared_informer.go:388] "Caches are synced" controller="node config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Creating new TLS secret for kube-system/k3s-serving (count: 10): map[listener.cattle.io/cn-10.1.1.27:10.1.1.27 listener.cattle.io/cn-10.43.0.1:10.43.0.1 listener.cattle.io/cn-127.0.0.1:127.0.0.1 listener.cattle.io/cn-__1-f16284:::1 listener.cattle.io/cn-kubernetes:kubernetes listener.cattle.io/cn-kubernetes.default:kubernetes.default listener.cattle.io/cn-kubernetes.default.svc:kubernetes.default.svc listener.cattle.io/cn-kubernetes.default.svc.cluster.local:kubernetes.default.svc.cluster.local listener.cattle.io/cn-localhost:localhost listener.cattle.io/cn-runnervm3lb7s:runnervm3lb7s listener.cattle.io/fingerprint:SHA1=CD1307BC49B1F2EAE91D320E5D3758395BD4097E]"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Active TLS secret kube-system/k3s-serving (ver=259) (count 10): map[listener.cattle.io/cn-10.1.1.27:10.1.1.27 listener.cattle.io/cn-10.43.0.1:10.43.0.1 listener.cattle.io/cn-127.0.0.1:127.0.0.1 listener.cattle.io/cn-__1-f16284:::1 listener.cattle.io/cn-kubernetes:kubernetes listener.cattle.io/cn-kubernetes.default:kubernetes.default listener.cattle.io/cn-kubernetes.default.svc:kubernetes.default.svc listener.cattle.io/cn-kubernetes.default.svc.cluster.local:kubernetes.default.svc.cluster.local listener.cattle.io/cn-localhost:localhost listener.cattle.io/cn-runnervm3lb7s:runnervm3lb7s listener.cattle.io/fingerprint:SHA1=CD1307BC49B1F2EAE91D320E5D3758395BD4097E]"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.465735    3910 shared_informer.go:388] "Caches are synced" controller="service config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.465734    3910 shared_informer.go:388] "Caches are synced" controller="serviceCIDR config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.465749    3910 shared_informer.go:388] "Caches are synced" controller="endpoint slice config"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.559137    3910 range_allocator.go:113] "No Secondary Service CIDR provided. Skipping filtering out secondary service addresses" logger="node-ipam-controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: I1130 20:01:16.559176    3910 controllermanager.go:689] "Warning: controller is disabled" controller="node-route-controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Starting k3s.cattle.io/v1, Kind=Addon controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Creating deploy event broadcaster"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Starting /v1, Kind=Node controller"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Creating helm-controller event broadcaster"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Registered handlers for helm-controller-chart-registration" logger=k3s/helm-controller
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Cluster dns configmap has been set successfully"
+Nov 30 20:01:16 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:16Z" level=info msg="Labels and annotations have been set successfully on node: runnervm3lb7s"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.057067    3910 node_lifecycle_controller.go:402] "Controller will reconcile labels" logger="node-lifecycle-controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.507485    3910 controllermanager.go:641] "Warning: skipping controller" controller="storage-version-migrator-controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Event occurred" apiVersion= fieldPath= kind=Node logger=k3s message="Deferred node password secret validation complete" object=runnervm3lb7s reason=NodePasswordValidationComplete type=Normal
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809283    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="leases.coordination.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809330    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="serviceaccounts"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809344    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="daemonsets.apps"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809359    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="endpoints"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809383    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="networkpolicies.networking.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809403    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="endpointslices.discovery.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809422    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="resourceclaimtemplates.resource.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809451    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="helmcharts.helm.cattle.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809466    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="limitranges"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809480    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="podtemplates"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809491    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="controllerrevisions.apps"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809506    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="deployments.apps"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809521    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="horizontalpodautoscalers.autoscaling"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809557    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="poddisruptionbudgets.policy"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809573    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="roles.rbac.authorization.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809589    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="addons.k3s.cattle.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809615    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="replicasets.apps"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809631    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="statefulsets.apps"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809643    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="jobs.batch"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809657    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="cronjobs.batch"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809674    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="ingresses.networking.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809689    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="rolebindings.rbac.authorization.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809706    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="csistoragecapacities.storage.k8s.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: I1130 20:01:17.809766    3910 resource_quota_monitor.go:229] "QuotaMonitor created object count evaluator" logger="resourcequota-controller" resource="helmchartconfigs.helm.cattle.io"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting rbac.authorization.k8s.io/v1, Kind=ClusterRoleBinding controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting /v1, Kind=Secret controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting /v1, Kind=ServiceAccount controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting /v1, Kind=ConfigMap controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting batch/v1, Kind=Job controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting helm.cattle.io/v1, Kind=HelmChart controller"
+Nov 30 20:01:17 runnervm3lb7s k3s[3910]: time="2026-11-30T20:01:17Z" level=info msg="Starting helm.cattle.io/v1, Kind=HelmChartConfig controller"
