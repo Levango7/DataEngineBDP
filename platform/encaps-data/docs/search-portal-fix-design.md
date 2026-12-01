@@ -82,19 +82,39 @@
 
 | 改动 | 原实现的问题 | 现在的做法 |
 |---|---|---|
-| `ensureIndex()` | 404 抛异常被吞 → 索引建不出来 | 按状态码判 404；已存在则不动（避免每次搜索清空数据）；成功短路标记 |
+| `ensureIndex()` | 404 抛异常被吞 → 索引建不出来 | 按状态码判 404；**每次调用做一次轻量 `HEAD` 探测**（只回状态码、不回 body，比 GET 少传一份索引元数据）：索引存在 → 不动它（重建会丢已写入的文档）；索引不存在 → 重建。**不设进程内永久状态标记**，因此索引被外部删除后下一次调用即自动重建（见「自愈验证」） |
 | mapping | 依赖 IK 插件 → 建索引 400 | 改用 standard 分词器，无插件依赖；补 `tenantId`/`owner`/`sourceId`/`sourceName`/`updatedAt` |
-| `search()` | 吞异常 → LIKE 兜底是死代码 | **失败抛 `EngineUnavailableException`**，由 SearchController 捕获后回退 LIKE |
+| `search()` | 吞异常 → LIKE 兜底是死代码 | **失败抛异常**，由 SearchController 捕获后回退 LIKE；并按异常性质分层（见下方「catch 分层」） |
 | `search()` 租户隔离 | 无 → 跨租户越权 | 加 `bool.filter` 的 `term: {tenantId}` |
 | `search()` 返回字段 | 缺 tags/createdAt 等 → 前端崩 | 补齐 12 个字段，`tags` 恒为数组 |
 | `indexDoc()` | `createdAt` 空串 / `tags` 为 Map → 整篇文档被 ES 拒收 | 规范化：空时间回填当前时间、tags 统一转字符串数组 |
 
 `search()` 签名由 `(keyword, from, size)` 改为 `(keyword, from, size, tenantId)`。
 
+#### catch 分层（两处必须一起改，否则无效）
+
+「失败就抛异常」如果只改 `ElasticsearchIndexer` 而不动上层的 `catch (Exception)`，是**无效改动**——
+上层的宽 catch 会照样把异常吞掉并静默降级。因此两处同时按异常性质收窄：
+
+| 层 | 捕获范围 | 语义 |
+|---|---|---|
+| `ElasticsearchIndexer.search()` | `EngineUnavailableException` | 已是引擎不可用，原样抛 |
+| | `RestClientException \| IOException` | ES 连不上 / HTTP 错误 / IO 异常 → 转 `EngineUnavailableException`（**可降级**） |
+| | 其余 `Exception` | 参数非法、响应解析缺陷等 → 抛 `IllegalStateException`（**不降级**，暴露真实问题） |
+| `SearchController.search()` | `EngineUnavailableException` | 仅此类降级 LIKE；其余异常不再捕获，冒泡到 `EncapsDataExceptionHandler` → 500 |
+
+> 分类理由：**只有「引擎不可用」才是可预期的降级场景**（ES 临时抖动、索引被删、ES 重启）；
+> 参数非法与解析缺陷属代码缺陷，降级成 LIKE 会把它们伪装成"正常的空结果/弱结果"，掩盖问题。
+
 ### 变更 2：`SearchController`
 
 - `search()` 的 ES 调用传入 `tenantId`（租户隔离）。
 - LIKE 降级路径补齐前端要的 12 个字段（新增 `likeItem()` 辅助方法）。
+- **catch 范围由 `catch (Exception)` 收窄为 `catch (EngineUnavailableException)`**（见上方「catch 分层」）。
+- **修复 `usedEs` 降级标记**：原实现进入 ES 分支即置 `usedEs = true`，降级后未改回，
+  导致响应里 `engine` 仍报 `elasticsearch`，而实际数据来自 LIKE
+  （`score` 是 LIKE 的固定 0.5，不是 ES 真实相关度）——前端会把它当成 ES 排序，语义错误。
+  现于 catch 块中置 `usedEs = false`。
 - **新增 `POST /api/v1/search/reindex`**（`@PreAuthorize("hasRole('SUPER_ADMIN')")`）：
   从 encaps-data **自己的 repository** 读资产/API/标准 → 逐条 `indexDoc`。
   `docId` 带来源前缀（`asset-`/`api-`/`standard-`）避免互相覆盖。
@@ -150,6 +170,52 @@ POST /api/v1/search {"query":"订单"} → 200 engine=elasticsearch total=4
 - H2 共享生效：两个服务挂同一 volume `integration_catalog-h2`，reindex 能读到
   encaps-layer 写入的 5 资产 + 3 标准。
 
+### 自愈验证（2026-12-01 补测）
+
+初版实现里 `ensureIndex()` 带一个进程内永久短路标记（`indexEnsured`），一旦确认索引存在
+就不再探测。**问题**：索引若被外部删除（运维手动删、重建索引、换 ES 实例），
+服务不会重建索引 —— ES 8 会用 dynamic mapping 自动建出索引，但 `tenantId` 会退化成
+`text` 而非我们声明的 `keyword`，**租户过滤随之失准**（term 查询作用在 text 字段上不精确）。
+且这是**静默失准**：不报错，只是过滤边界变松。
+
+改为**每次调用做一次轻量 HEAD 探测**（无状态、可自愈）后实测：
+
+```
+① 删索引    DELETE /shuqing_catalog → 200 {"acknowledged":true}     HEAD → 404
+② 调 search → 服务日志: "ES 索引 shuqing_catalog 已创建（standard 分词）"
+③ 重建后 mapping:
+   {'tenantId':'keyword', 'name':'text', 'tags':'keyword',
+    'createdAt':'date', 'docId':'keyword'}
+④ reindex → indexed:8  →  search → engine=elasticsearch total=4
+```
+
+**第 ③ 条是本次改动的核心证据**：自动重建出来的 `tenantId` 仍是声明的 `keyword`，
+而非 dynamic mapping 的 `text` —— 租户过滤不会因索引丢失而失准。
+
+代价：每次 search 多一次 HEAD 请求（只回状态码、不回 body）。相比"永久失准"可接受。
+
+### 降级路径实测（2026-12-01 补测）
+
+构造「ES 可达但查询失败」的场景：把 `ELASTICSEARCH_URL` 指向 ES 的
+`/_cluster/health`（真实端点，根路径 2xx → `isAvailable()` 为 true），
+于是 HEAD 探测得 405、查询 POST 得 400 —— 正好落在**新建的 catch 分层**上。
+
+```
+WARN ElasticsearchIndexer - ensureIndex 探测失败: 405 Method Not Allowed on HEAD request ...
+WARN SearchController     - ES 检索异常，回退 LIKE: ES 不可用: 400 Bad Request on POST request ...
+```
+
+两条路径的实测结果：
+
+| 场景 | engine | total | score | 说明 |
+|---|---|---|---|---|
+| ES 可达但查询失败 | **`like`** | 4 | 0.5 | 走 catch 分支降级成功；`engine` 标记正确（未被误报成 elasticsearch） |
+| ES 正常 | **`elasticsearch`** | 4 | 0.1597 | 真实 ES 相关度 |
+
+> 降级场景下的 `engine=like` 是**修复后**的正确值：修复前 catch 块未把 `usedEs` 改回 false，
+> 响应会误报 `engine=elasticsearch` 而实际数据来自 LIKE（`score=0.5` 的固定值）。
+> 本次验证同时暴露并修掉了该问题。
+
 ### 回归
 
 - LIKE 降级路径保留（ES 故障时 `search()` 抛异常 → SearchController catch → 回退 LIKE）。
@@ -167,3 +233,8 @@ POST /api/v1/search {"query":"订单"} → 200 engine=elasticsearch total=4
 4. **数据源登记指向内网被 SSRF 拦**：按设计工作，未动。
 5. **共享 H2 的取舍**：两个服务共享全部 16 张表，encaps-data 的写入会出现在
    encaps-layer 的目录里 —— 本地演示可接受，生产不可。
+6. **⚠️ 生产升级必须重建 ES 索引**：本变更给 ES 文档加了 `tenantId` 字段并按它做租户过滤，
+   而**升级前建的索引里没有这个字段** —— `term` 过滤会把那些老文档全部滤掉，
+   表现为"上线后检索结果突然变空"（不报错、静默降级）。
+   升级步骤：先建新索引 → 全量 reindex → 切别名（或直接删旧索引重建 + 调
+   `POST /api/v1/search/reindex`）。本机因索引是新建的，未触发此问题。
