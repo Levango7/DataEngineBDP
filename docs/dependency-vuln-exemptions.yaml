@@ -13,6 +13,16 @@
 # 本文件由 2026-10-23 那次全量分诊建立：当时 Dependabot 上真实开着 30 条告警
 # （4 HIGH / 24 MEDIUM / 2 LOW / 23 个去重条目），而 docs/security-vuln-triage.md
 # §5.1 与 §六当时写的是「Open = 0, Closed = 0」——那两句是错的，已在同批订正。
+#
+# 2026-12-01 更新（复核时点 origin/main@526c8622，Dependabot `state=open` 现查 4 条 / 全 MEDIUM）：
+# ・已实修并**从本表删除 3 条**：GHSA-g3hv-75wg-m249（minimatch）、
+#   GHSA-rj75-hqrm-r3gf（postcss-selector-parser）、GHSA-q2hr-2g5m-vwhr（brace-expansion）
+#   ——三条都属「有修复版且本仓修得动」，按上方规则不进本表。修法、复验签名，以及两条被
+#   本轮实测推翻的历史反证，见 docs/security-vuln-triage.md「2026-12-01 复核与实修」段。
+# ・GHSA-hvw5-3mgw-7rcf（io.debezium:debezium-core）证据已重写：2026-12-01 实测强抬
+#   2.3.0.Alpha1 会打穿本模块自己的单测，且上游 Flink CDC 最新发行线仍未切 Debezium 2.x
+#   ⇒ 维持豁免，解锁条件不变。
+# ・本表条目数由 **14** 减至 **11**。
 
 vulnerabilities:
   # ==========================================================================
@@ -132,44 +142,39 @@ vulnerabilities:
     reason: >-
       修复版是 2.3.0.Alpha1，即从 1.9.7 跨过 2.0/2.1/2.2 三个**大版本**。本模块
       platform/flink-cdc 已于 2026-10-24 从 com.ververica 迁至
-      org.apache.flink:flink-connector-mysql-cdc:3.6.0-1.20；上游 Flink CDC 3.x 仍按
-      Debezium 1.9.x 编译（3.6.0 传递 1.9.8.Final），本模块另显式钉 debezium-core
-      1.9.7.Final。本仓 Java 源码里 `import io.debezium` 现查 **0 处**（debezium 只作为
-      连接器的运行时依赖存在）。单方面把 debezium 抬到 2.3 会打穿连接器的二进制兼容，
-      而这不是一个依赖批次能验证的事。
-    followup: "解锁条件：等上游 Flink CDC 切到按 Debezium 2.x 编译的发行线（3.x 全线未切），再随之抬 debezium"
+      org.apache.flink:flink-connector-mysql-cdc:3.6.0-1.20；本模块另显式钉
+      debezium-core / debezium-embedded 1.9.7.Final。
+      **2026-12-01 实测订正原表述**：原条目写「本仓 Java 源码里 import io.debezium 现查
+      0 处（debezium 只作为连接器的运行时依赖存在）」——前半句仍成立（`git grep -c
+      'import io.debezium' -- '*.java'` 在 main 上 rc=1、0 命中），但「只作为连接器的
+      运行时依赖存在」**不成立**：platform/flink-cdc/src/main/java/com/levango7/
+      dataenginebdp/flinkcdc/debezium/DebeziumDeserializer.java 实现
+      org.apache.flink.cdc.debezium.DebeziumDeserializationSchema，
+      design/deploy/examples/01-cdc-iceberg.sql 以 'connector' = 'mysql-cdc' 走 MySQL CDC
+      ⇒ **runtime 真实可达**，不是「打不到」。
+      2026-12-01 强抬实测：临时把 <debezium.version> 改到 2.3.0.Alpha1，
+      `mvn -f platform/flink-cdc/pom.xml test` ⇒ **BUILD FAILURE，
+      Tests run: 832, Failures: 0, Errors: 6, Skipped: 2**，6 个错误全为
+      `NoClassDefFoundError: io/debezium/relational/history/DatabaseHistory`
+      （LaneSourceDispatchTest 1 例 + PostgresSourceConnectorTest createSource 5 例）；
+      `dependency:tree` 显示 classpath **1.9/2.x 混装**（core/api/embedded = 2.3.0.Alpha1，
+      connector-mysql/postgres/oracle = 1.9.8.Final）。回退到 1.9.7.Final 后同命令复跑 ⇒
+      **Tests run: 832, Failures: 0, Errors: 0, Skipped: 2 + BUILD SUCCESS**（与基线同签名）
+      ⇒ 那 6 个红由强抬造成、非既存故障。类面对比：连接器引用而 1.9.7.Final 提供的
+      **142** 个类中，2.3.0.Alpha1 只提供 **134** 个，**8 个已删**
+      （io.debezium.relational.history.AbstractDatabaseHistory /
+      DatabaseHistory / DatabaseHistoryException / DatabaseHistoryListener /
+      DatabaseHistoryMetrics / KafkaDatabaseHistory，io.debezium.schema.DataCollectionId，
+      io.debezium.util.SchemaNameAdjuster）。
+    followup: >-
+      解锁条件不变：等上游 Flink CDC 切到按 Debezium 2.x 编译的发行线，再随之抬 debezium。
+      2026-12-01 上游复核：Maven Central 上 flink-connector-mysql-cdc 最新为 3.7.0-2.2，
+      而 **3.7.0-1.20 与 3.7.0-2.2 的 POM 都是
+      io.debezium:debezium-connector-mysql:1.9.8.Final** ⇒ 已覆盖到最新发行线，
+      Flink CDC 3.x 全线未切 Debezium 2.x。
+      ⇒ 本条继续留在本表；**不合并 Alpha runtime 依赖**。
     expired_at: 2027-01-31
-    source: "platform/flink-cdc/pom.xml；GitHub Security tab / Dependabot alerts"
-
-  - id: GHSA-q2hr-2g5m-vwhr
-    package: brace-expansion
-    installed: "5.0.9 / 2.1.7 / 1.1.21（三支）"
-    fixed: "5.0.12 / 2.1.7 / 1.1.21"
-    severity: MEDIUM
-    reason: >-
-      1.x 与 2.x 两支已随本次锁文件重解析落到修复版；**5.x 那一支（finops-dashboard 里
-      minimatch@10.2.6 自己的嵌套副本）仍是 5.0.9**。实测过用 npm `overrides`
-      把 `brace-expansion@^5.0.0` 强推到 ^5.0.12：`npm ci` 之后 finops 工作区的
-      `minimatch@10` 解析不到嵌套的 5.x、回落到根上的 2.1.7，直接报
-      `TypeError: (0, brace_expansion_1.expand) is not a function`，`eslint` 起不来。
-      ⇒ 强推会把 workspace 的 lint 打穿，回退。
-    followup: "等 minimatch 上游把 ^5.0.8 的依赖面抬到 ^5.0.12（或等 @typescript-eslint/eslint 换 minimatch 大版本）后自然消解"
-    expired_at: 2027-01-31
-    source: "frontend/package-lock.json；本地 npm ci + npm run lint --workspace finops-dashboard 实测"
-
-  - id: GHSA-rj75-hqrm-r3gf
-    package: postcss-selector-parser
-    installed: "6.1.5"
-    fixed: "7.1.6"
-    severity: MEDIUM
-    reason: >-
-      修复版在 7.x，而这条是 eslint-plugin-vue 的依赖。实测用 overrides 把 6.x 强推到 ^7.1.6 后，
-      finops 工作区的 eslint 直接报 `TypeError: Error while loading rule
-      'vue/comment-directive': context.getSourceCode is not a function` —— eslint-plugin-vue
-      对 6.x 的调用契约与 7.x 不兼容。⇒ 强推不可行。
-    followup: "等 eslint-plugin-vue 把 postcss-selector-parser 依赖面抬到 ^7 后自然消解"
-    expired_at: 2027-01-31
-    source: "frontend/package-lock.json；本地 npm run lint --workspace finops-dashboard 实测"
+    source: "platform/flink-cdc/pom.xml；GitHub Security tab / Dependabot alerts；2026-12-01 本机实测（mvn dependency:tree + mvn test 强抬/回退、jdeps 类面对比、Maven Central POM 取证）"
 
   - id: GHSA-w5hq-g745-h8pq
     package: uuid
@@ -183,20 +188,3 @@ vulnerabilities:
     followup: "等 @storybook/addon-actions 抬到 uuid ^11 后随上游消解；或单独一刀验 storybook 构建"
     expired_at: 2027-01-31
     source: "frontend/package-lock.json；@storybook/addon-actions 的 dependencies"
-
-  - id: GHSA-g3hv-75wg-m249
-    package: minimatch
-    installed: "3.1.5 / 9.0.9 / 10.2.6（三份副本，均 < 11.0.1）"
-    fixed: "11.0.1"
-    severity: MEDIUM
-    reason: >-
-      2026-11-03 现查：修复版只有 11.0.1，而锁文件里声明方分三个大版本——
-      `@eslint/config-array`、`@eslint/eslintrc`、根 `eslint` 要 `^3.1.5`；
-      `@vue/language-core`、`editorconfig`、`glob` 要 `^9.0.x`；
-      `finops-dashboard` 的 `eslint` 与 `@typescript-eslint/typescript-estree` 要 `^10.2.x`。
-      三条 semver 区间都无法接受 11.x ⇒ 用 overrides 强推会把 eslint / glob / vue-tsc 的
-      匹配行为一起换大版本，属跨三个上游的连带决定，不是一个依赖批次能验的事。
-      受影响面全部是 lint / 构建期工具链，不进产物包。
-    followup: "等 eslint / glob / @vue/language-core 各自把 minimatch 抬到 ^11 后随上游消解；单独一刀验全套 lint 亦可解锁"
-    expired_at: 2027-01-31
-    source: "frontend/package-lock.json（packages 段逐条读 dependencies，2026-11-03 实测）；Dependabot alert #104（2026-11-24 复核：#103 已 withdrawn，#104 为当前 open）"

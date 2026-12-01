@@ -211,6 +211,23 @@
                 <artifactId>guava</artifactId>
                 <version>33.7.2-jre</version>
             </dependency>
+            <!-- 2026-12-01 安全修复（Trivy fs CRITICAL，主理人授权并入 PR #911）：com.alibaba:fastjson
+                 1.2.83 -> 1.2.84，CVE-2026-16723，修复版 1.2.84（1.2.x 线同线 patch 级）。
+                 引入链（全仓无显式版本声明，故在此集中 pin）：
+                 · com.vesoft:client:3.8.4（其 pom 内 fastjson.version=1.2.83）
+                   -> platform/governance/lineage-analyzer、platform/governance/real-time-pipeline；
+                 · com.ververica:flink-connector-mysql-cdc:3.0.1（real-time-pipeline 自带
+                   flink.cdc.version=3.0.1）-> platform/governance/real-time-pipeline。
+                 2026-12-01 实测：CI `Trivy FS Scan` 与 Security `Trivy Vulnerability Scan` 的
+                 CRITICAL/HIGH 集合唯一命中项即本条（Security artifact 实测 CRITICAL=4 行、
+                 HIGH=0，4 行全为 fastjson）；`mvn dependency:tree -Dincludes=com.alibaba:fastjson`
+                 全反应堆解析 1.2.84、1.2.83 残留 0；lineage-analyzer（80 例）与
+                 real-time-pipeline（70 例）单测在 pin 与回退基线两轮签名逐字一致。 -->
+            <dependency>
+                <groupId>com.alibaba</groupId>
+                <artifactId>fastjson</artifactId>
+                <version>1.2.84</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
