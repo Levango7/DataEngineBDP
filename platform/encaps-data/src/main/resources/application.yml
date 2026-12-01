@@ -82,17 +82,39 @@ app:
       resource: ${KEYCLOAK_CLIENT_ID:shuqing-platform}
 
   # 数据服务引擎配置
+  # ⚠️ 键名必须与各 Client 的 @Value 读取键完全一致（2026-12-01 修正）：
+  #    原先这里配的是 app.engine.<x>.endpoint，而代码读的是 fe-jdbc-url /
+  #    rest-url / jdbc-url —— 两者永不相交，这些配置此前【完全无人读取】，
+  #    引擎地址一直走 @Value 里的硬编码默认值，设 DORIS_ENDPOINT 也无效。
   engine:
     doris:
-      endpoint: ${DORIS_ENDPOINT:http://localhost:8030}
+      # 用 ENCAPS_ 前缀而非 DORIS_JDBC_URL：后者已被 platform/tag-engine 占用
+      # (tag-engine/src/main/resources/application.yml)，同栈部署会互相覆盖。
+      fe-jdbc-url: ${ENCAPS_DORIS_JDBC_URL:jdbc:mysql://localhost:9030}
+      username: ${ENCAPS_DORIS_USERNAME:root}
+      password: ${ENCAPS_DORIS_PASSWORD:}
+      driver-class: ${ENCAPS_DORIS_DRIVER_CLASS:com.mysql.cj.jdbc.Driver}
     flink:
-      endpoint: ${FLINK_ENDPOINT:http://localhost:8081}
+      rest-url: ${FLINK_ENDPOINT:http://localhost:8081}
     iotdb:
-      endpoint: ${IOTDB_ENDPOINT:localhost:6667}
+      # 默认值与 IoTDBClient 的 @Value 默认值保持一致，行为不变
+      jdbc-url: ${IOTDB_JDBC_URL:jdbc:iotdb://localhost:6667/}
+      username: ${IOTDB_USERNAME:root}
+      password: ${IOTDB_PASSWORD:root}
+      driver-class: ${IOTDB_DRIVER_CLASS:org.apache.iotdb.jdbc.IoTDBDriver}
     kafka:
+      # 保留仅为兼容：Kafka 的 bootstrap servers 实际由 Controller 从数据源表读取，
+      # KafkaAdminService 一律以方法参数接收，本键无读取方。
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     elasticsearch:
+      # 保留仅为兼容：真正生效的键是 app.elasticsearch.url（见 ElasticsearchIndexer）。
       endpoint: ${ELASTICSEARCH_ENDPOINT:http://localhost:9200}
+  # ⚠️ 真正生效的键（2026-12-01 补）：ElasticsearchIndexer 读的就是它。
+  #    原先 yml 只配了 app.engine.elasticsearch.endpoint（无任何读取方），
+  #    导致 ES 地址永远是代码默认值 127.0.0.1:9201（容器内指向自己）→ ES 永远连不上，
+  #    检索页只能走 LIKE 降级；而 LIKE 降级查的又是 encaps-data 自己的空库 → 搜不到东西。
+  elasticsearch:
+    url: ${ELASTICSEARCH_URL:http://127.0.0.1:9201}
 
 security:
   jwt:

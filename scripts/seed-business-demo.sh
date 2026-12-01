@@ -159,13 +159,11 @@ seed "/api/v1/governance/assets" "dag-order-etl" name \
   "资产 dag-order-etl"
 
 # ---------- 5. 行业模板（2 条） ----------
-seed "/api/v1/templates" "tpl-finance-risk" name \
-  '{"name":"tpl-finance-risk","industry":"finance","version":"v1","description":"金融风控评分模板","author":"demo"}' \
-  "模板 tpl-finance-risk"
-
-seed "/api/v1/templates" "tpl-retail-churn" name \
-  '{"name":"tpl-retail-churn","industry":"retail","version":"v1","description":"零售流失预警模板","author":"demo"}' \
-  "模板 tpl-retail-churn"
+# 说明：行业模板由 industry-templates 服务【内置只读】提供（GET /api/v1/templates），
+# 该服务不接受 POST（实测返回 405 Method Not Allowed），因此这里不再尝试创建——
+# 早先版本打 encaps-layer 会拿到 40401，打 industry-templates 会拿到 405。
+# 模板页数据直接来自服务内置清单，无需种子。
+log "行业模板为 industry-templates 内置只读（POST 405），跳过创建"
 
 # ---------- 6. ML 模型注册 ----------
 # 注：metrics 嵌套对象经 ModelRegisterRequest(JsonNode) 反序列化 500（后端待修），
