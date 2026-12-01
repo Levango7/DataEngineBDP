@@ -54,8 +54,13 @@ log "     Doris 就绪 (FE MySQL 18030 / HTTP 18031)"
 
 # ------------------------------------------------- 2. 接入 compose 网络
 log "2/5 把 Doris / Elasticsearch 接入 compose 网络 integration_it-net..."
-# 注：ES 用容器名互访（它的 IP 会随容器重启变化，写死 IP 必失效）
+# 注：ES 用容器名互访（它的 IP 会随容器重启变化，写死 IP 必失效）；
+#     容器不存在时跳过 —— ES 是可选依赖，缺它时检索页自动降级为 LIKE 检索。
 for c in sq-doris-lite-fe sq-doris-lite-be elasticsearch-mcp; do
+  if ! docker inspect "$c" >/dev/null 2>&1; then
+    log "     跳过 $c（容器不存在）"
+    continue
+  fi
   docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$c" 2>/dev/null \
     | grep -q integration_it-net || docker network connect integration_it-net "$c" >/dev/null 2>&1
 done
