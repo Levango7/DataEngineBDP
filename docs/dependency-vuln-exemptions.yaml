@@ -173,6 +173,11 @@ vulnerabilities:
       io.debezium:debezium-connector-mysql:1.9.8.Final** ⇒ 已覆盖到最新发行线，
       Flink CDC 3.x 全线未切 Debezium 2.x。
       ⇒ 本条继续留在本表；**不合并 Alpha runtime 依赖**。
+      2026-12-02 告警侧处置：本条对应的 Dependabot 告警 #44 已经主理人签字后 dismiss
+      （reason=no_bandwidth，dismissed_at=2026-12-01T22:01:37Z，256 字符载荷与签字载荷
+      逐字节相等；执行与回读见 docs/security-vuln-triage.md 的「2026-12-02 dismiss 执行」段）。
+      dismiss 只作用于告警面、**不改变依赖面**：本模块仍钉 1.9.7.Final，本条继续留在本表；
+      若 Dependabot 日后重扫把 #44 重新打开，按同一组证据复核，不直接续 dismiss、不删豁免。
     expired_at: 2027-01-31
     source: "platform/flink-cdc/pom.xml；GitHub Security tab / Dependabot alerts；2026-12-01 本机实测（mvn dependency:tree + mvn test 强抬/回退、jdeps 类面对比、Maven Central POM 取证）"
 
