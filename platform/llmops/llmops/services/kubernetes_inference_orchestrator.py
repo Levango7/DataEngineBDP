@@ -127,8 +127,43 @@ def status_patch_from_deployment(dep: dict[str, Any]) -> dict[str, Any]:
     return {"status": "DEPLOYING", "replicas": available, "desiredReplicas": desired}
 
 
+def _resolve_arg_for(url: str) -> Optional[str]:
+    """DNS rebinding 钉 IP：生成 curl --resolve <host>:<port>:<ip>（校验通过的公网 IP 直接用于连接，
+    消除 TOCTOU：initContainer 不再自己解析域名；curl --resolve 保留原域名 SNI/证书校验）。
+    URL 校验失败时返回 None（不生成 --resolve，交由既有校验链处置）。
+
+    presigned URL 的 endpoint 是操作者配置的信任边界（内网 RustFS=合法生产模型仓），
+    不做 SSRF 校验（它不是租户用户输入的任意 URL）；钉 IP 直接用 endpoint 的解析 IP。
+    """
+    from llmops.services.url_security import SsrfBlockedError, validate_url_security
+
+    parsed = urlparse(url)
+    host = parsed.hostname
+    if not host:
+        return None
+    port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    if "X-Amz-Signature=" in url:
+        import socket
+
+        try:
+            pinned_ip = socket.getaddrinfo(host, None)[0][4][0]
+        except socket.gaierror:
+            return None
+    else:
+        # http 直链 artifactUri（租户用户输入）⇒ SSRF 校验+钉 IP（防 SSRF）
+        try:
+            pinned_ip = validate_url_security(url)
+        except SsrfBlockedError as exc:
+            if "无法解析主机名" in str(exc):
+                # 域名不存在/临时 DNS 故障 ⇒ 不生成 --resolve（deploy 继续，initContainer 处理不可达）
+                return None
+            raise  # SSRF 拦截（指向内网/云元数据）⇒ 上抛显式拒绝
+    return f"--resolve {host}:{port}:{pinned_ip}"
+
+
 def deployment_body(
-    settings: Settings, tenant: str, svc: dict[str, Any], secret_name: Optional[str] = None
+    settings: Settings, tenant: str, svc: dict[str, Any], secret_name: Optional[str] = None,
+    resolve_arg: Optional[str] = None,
 ) -> dict[str, Any]:
     """构造推理 Deployment（initContainer 下载模型到 emptyDir，主容器起推理运行时）.
 
@@ -175,7 +210,7 @@ def deployment_body(
                             "name": "model-fetch",
                             "image": settings.inferenceInitImage,
                             "command": ["/bin/sh", "-c"],
-                            "args": ['curl -fSL --retry 3 --max-time 900 "$MODEL_URL" -o /models/model.gguf'],
+                            "args": [arg for arg in ([resolve_arg] if resolve_arg else []) + ['curl -fSL --retry 3 --max-time 900 "$MODEL_URL" -o /models/model.gguf']],
                             "env": [model_env],
                             "volumeMounts": [{"name": "model", "mountPath": "/models"}],
                         }
@@ -378,6 +413,9 @@ class KubernetesInferenceOrchestrator:
         )
         name = deployment_name(svc_id)
         secret_name = model_url_secret_name(svc_id)
+        # DNS rebinding 钉 IP：校验通过的公网 IP 直接用于 initContainer curl 连接
+        # （消除 TOCTOU：initContainer 不再自己解析域名）；curl --resolve 保留原域名 SNI/证书校验。
+        resolve_arg = _resolve_arg_for(url_to_use)
         try:
             # Secret 先于 Deployment（secretKeyRef 在 Pod 创建时解析）；
             # Deployment 引用 Secret 名，签名 URL 只落 Secret。
@@ -385,7 +423,7 @@ class KubernetesInferenceOrchestrator:
             sbody["metadata"]["namespace"] = self._ns
             self._k8s.create_namespaced_secret(namespace=self._ns, body=sbody)
             self._k8s.create_namespaced_deployment(
-                namespace=self._ns, body=deployment_body(self._settings, tenant, svc, secret_name=secret_name)
+                namespace=self._ns, body=deployment_body(self._settings, tenant, svc, secret_name=secret_name, resolve_arg=resolve_arg)
             )
             self._k8s.create_namespaced_service(namespace=self._ns, body=service_body(self._settings, tenant, svc))
         except Exception as exc:  # noqa: BLE001  K8s API 异常 → 真实上报 FAILED

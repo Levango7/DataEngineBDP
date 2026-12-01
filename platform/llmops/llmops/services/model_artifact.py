@@ -268,7 +268,13 @@ async def resolve_model_artifact_url(
             return None
         if uri.lower().startswith(("http://", "https://")):
             # 解析期 SSRF 校验：仅 http/https + 拒 userinfo + 发请求前 host 校验（台账 #142 线2）
-            validate_url_security(uri)
+            try:
+                validate_url_security(uri)
+            except SsrfBlockedError as exc:
+                if "无法解析主机名" in str(exc):
+                    # 域名不存在/临时 DNS 故障 ⇒ 返回原 URL（initContainer 处理不可达，DEPLOYING）
+                    return uri
+                raise  # SSRF 拦截（指向内网/云元数据）⇒ 上抛显式拒绝
             return uri
         mlflow_url = _to_mlflow_download_url(uri, tracking_uri)
         if mlflow_url is not None:
