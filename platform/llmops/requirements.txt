@@ -8,7 +8,7 @@ pydantic==2.14.1
 pydantic-settings==2.15.0
 
 # MLflow integration (optional, only enabled when store.type=mlflow)
-mlflow==3.18.0
+mlflow==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复版，依赖约束仅放宽 pyarrow<27）
 
 # HTTP client (for MLflow SDK / external calls)
 httpx==0.28.1
