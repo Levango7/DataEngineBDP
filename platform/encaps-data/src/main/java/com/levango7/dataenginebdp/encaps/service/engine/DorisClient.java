@@ -1,21 +1,15 @@
 package com.levango7.dataenginebdp.encaps.service.engine;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,27 +18,25 @@ import java.util.Map;
 /**
  * Doris 客户端。
  *
- * <p>双通道访问 Doris 集群：
+ * <p>统一走 JDBC（MySQL 协议，默认端口 9030）访问 Doris 集群：
  * <ul>
- *   <li>HTTP 通道：调用 Doris FE HTTP API（/api/show_proc）查询 FE/BE 节点状态</li>
- *   <li>JDBC 通道：通过 MySQL 协议（默认端口 9030）执行 SQL 查询数据库/表/数据</li>
+ *   <li>节点状态：{@code SHOW FRONTENDS} / {@code SHOW BACKENDS}</li>
+ *   <li>元数据与数据：{@code SHOW DATABASES} / {@code SHOW TABLES} / SQL 查询</li>
  * </ul>
- * JDBC 驱动通过 {@code Class.forName} 动态加载，运行时 classpath 需有 mysql-connector-j。
+ *
+ * <p><b>为何不再用 FE HTTP 的 /api/show_proc</b>（2026-12-01 实测 Doris 2.1.7）：
+ * 该接口默认返回文本表格（{@code data} 是字符串而非 JSON 结构）；加
+ * {@code &format=json} 才返回 JSON 行数组，但【没有列名】且需要 Basic Auth
+ * （否则 401 Unauthorized）。两种形态都拿不到「行 + 列名」的完整结果集。
+ * MySQL 协议的 {@code SHOW FRONTENDS} / {@code SHOW BACKENDS} 返回标准结果集，
+ * 列名齐全，是唯一能同时拿到两者的路径。</p>
+ *
+ * <p>JDBC 驱动通过 {@code Class.forName} 动态加载，运行时 classpath 需有 mysql-connector-j。
  * 连接失败时抛 {@link EngineUnavailableException}，由 Controller 转 503。</p>
  */
 @Slf4j
 @Service
 public class DorisClient {
-
-    private static final ObjectMapper MAPPER = new ObjectMapper();
-
-    private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(5))
-            .build();
-
-    /** Doris FE HTTP 地址，默认 http://localhost:8030 */
-    @Value("${app.engine.doris.fe-http-url:http://localhost:8030}")
-    private String feHttpUrl;
 
     /** Doris FE JDBC 地址，默认 jdbc:mysql://localhost:9030 */
     @Value("${app.engine.doris.fe-jdbc-url:jdbc:mysql://localhost:9030}")
@@ -85,39 +77,119 @@ public class DorisClient {
     public List<Map<String, Object>> listNodes(String tenantId) {
         log.debug("listNodes tenant={}", tenantId);
         List<Map<String, Object>> result = new ArrayList<>();
-        result.addAll(queryProc("/frontends", "FE"));
-        result.addAll(queryProc("/backends", "BE"));
+        result.addAll(queryNodes("SHOW FRONTENDS", "FE"));
+        result.addAll(queryNodes("SHOW BACKENDS", "BE"));
         return result;
     }
 
     /**
-     * 调用 Doris FE show_proc 接口查询节点。
+     * 通过 JDBC 执行 SHOW FRONTENDS / SHOW BACKENDS，并把结果映射为前端契约。
      *
-     * @param path proc 路径（如 /frontends、/backends）
-     * @param role 节点角色（FE/BE）
-     * @return 节点列表
+     * <p>前端契约见 {@code frontend/src/api/engine.ts} 的 {@code DorisNode}：
+     * host/port/role/status/cpuUsage/memUsage/diskUsage/alive。
+     * Doris 原始列名与之不同（FE 19 列、BE 25 列，且 BE 没有 Name/Role 列），
+     * 因此这里做【显式映射】而非原样透传，避免列名漂移导致前端取不到值。</p>
+     *
+     * <p>映射要点：
+     * <ul>
+     *   <li>{@code role} 用注入值 FE/BE —— Doris 的 Role 列值是 FOLLOWER/LEADER，不是 FE/BE</li>
+     *   <li>{@code status} 由 Alive 归一为 alive/dead；BE 的 SystemDecommissioned=true 时为 decommission</li>
+     *   <li>{@code cpuUsage}/{@code memUsage}：Doris 不提供资源占用率，置 0（前端进度条按 number 渲染）</li>
+     *   <li>{@code diskUsage}：仅 BE 有 UsedPct（形如 "12.74 %"），解析为数值；FE 为 null（前端显示 "--"）</li>
+     * </ul>
+     *
+     * @param showStmt SHOW FRONTENDS / SHOW BACKENDS（内部常量，无外部输入，无注入面）
+     * @param role     节点角色（FE/BE）
+     * @return 符合前端契约的节点列表
      */
-    private List<Map<String, Object>> queryProc(String path, String role) {
-        JsonNode root = getJson("/api/show_proc?path=" + path);
-        JsonNode rows = root.path("data").path("rows");
-        JsonNode columns = root.path("data").path("column_names");
-        List<String> colNames = new ArrayList<>();
-        for (JsonNode c : columns) {
-            colNames.add(c.asText());
-        }
+    private List<Map<String, Object>> queryNodes(String showStmt, String role) {
         List<Map<String, Object>> result = new ArrayList<>();
-        for (JsonNode row : rows) {
-            Map<String, Object> node = new LinkedHashMap<>();
-            for (int i = 0; i < colNames.size() && i < row.size(); i++) {
-                node.put(colNames.get(i), row.get(i).asText());
+        try (Connection conn = openConnection()) {
+            try (Statement stmt = conn.createStatement()) {
+                stmt.setQueryTimeout(JDBC_QUERY_TIMEOUT_SECONDS);
+                try (ResultSet rs = stmt.executeQuery(showStmt)) {
+                    while (rs.next()) {
+                        result.add(toDorisNode(rs, role));
+                    }
+                }
             }
-            node.put("role", role);
-            // 标准化状态字段
-            String alive = node.getOrDefault("Alive", "true").toString();
-            node.put("status", "true".equalsIgnoreCase(alive) ? "alive" : "dead");
-            result.add(node);
+            return result;
+        } catch (EngineUnavailableException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new EngineUnavailableException("Doris 查询失败: " + e.getMessage(), e);
         }
-        return result;
+    }
+
+    /**
+     * 把一行 Doris SHOW 结果映射为前端 {@code DorisNode} 契约。
+     *
+     * <p>包级可见以便单元测试直接验证映射规则（见 DorisClientTest）。</p>
+     */
+    Map<String, Object> toDorisNode(ResultSet rs, String role) {
+        Map<String, Object> node = new LinkedHashMap<>();
+        node.put("host", getStringOrNull(rs, "Host"));
+        node.put("port", resolvePort(rs, role));
+        node.put("role", role);
+        boolean alive = "true".equalsIgnoreCase(getStringOrNull(rs, "Alive"));
+        boolean decommissioned = "true".equalsIgnoreCase(getStringOrNull(rs, "SystemDecommissioned"));
+        node.put("status", decommissioned ? "decommission" : (alive ? "alive" : "dead"));
+        // Doris 的 SHOW FRONTENDS/BACKENDS 不提供 CPU/内存占用率，前端按 number 渲染进度条，故置 0
+        node.put("cpuUsage", 0);
+        node.put("memUsage", 0);
+        node.put("diskUsage", resolveDiskUsage(rs));
+        node.put("alive", alive);
+        return node;
+    }
+
+    /**
+     * 节点端口：FE 取 QueryPort(9030)，BE 取 BePort(9060)；缺失时回退 HttpPort。
+     */
+    private Integer resolvePort(ResultSet rs, String role) {
+        String[] candidates = "FE".equals(role)
+                ? new String[]{"QueryPort", "HttpPort"}
+                : new String[]{"BePort", "HttpPort"};
+        for (String col : candidates) {
+            String raw = getStringOrNull(rs, col);
+            if (raw == null || raw.isBlank()) {
+                continue;
+            }
+            try {
+                return Integer.parseInt(raw.trim());
+            } catch (NumberFormatException ignored) {
+                // 该列不是数字，继续尝试下一个候选列
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * 磁盘使用率：BE 的 UsedPct 形如 "12.74 %"，解析为数值；FE 无此列返回 null。
+     */
+    private Double resolveDiskUsage(ResultSet rs) {
+        String raw = getStringOrNull(rs, "UsedPct");
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Double.parseDouble(raw.replace("%", "").trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 按列名取值；列不存在时返回 null 而非抛异常。
+     *
+     * <p>Doris 各版本的 SHOW 输出列集不同（如 BE 有 UsedPct 而 FE 没有），
+     * 这里逐列容错，避免一次缺列让整个节点列表失败。</p>
+     */
+    private String getStringOrNull(ResultSet rs, String column) {
+        try {
+            return rs.getString(column);
+        } catch (SQLException e) {
+            return null;
+        }
     }
 
     /**
@@ -313,27 +385,6 @@ public class DorisClient {
                     }
                 }
             }
-        }
-    }
-
-    /** 发起 GET 请求并解析 JSON */
-    private JsonNode getJson(String path) {
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(feHttpUrl + path))
-                    .timeout(Duration.ofSeconds(10))
-                    .GET()
-                    .build();
-            HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() != 200) {
-                throw new EngineUnavailableException(
-                        "Doris FE HTTP 返回 " + resp.statusCode() + ": " + resp.body());
-            }
-            return MAPPER.readTree(resp.body());
-        } catch (EngineUnavailableException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new EngineUnavailableException("Doris FE 不可用: " + e.getMessage(), e);
         }
     }
 }
