@@ -35,6 +35,7 @@ from typing import Optional
 from urllib.parse import quote, urlparse
 
 from llmops.services.registry import ServiceRegistry
+from llmops.services.url_security import SsrfBlockedError, validate_url_security
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +267,8 @@ async def resolve_model_artifact_url(
         if not uri:
             return None
         if uri.lower().startswith(("http://", "https://")):
+            # 解析期 SSRF 校验：仅 http/https + 拒 userinfo + 发请求前 host 校验（台账 #142 线2）
+            validate_url_security(uri)
             return uri
         mlflow_url = _to_mlflow_download_url(uri, tracking_uri)
         if mlflow_url is not None:
@@ -305,6 +308,9 @@ async def resolve_model_artifact_url(
             _log_safe(uri, 80),
         )
         return None
+    except SsrfBlockedError:
+        # SSRF 拦截 fail-closed：显式拒绝上抛（不得静默回退兜底，否则违规输入被掩盖成部署成功）
+        raise
     except Exception as exc:  # noqa: BLE001  模型仓查询失败不阻断部署，回退兜底
         # 日志纪律：只记异常类别名——K8s/HTTP 异常消息可能内嵌请求体（含签名 URL），
         # 不进日志（security 复审 P1：泄漏面硬规则）。

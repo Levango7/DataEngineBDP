@@ -353,7 +353,7 @@ public class VirtualTableService {
     }
 
     /** 脱敏回显掩码合并：newConfig 的 authToken 为掩码时保留原值；否则返回 null 走正常校验。 */
-    private static String maskAuthTokenMerge(String oldConfig, String newConfig) {
+    static String maskAuthTokenMerge(String oldConfig, String newConfig) {
         try {
             ObjectMapper om = new ObjectMapper();
             JsonNode newRoot = om.readTree(newConfig);

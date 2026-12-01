@@ -41,8 +41,10 @@ CAP_DIR="$(mktemp -d /tmp/probe-cap-XXXXXX 2>/dev/null || echo /tmp/probe-cap-fa
 
 echo "=== 无端点 Service 行为探针 ==="
 echo "namespace=${NS} timeout_s=${TIMEOUT_S} cap_ttl_s=${CAP_TTL_S}"
-k3s --version 2>/dev/null | head -1 || true
-kubectl version --client 2>/dev/null | head -1 || true
+# sed -n '1p' 会读完整个输入 ⇒ 上游不会因读端提前退出而收 SIGPIPE(141)
+# （head -1 命中即退，在 pipefail 下会把管道状态翻成 141）。
+k3s --version 2>/dev/null | sed -n '1p' || true
+kubectl version --client 2>/dev/null | sed -n '1p' || true
 
 # ① 受控无端点 Service：selector 指向一个永不匹配的 label
 kubectl -n "$NS" apply -f - >/dev/null <<'YAML'
@@ -86,22 +88,287 @@ echo "POD_NETNS_EXPECTATION note=kube-proxy 规则位于 host netns；Pod netns 
 # 工具函数
 # ────────────────────────────────────────────────────────────────────────────
 
-# 为某个 Pod 找到进入其网络命名空间的 nsenter 参数；输出 "--target PID --net" 或 "--net=PATH" 或空
-nsenter_args_for_pod() {
-  local pid="$1" pip="$2" f
-  if [ -n "$pid" ] && [ "$pid" != "0" ] && sudo nsenter --target "$pid" --net -- true >/dev/null 2>&1; then
-    echo "--target $pid --net"
+# ────────────────────────────────────────────────────────────────────────────
+# A 通道：进入 Pod 网络命名空间并取其规则
+#
+# v4（2026-11-30）修：X 通道在 CI 上「取不到」的根因是**结果标注层**，不是通道本身。
+#   现场（job 141420632570）：8 个 Pod × 4 个取表源全部
+#     POD_NETNS_DUMP_FAILED ... reason=empty_or_error stderr=none
+#   直证（真 k3s v1.36.6+k3s1 上复刻，详见 xsp_rootcause_report.md）：
+#     · Pod netns 内四源实测 stdout=0B / stderr=0B / exit=0
+#       ⇒ 「空」是**真空 netns**（kube-proxy 规则在 host netns），不是取表失败；
+#     · 同一 netns 里加一条规则后四源立刻返回 256B/99B ⇒ 通道本身能取到；
+#     · host netns 同源返回 10357B ⇒ 空结果不可能是「误读了 host netns」。
+#   原实现把「stdout 为空」一律标成 reason=empty_or_error，且用 `|| true` 把退出码
+#   丢掉 ⇒ 真空 netns（预期）与取表失败（真盲区）不可区分。
+#
+# v4 的改动：
+#   ① 退出码不再被吞；stdout / stderr / exit code 三者都进证据字段；
+#   ② exit=0 且 stdout 为空 ⇒ 标成 POD_NETNS_EMPTY（真空 netns，属预期），
+#      不再标成 POD_NETNS_DUMP_FAILED；
+#   ③ exit≠0 ⇒ 按退出码 + stderr 分类成 command_not_found / permission_denied /
+#      netns_missing / lock_contention / nsenter_error / sudo_failed / tool_error；
+#   ④ 取 pid 增加兜底入口并逐个记录 mode=：
+#      pid_jsonpath → sandbox_pid → netns_path → proc_netns。
+#      （实测：CRI 的 ContainerStatus 没有 pid 字段，Pod 状态对象里 state.running
+#        只有 startedAt ⇒ jsonpath 入口恒为空，且 kubectl **退出码 0、stderr 空**，
+#        属「字段不存在」而非「求值报错被 2>/dev/null 吞掉」。）
+#
+# 本段用 BEGIN/END 标记圈定，供 scripts/selftest_probe_netns_channel.sh
+# 抽取后做本地夹具自测与变异对照。
+# ────────────────────────────────────────────────────────────────────────────
+# BEGIN_NETNS_CHANNEL_FUNCTIONS
+
+# 取规则工具的四个源（与 B 通道的 COUNTER_SOURCES 同口径；nft 原生 ruleset 兜底）
+NETNS_DUMP_SOURCES=("iptables-save" "iptables-legacy-save" "iptables-nft-save" "nft list ruleset")
+
+# netns / proc 的扫描根目录。默认值即真机路径；可覆盖是为了让
+# scripts/selftest_probe_netns_channel.sh 能用夹具离线跑同一套逻辑。
+NETNS_DIR="${NETNS_DIR:-/var/run/netns}"
+PROC_DIR="${PROC_DIR:-/proc}"
+
+# 精确判断 netns 的地址表里是否有目标 IP。
+#   · herestring 喂给 while（**无管道上游**）⇒ 不产生 SIGPIPE 面；
+#   · 按 " inet <ip>/" 精确匹配 ⇒ 10.42.0.19 不会误命中 10.42.0.190。
+_netns_addr_has_ip() {
+  local addr="$1" ip="$2" line
+  [ -n "$ip" ] || return 1
+  while IFS= read -r line; do
+    case "$line" in
+      *" inet ${ip}/"*) return 0 ;;
+      *" inet ${ip} "*) return 0 ;;
+    esac
+  done <<< "$addr"
+  return 1
+}
+
+# 把「退出码 + stderr」分类成可判定的原因标签
+_netns_classify_failure() {
+  local rc="$1" err="$2"
+  if [ "$rc" = "127" ]; then echo "command_not_found"; return 0; fi
+  if [ "$rc" = "126" ]; then echo "permission_denied"; return 0; fi
+  case "$err" in
+    *"xtables lock"*|*"Another app is currently holding the xtables lock"*) echo "lock_contention"; return 0 ;;
+    *"Permission denied"*|*"permission denied"*) echo "permission_denied"; return 0 ;;
+    *"cannot open"*|*"No such file"*|*"not found"*) echo "netns_missing"; return 0 ;;
+    *"nsenter:"*) echo "nsenter_error"; return 0 ;;
+    *"sudo:"*) echo "sudo_failed"; return 0 ;;
+  esac
+  echo "tool_error"
+}
+
+# 入口①：kubectl jsonpath 取「容器 running pid」。
+#   stdout = 原始输出（可能为空或只有一个空格），stderr 落 $3，退出码由调用方取。
+#   注意（真集群实测 k3s v1.36.6）：CRI 的 ContainerStatus 没有 pid 字段 ⇒ 真集群上
+#   恒为空，且 kubectl **退出码 0、stderr 空** ⇒ 「取不到」是字段不存在，不是求值报错。
+_netns_pid_jsonpath() {
+  local ns="$1" pod="$2" errf="$3"
+  kubectl -n "$ns" get pod "$pod" \
+    -o jsonpath='{range .status.containerStatuses[*]}{.state.running.pid}{" "}{end}' 2>"$errf"
+}
+
+# 从 jsonpath 的原始输出里取第一个合法 pid。
+#   模板是 `{...pid}{" "}{end}` ⇒ 即使 pid 字段不存在，输出也是 " "（一个空格）
+#   而不是空串 ⇒ 必须按空白切词并校验纯数字，否则会把 " " 当成 pid 用。
+#   （真集群实测：state.running 里只有 startedAt ⇒ 原始输出恒为 " "。）
+_netns_first_pid() {
+  local raw="$1" p
+  for p in $raw; do
+    case "$p" in
+      ''|*[!0-9]*) continue ;;
+    esac
+    [ "$p" = "0" ] && continue
+    printf '%s' "$p"
+    return 0
+  done
+  return 0
+}
+
+# 入口②：crictl 取 sandbox(pause) 进程 PID（sandbox 持有 Pod 的 netns）
+#   stdout = pid（可能为空）
+#   CRI 客户端优先用 crictl；CI runner 上一般只有 k3s 自带的 `k3s crictl`。
+_netns_pid_sandbox() {
+  local pod="$1" out sid json pid
+  local -a cri
+  if command -v crictl >/dev/null 2>&1; then
+    cri=(crictl)
+  elif command -v k3s >/dev/null 2>&1; then
+    cri=(k3s crictl)
+  else
     return 0
   fi
-  for f in /var/run/netns/*; do
+  out="$("${cri[@]}" pods --name "$pod" 2>/dev/null || true)"
+  # 表头第 1 行是 POD ID；用 herestring + awk（无管道 ⇒ 无 SIGPIPE 面）
+  sid="$(awk 'NR>1 && NF>0 {print $1; exit}' <<< "$out")"
+  [ -n "$sid" ] || return 0
+  json="$("${cri[@]}" inspectp "$sid" 2>/dev/null || true)"
+  # info.pid 在 info 段里紧挨 processStatus 之前；namespace_options 里也有 "pid"，
+  #   故必须锚定 processStatus，否则会取到 namespace_options.pid(=1)。
+  pid="$(awk '
+    /"pid"[[:space:]]*:/ {
+      n=$0; sub(/.*"pid"[[:space:]]*:[[:space:]]*/, "", n); sub(/[^0-9].*$/, "", n); pid=n
+    }
+    /"processStatus"/ { if (pid != "") { print pid; exit } }
+  ' <<< "$json")"
+  printf '%s' "$pid"
+}
+
+# 入口③：扫 /var/run/netns/*（CNI 建的 Pod netns 文件），按 Pod IP 精确匹配
+_netns_scan_netns_path() {
+  local ip="$1" f addr
+  [ -n "$ip" ] || return 0
+  for f in "$NETNS_DIR"/*; do
     [ -e "$f" ] || continue
-    if sudo nsenter --net="$f" -- ip -4 addr show 2>/dev/null | grep -qF "$pip"; then
-      echo "--net=$f"
+    addr="$(sudo nsenter --net="$f" -- ip -4 addr show 2>/dev/null || true)"
+    if _netns_addr_has_ip "$addr" "$ip"; then
+      printf '%s' "--net=$f"
       return 0
     fi
   done
-  echo ""
+  return 0
 }
+
+# 入口④：扫 /proc/<pid>/ns/net，按 Pod IP 精确匹配（拿不到 netns 路径时的兜底）
+_netns_scan_proc_netns() {
+  local ip="$1" d addr
+  [ -n "$ip" ] || return 0
+  for d in "$PROC_DIR"/[0-9]*/ns/net; do
+    [ -e "$d" ] || continue
+    addr="$(sudo nsenter --net="$d" -- ip -4 addr show 2>/dev/null || true)"
+    if _netns_addr_has_ip "$addr" "$ip"; then
+      printf '%s' "--net=$d"
+      return 0
+    fi
+  done
+  return 0
+}
+
+# 解析进入 Pod netns 的方式。
+# 结果写入全局：NSENTER_ARGS（数组）/ NSENTER_ARGS_STR（供后续 tcpdump 调用）/
+#                NSENTER_MODE / NSENTER_PID / NSENTER_PID_SOURCE
+# 每种入口的成败都打 POD_NETNS_PID 证据行 ⇒ 「取不到」时能看出卡在哪一步。
+_resolve_pod_netns() {
+  local ns="$1" app="$2" pod="$3" ip="$4" errf="$5"
+  local pid="" raw="" rc=0 err="" args=""
+
+  NSENTER_ARGS=()
+  NSENTER_ARGS_STR=""
+  NSENTER_MODE="none"
+  NSENTER_PID="none"
+  NSENTER_PID_SOURCE="none"
+
+  # ① 容器 pid（kubectl jsonpath）
+  raw="$(_netns_pid_jsonpath "$ns" "$pod" "$errf")"; rc=$?
+  pid="$(_netns_first_pid "$raw")"
+  err="$(head -2 "$errf" 2>/dev/null | tr '\n' ' ' | cut -c1-160)"
+  if [ -n "$pid" ]; then
+    if sudo nsenter --target "$pid" --net -- true >/dev/null 2>&1; then
+      NSENTER_ARGS=(--target "$pid" --net)
+      NSENTER_ARGS_STR="--target $pid --net"
+      NSENTER_MODE="pid_jsonpath"
+      NSENTER_PID="$pid"
+      NSENTER_PID_SOURCE="jsonpath"
+      echo "POD_NETNS_PID pod=${app} source=jsonpath state.running.pid status=ok pid=${pid}"
+      return 0
+    fi
+    echo "POD_NETNS_PID pod=${app} source=jsonpath state.running.pid status=nsenter_failed pid=${pid}"
+  elif [ "$rc" -eq 0 ] && [ -z "$err" ]; then
+    echo "POD_NETNS_PID pod=${app} source=jsonpath state.running.pid status=field_absent note=CRI ContainerStatus 无 pid 字段；Pod 状态对象里 state.running 只有 startedAt"
+  else
+    echo "POD_NETNS_PID pod=${app} source=jsonpath state.running.pid status=kubectl_error exit=${rc} stderr=${err:-none}"
+  fi
+
+  # ② sandbox(pause) pid（crictl）—— sandbox 持有 Pod 的 netns
+  pid="$(_netns_pid_sandbox "$pod")"
+  if [ -n "$pid" ]; then
+    if sudo nsenter --target "$pid" --net -- true >/dev/null 2>&1; then
+      NSENTER_ARGS=(--target "$pid" --net)
+      NSENTER_ARGS_STR="--target $pid --net"
+      NSENTER_MODE="sandbox_pid"
+      NSENTER_PID="$pid"
+      NSENTER_PID_SOURCE="crictl_inspectp"
+      echo "POD_NETNS_PID pod=${app} source=crictl_inspectp status=ok pid=${pid}"
+      return 0
+    fi
+    echo "POD_NETNS_PID pod=${app} source=crictl_inspectp status=nsenter_failed pid=${pid}"
+  else
+    echo "POD_NETNS_PID pod=${app} source=crictl_inspectp status=unavailable note=crictl 不可用或未找到该 Pod 的 sandbox"
+  fi
+
+  # ③ netns 路径（CNI 建的文件）
+  args="$(_netns_scan_netns_path "$ip")"
+  if [ -n "$args" ]; then
+    NSENTER_ARGS=("$args")
+    NSENTER_ARGS_STR="$args"
+    NSENTER_MODE="netns_path"
+    NSENTER_PID_SOURCE="netns_path"
+    echo "POD_NETNS_PID pod=${app} source=netns_path status=ok netns=${args#--net=}"
+    return 0
+  fi
+  echo "POD_NETNS_PID pod=${app} source=netns_path status=no_match note=/var/run/netns 下没有含该 Pod IP 的 netns"
+
+  # ④ /proc/<pid>/ns/net 兜底
+  args="$(_netns_scan_proc_netns "$ip")"
+  if [ -n "$args" ]; then
+    NSENTER_ARGS=("$args")
+    NSENTER_ARGS_STR="$args"
+    NSENTER_MODE="proc_netns"
+    NSENTER_PID_SOURCE="proc_netns"
+    echo "POD_NETNS_PID pod=${app} source=proc_netns status=ok netns=${args#--net=}"
+    return 0
+  fi
+  echo "POD_NETNS_PID pod=${app} source=proc_netns status=no_match"
+  NSENTER_MODE="none"
+  return 0
+}
+
+# 在已解析的 Pod netns 里取一个源的规则。
+# 契约：stdout / stderr / exit code 三者都进证据字段；
+#   exit=0 且 stdout 为空 ⇒ 真空 netns（netns 内无 netfilter 规则）⇒ **不是失败**；
+#   exit≠0 ⇒ 按退出码 + stderr 分类成可判定的原因。
+_netns_dump_source() {
+  local app="$1" podname="$2" mode="$3" source="$4" ip="$5" errf="$6"
+  local bin out err rc reason n line
+  local -a src_args
+  bin="${source%% *}"
+  if ! command -v "$bin" >/dev/null 2>&1; then
+    echo "POD_NETNS_TOOL_UNAVAILABLE pod=${app} source=${source} mode=${mode} reason=command_not_found"
+    return 0
+  fi
+  read -r -a src_args <<< "$source"
+  out="$(sudo nsenter "${NSENTER_ARGS[@]}" -- "${src_args[@]}" 2>"$errf")"; rc=$?
+  err="$(head -2 "$errf" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
+  if [ "$rc" -ne 0 ]; then
+    reason="$(_netns_classify_failure "$rc" "$err")"
+    echo "POD_NETNS_DUMP_FAILED pod=${app} source=${source} mode=${mode} reason=${reason} exit=${rc} stderr=${err:-none}"
+    return 0
+  fi
+  if [ -z "$out" ]; then
+    echo "POD_NETNS_EMPTY pod=${app} source=${source} mode=${mode} exit=${rc} note=netns 内无 netfilter 规则；kube-proxy 规则位于 host netns，空结果属预期"
+    return 0
+  fi
+  # 命中判定用 bash 内建模式匹配（无管道、无子进程 ⇒ 无 SIGPIPE 面）
+  if [ -n "$ip" ] && [[ "$out" == *"$ip"* ]]; then
+    echo "POD_NETNS_RULE_HIT pod=${app} ip=${ip} source=${source} mode=${mode}"
+    n=0
+    while IFS= read -r line; do
+      case "$line" in
+        *"$ip"*)
+          n=$((n + 1))
+          [ "$n" -gt 5 ] && break
+          echo "POD_NETNS_RULE_RAW pod=${app} source=${source} raw=${line}"
+          ;;
+      esac
+    done <<< "$out"
+  else
+    echo "POD_NETNS_NO_RULE pod=${app} ip=${ip:-none} source=${source} mode=${mode}"
+    if [[ "$out" == *"KUBE-SERVICES"* ]]; then
+      echo "POD_NETNS_KUBE_CHAIN_PRESENT pod=${app} source=${source} mode=${mode} note=Pod netns 存在 KUBE-SERVICES 链，与预期不符，需单独说明"
+    fi
+  fi
+  return 0
+}
+# END_NETNS_CHANNEL_FUNCTIONS
 
 # ────────────────────────────────────────────────────────────────────────────
 # B 通道：kube-proxy 规则计数器（无端点 Service 的 REJECT 规则）
@@ -405,57 +672,21 @@ for app in knowledge-engine infra-orchestrator; do
     continue
   fi
   pip="$(kubectl -n "$NS" get pod "$pod" -o jsonpath='{.status.podIP}' 2>/dev/null || true)"
-  # 选「有 running pid」的容器：containerStatuses[0] 可能不是 running 的那个
-  # （v2 取 [0].state.running.pid ⇒ 常见 pid=none，且错误原因被 2>/dev/null 吞掉）
-  pids="$(kubectl -n "$NS" get pod "$pod" -o jsonpath='{range .status.containerStatuses[*]}{.state.running.pid}{" "}{end}' 2>/dev/null || true)"
-  pid=""
-  for p in $pids; do
-    if [ -n "$p" ] && [ "$p" != "0" ]; then
-      pid="$p"
-      break
-    fi
-  done
-  args="$(nsenter_args_for_pod "$pid" "$pip")"
-  if [ -z "$args" ]; then
-    echo "POD_NETNS_UNRESOLVED pod=${app} pod_name=${pod} pid=${pid:-none} reason=nsenter_unavailable"
+  # 取 pid + 进 netns 的入口逐个尝试，每种入口单独记录 mode= 与失败原因。
+  # 入口顺序：容器 pid(jsonpath) → sandbox pid(crictl) → netns 路径 → /proc 软链。
+  _resolve_pod_netns "$NS" "$app" "$pod" "$pip" "${CAP_DIR}/netns_pid_err_${app}.txt"
+  if [ -z "$NSENTER_ARGS_STR" ]; then
+    echo "POD_NETNS_UNRESOLVED pod=${app} pod_name=${pod} pid=${NSENTER_PID} mode=${NSENTER_MODE} reason=no_netns_entry"
     continue
   fi
-  case "$args" in
-    --target*) mode="pid" ;;
-    *) mode="netns_path" ;;
-  esac
-  echo "POD_NETNS_POD pod=${app} pod_name=${pod} ip=${pip:-none} pid=${pid:-none} mode=${mode}"
+  echo "POD_NETNS_POD pod=${app} pod_name=${pod} ip=${pip:-none} pid=${NSENTER_PID} mode=${NSENTER_MODE} pid_source=${NSENTER_PID_SOURCE}"
   if [ "$app" = "knowledge-engine" ]; then
-    KE_NSENTER_ARGS="$args"
+    KE_NSENTER_ARGS="$NSENTER_ARGS_STR"
     KE_POD_IP="$pip"
   fi
-  for dump in "iptables-save" "iptables-legacy-save" "iptables-nft-save" "nft list ruleset"; do
-    bin="${dump%% *}"
-    if ! command -v "$bin" >/dev/null 2>&1; then
-      echo "POD_NETNS_TOOL_UNAVAILABLE pod=${app} source=${dump}"
-      continue
-    fi
-    # stderr 单独落盘再回显：v2 用 2>/dev/null 把失败原因吞掉，四源全
-    # reason=empty_or_error，无法区分「nsenter 失败」与「工具在该 netns 不可用」
-    errf="${CAP_DIR}/netns_err_${app}_$(printf '%s' "$dump" | tr ' ' '_').txt"
-    nsout="$(sudo nsenter $args -- $dump 2>"$errf" || true)"
-    nserr="$(head -2 "$errf" 2>/dev/null | tr '\n' ' ' | cut -c1-200)"
-    if [ -z "$nsout" ]; then
-      echo "POD_NETNS_DUMP_FAILED pod=${app} source=${dump} reason=empty_or_error stderr=${nserr:-none}"
-      continue
-    fi
-    out="$nsout"
-    if [ -n "$CTRL_IP" ] && printf '%s\n' "$out" | grep -qF "$CTRL_IP"; then
-      echo "POD_NETNS_RULE_HIT pod=${app} ip=${CTRL_IP} source=${dump}"
-      printf '%s\n' "$out" | grep -F "$CTRL_IP" | head -5 | while IFS= read -r line; do
-        echo "POD_NETNS_RULE_RAW pod=${app} source=${dump} raw=${line}"
-      done
-    else
-      echo "POD_NETNS_NO_RULE pod=${app} ip=${CTRL_IP:-none} source=${dump}"
-      if printf '%s\n' "$out" | grep -qF "KUBE-SERVICES"; then
-        echo "POD_NETNS_KUBE_CHAIN_PRESENT pod=${app} source=${dump} note=Pod netns 存在 KUBE-SERVICES 链，与预期不符，需单独说明"
-      fi
-    fi
+  for source in "${NETNS_DUMP_SOURCES[@]}"; do
+    errf="${CAP_DIR}/netns_err_${app}_$(printf '%s' "$source" | tr ' ' '_').txt"
+    _netns_dump_source "$app" "$pod" "$NSENTER_MODE" "$source" "$CTRL_IP" "$errf"
   done
 done
 
@@ -557,11 +788,14 @@ for t in $targets; do
   found=0
   for dump in "iptables-save" "iptables-legacy-save" "iptables-nft-save" "nft list ruleset"; do
     if command -v "${dump%% *}" >/dev/null 2>&1; then
-      out="$(sudo ${dump} 2>/dev/null | grep -F "$ip" || true)"
+      # 先把整段取回文本，再用 herestring 过滤（**无管道上游**）⇒ 无 SIGPIPE 面；
+      # grep -F 读完整输入，不会提前退出把管道状态翻成 141。
+      raw="$(sudo ${dump} 2>/dev/null || true)"
+      out="$(grep -F "$ip" <<< "$raw" || true)"
       if [ -n "$out" ]; then
         found=1
         echo "RULE_HIT source=${dump} ip=${ip}"
-        echo "$out" | head -20
+        printf '%s\n' "$out" | sed -n '1,20p'
       fi
     fi
   done
@@ -577,8 +811,10 @@ kubectl -n "$NS" get endpoints -o jsonpath='{range .items[*]}{.metadata.name}{" 
 
 echo "=== kube-proxy 运行模式取证 ==="
 kubectl -n kube-system get pods -l k8s-app=kube-proxy -o wide 2>/dev/null || echo "NO_KUBE_PROXY_POD"
+# sed -n '1,20p' 会读完整个输入 ⇒ grep 不会因 head 提前退出而收 SIGPIPE(141)，
+# 在 pipefail 下也不会把「取到了日志」误判成 NO_KUBE_PROXY_MODE_LOG。
 kubectl -n kube-system logs -l k8s-app=kube-proxy --tail=200 2>/dev/null \
-  | grep -iE "proxy mode|iptables|nftables|Using" | head -20 \
+  | grep -iE "proxy mode|iptables|nftables|Using" | sed -n '1,20p' \
   || echo "NO_KUBE_PROXY_MODE_LOG"
 
 echo "=== 探针结束 ==="
