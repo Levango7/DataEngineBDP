@@ -169,6 +169,26 @@ vulnerabilities:
 >
 > **2026-11-03 pytest 那 2 条的落地说明**：上面写的「由 `fix/dep-advisory` 线在其 worktree 内进行」实际停在那棵树的未提交状态约 4.5 小时（`bdp-deps-wt`，分支 `fix/dep-advisory-20261029`，4 个 requirements 文件 dirty）。经主理人「提交 pytest 的改动」，本刀把**那 4 行原样**落到分支 `chore/pytest-lower-bound`（逐文件比对内容与那棵树**字节一致**，仅保留各自 BOM/LF 形态），**没有改动也没有代提交那棵树里的东西**——它仍保持原 dirty 状态。落地前后的证据：`packaging.requirements.Requirement` 解析 4 行均得 `<10.0,>=9.0.3`；CI 的 Integration Test 作业日志实测早已跑 `pytest-9.0.3` / `pytest-9.2.0`（收紧下界属零运行行为变更）；同文件其余插件（`pytest-html>=4.1`、`pytest-xdist>=3.5`、`pytest-progress>=1.2`、`pytest-junit-xml>=2.7`、`pytest-asyncio>=0.23`）都是开区间，与仓内既有先例「pytest 9 需 pytest-asyncio ≥1.4」不冲突（解析取新版即满足）。消解结果以 Dependabot 重扫为准。
 
+**2026-12-01 复核与实修（主理人指令「4 条全部尝试修」，main `526c8622`）**
+
+> 现查（`GET /dependabot/alerts?state=open`）：**open 恰 4 条、全 MEDIUM**——`#104` minimatch（`GHSA-g3hv-75wg-m249` / CVE-2026-118764）、`#100` postcss-selector-parser（`GHSA-rj75-hqrm-r3gf` / CVE-2026-104844）、`#32` brace-expansion（`GHSA-q2hr-2g5m-vwhr` / CVE-2026-102277）、`#44` io.debezium:debezium-core（`GHSA-hvw5-3mgw-7rcf` / CVE-2023-1419）；远端 Dependabot open PR 总数 **0**；`dependabot_security_updates = enabled`。4 条在 `docs/dependency-vuln-exemptions.yaml` 均有登记。
+>
+> - **#100 postcss-selector-parser（7.1.5 → 7.1.6，已修）**：受影响的是 **finops-dashboard 嵌套那一份**（根 eslint-plugin-vue 的 6.1.5 **不在**受影响区间 `>= 7.0.0, < 7.1.6`）。修法＝锁文件**条目级定向改写**（只改 finops 嵌套那一份的 version / resolved / integrity），不动根那一份。
+> - **#32 brace-expansion（5.0.9 → 5.0.12，已修）**：命中 finops-dashboard 嵌套那一份 5.0.9；其余 2.1.7 / 1.1.21 两支本就不在受影响区间 `>= 4.0.0, < 5.0.12`。修法同上＝条目级定向改写。
+> - **#104 minimatch（9.0.9 / 10.2.6 → 11.0.10，已修）**：锁内**没有任何一条依赖边声明的区间容纳 11.0.1**（`^9.0.4` / `^9.0.3` / `^9.0.1` / `^10.2.4` / `^10.2.5` / `^10.2.2` 全不容纳），且 minimatch 11 新增依赖 `@isaacs/nonrecursive-glob-match`（树内没有）⇒ **纯字节改写产不出完整树**，必须走 npm `overrides` 重新解析：`frontend/package.json` 增 `"minimatch@>=7 <11.0.1": "^11.0.1"`。键语义一手取证＝本机 npm 内置 arborist `override-set.js:98-117` 的 `getEdgeRule` 用 `edge.rawSpec`（依赖方声明的区间）与 `rule.keySpec` 做 `semver.intersects`；实测命中矩阵＝**只命中 6 条受影响边**，三条 `^3.1.5` 的 minimatch 3.1.5 副本原封不动。
+>
+> **两条历史反证被本轮实测推翻（原文保留、不改写）**：① 上文 2026-11-03 记的「postcss 强推 6→7 ⇒ `context.getSourceCode is not a function`」，在本轮**0 改动干净树**上同样出现（台账 #94），属**既存故障**被误记为 override 后果；且真正受影响的那份是 finops 的 7.1.5（区间容纳 7.1.6），根的 6.1.5 根本不在区间 ⇒ #100 属「可修」。② 豁免账里 brace-expansion 条目记的「用 overrides 把 `brace-expansion@^5.0.0` 强推到 ^5.0.12 ⇒ minimatch@10 解析不到嵌套 5.x、回落根 2.1.7 ⇒ `TypeError: (0, brace_expansion_1.expand) is not a function`」只覆盖 **blanket overrides**；本轮用**条目级定向改写**只动 finops 嵌套那一份 ⇒ **未复现**那条报错。
+>
+> **复验签名（本地实测，与基线逐字比对）**：#100+#32 一轮、#104 一轮，**两轮均为** `npm ci` rc=0；lint rc=0（211 warnings / 0 errors）、prettier rc=0、typecheck rc=0、build rc=0、finops-typecheck rc=0、finops-build rc=0；两道**既存红**签名逐字不变——`Test Files  2 failed | 61 passed (63)` / `Tests  12 failed | 507 passed (519)`（theme.test.ts 11 例 + AuthDashboardAnalyze.test.ts 1 例），finops-lint rc=2 且恒为 `ConfigError: Config "vue/base/setup": Key "plugins": Cannot redefine plugin "vue".`。⇒ 本批未新增红。**口径边界**：finops-dashboard 的 lint 在 main 上本身就是坏的（台账 #94，2026-11-02 冻结豁免）⇒ **不能当验收门禁**，只能与基线做同签名比对；finops 侧只有编译期 + 同签名比对，**无独立绿门禁**。
+>
+> **npm audit 对照**：改前锁文件单独 audit ⇒ **16 条 moderate**；改后 ⇒ **2 条 moderate**（`glob` 自身 advisory「AbortSignal cancellation bypass allows post-timeout filesystem traversal」，区间 9.0.0 - 13.0.6，本仓 10.5.0 仍受影响；`js-beautify` 经 glob 传导）。**glob 版本本轮未动**（改前改后同为 10.5.0）⇒ 属**既存面**、不在这 4 条告警内，本轮只记录、不擅自扩大范围（glob ≥ 13.0.7 属大版本跃迁，风险与收益需主理人另裁）。
+>
+> **#44 io.debezium:debezium-core（1.9.7.Final → 2.3.0.Alpha1）实测修不动，维持豁免**：① 上游阻塞——Maven Central 上 `flink-connector-mysql-cdc` 最新为 **3.7.0-2.2**，而 **3.7.0-1.20 与 3.7.0-2.2 的 POM 都是 `io.debezium:debezium-connector-mysql:1.9.8.Final`** ⇒ 已覆盖到最新发行线，Flink CDC 3.x 全线未切 Debezium 2.x；② 强抬实测——临时把 `<debezium.version>` 改到 2.3.0.Alpha1，`mvn -f platform/flink-cdc/pom.xml test` ⇒ **BUILD FAILURE，Tests run: 832, Failures: 0, Errors: 6, Skipped: 2**，6 个错误全为 `NoClassDefFoundError: io/debezium/relational/history/DatabaseHistory`（LaneSourceDispatchTest 1 例 + PostgresSourceConnectorTest createSource 5 例），`dependency:tree` 显示 classpath **1.9/2.x 混装**（core/api/embedded = 2.3.0.Alpha1，connector-mysql/postgres/oracle = 1.9.8.Final）⇒ 强抬会打穿**本模块自己的单测**；③ 回退复验——同命令在 1.9.7.Final 下复跑 ⇒ **832 / 0 / 0 / 2 + BUILD SUCCESS**（与基线同签名）⇒ 那 6 个红由强抬造成；④ 类面对比——连接器引用而 1.9.7.Final 提供的 **142** 个类中，2.3.0.Alpha1 只提供 **134** 个，**8 个已删**（`io.debezium.relational.history.*` 6 个 + `io.debezium.schema.DataCollectionId` + `io.debezium.util.SchemaNameAdjuster`）。⇒ **绝不合并 Alpha runtime 依赖**；本条继续留在 `docs/dependency-vuln-exemptions.yaml`（证据已按 2026-12-01 实测重写），**dismiss 需主理人签字，本轮未做**。
+>
+> **本机环境差异声明（属本机差异，非仓库问题）**：本机 Node **v26.8.2** / npm **12.2.0**，CI 为 Node 22 / npm 10 ⇒ npm 12 需官方 `--allow-remote=all` 放开远程取包策略（**未改仓库文件**，CI 用 npm 10 无此策略）；maven 全局 `settings.xml` 的 `<mirrorOf>*</mirrorOf>` 会吞掉 pom 声明的 OSGeo 仓库，本轮用自写 `settings`（`*,!osgeo`）适配。
+>
+> **口径订正声明**：本段是 **2026-12-01 当轮现查 + 本机实测**；上文 2026-10-23 / 10-24 / 11-03 各段的历史读数（30 / 20 / 14 / 7 条）**一律保留不改写**，各自以时点标注；依赖豁免的唯一事实源仍是 `docs/dependency-vuln-exemptions.yaml`（本文件只做分诊与结论，见 §六）。
+
 ### 5.2 已修复
 
 | CVE | 包 | 旧版 → 新版 | 处理日期 | PR 链接 |
@@ -185,6 +205,10 @@ vulnerabilities:
 | CVE-2026-102554（guava） | com.google.guava:guava | 27.0 / 30.1.1 / 32.0.0 / 33.4.8-jre → 33.7.2-jre | 2026-10-29 | PR #739（同上；本仓 9 个 pom 均为传递依赖、无直接声明。maven 基座自带的 33.6.0-jre 改不了，另记 `docs/trivy-image-ignore.yaml` 限期豁免） |
 | CVE-2026-92392（curl/libcurl） | nginx:alpine 基座内 curl | 8.22.0-r0 → 8.23.0-r0 | 2026-10-29 | PR #739（`frontend/Dockerfile` 运行时层 `apk upgrade --no-cache curl`；Alpine v3.24 main 仓 APKINDEX 实测 `V:8.23.0-r0`，并记基座豁免） |
 | CVE-2026-118256（门禁侧记作 CVE-2026-118257，上游 id 有碰撞） | vue-i18n + @intlify/core-base/shared | 10.0.8 → 11.4.16 | 2026-10-30 | PR #739（跨大版本；`devMl.{en-US,zh-CN}.json` 的 JSON 示例值改用 `{'}{'}…{'}}'}` 字面量转义，`t()` 渲染值与原字符串一致；双版本 vitest FAIL 清单逐条相等 + `vue-tsc`/`vite build` rc=0） |
+
+| GHSA-g3hv-75wg-m249 / CVE-2026-118764（minimatch globparts 放大 DoS） | minimatch | 9.0.9 / 10.2.6 → 11.0.10（3.1.5 的三条 eslint 链副本不在受影响区间，保持 3.1.5 不变） | 2026-12-01 | 本批 PR（`frontend/package.json` 增 `"minimatch@>=7 <11.0.1": "^11.0.1"` + 锁文件重解析；arborist `override-set.js:98-117` 键语义取证 + 6 条命中边实测） |
+| GHSA-rj75-hqrm-r3gf / CVE-2026-104844（postcss-selector-parser 二次复杂度 CPU 耗尽） | postcss-selector-parser | 7.1.5 → 7.1.6（finops-dashboard 嵌套那一份；根 eslint-plugin-vue 的 6.1.5 不在受影响区间，未动） | 2026-12-01 | 本批 PR（锁文件条目级定向改写，diff 12 行、零换源；两道既存红签名逐字不变） |
+| GHSA-q2hr-2g5m-vwhr / CVE-2026-102277（brace-expansion `{a},b}` 二次时间 CPU DoS） | brace-expansion | 5.0.9 → 5.0.12（finops-dashboard 嵌套那一份；根 2.1.7 → 5.1.2 随 minimatch 11 的 `^5.0.12` 依赖面上抬） | 2026-12-01 | 本批 PR（同上） |
 
 ### 5.3 已关闭（僵尸/不影响）
 
