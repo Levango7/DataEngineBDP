@@ -208,6 +208,26 @@ vulnerabilities:
 >
 > **续：main 尖自身的 `Markdown Lint` 潜伏红（本 PR 代修）**：main 尖 `e970cd33` 带入的 `docs/user-guide/doris-lite-local.md` 带 MD032 违规，但 main 的 `Markdown Lint` job **从未真正跑过**——CI run `46585564819` 的 job `142446955912 Markdown Lint` = **skipped**（needs 链被同 run 的 `Trivy FS Scan (依赖漏洞扫描)` `142430493522` = failure 打断；该 run 的 27 个 job 中仅 Trivy 一红）。本 PR pin fastjson 后 Trivy 转绿 ⇒ 该 job 会真正跑 ⇒ **不修则本 PR 的 9/9 required 必红**。**实测**：本机 `markdownlint-cli 0.49.1`（与 CI `npm install -g markdownlint-cli@0.49.1` 同版本）+ 仓内 `.markdownlint.json` ⇒ 修前 `docs/user-guide/doris-lite-local.md:174` 报 `error MD032/blanks-around-lists`（L173「**修复方向**（择一）：」与 L174 列表项之间缺空行）；修法＝在两者之间补 1 个空行（**纯格式、零语义**；文件 8257 → 8258 B、191 → 192 行、无 BOM、纯 LF）；修后按 CI 同口径双 glob（`markdownlint '*.md'` + `markdownlint 'docs/**/*.md'`）**全 rc=0 / 0B**。⇒ 本 PR 最终相对新 main `e970cd33` 的改动面为 **8 文件**。
 
+**2026-12-02 复核与实修（mlflow high 三条，main `6cb6090c`）**
+
+> 现查（`GET /dependabot/alerts?state=open`）：**open 恰 4 条**——`#111` / `#110` / `#109` **mlflow（high）**、`#44` io.debezium:debezium-core（medium）。三条 mlflow 告警**同属一个 advisory**：`GHSA-wqmh-qccw-pqwf` / **CVE-2026-53995**，CWE-22 路径穿越，CVSS v3 **8.2** / v4 **8.8**，EPSS 0.58%，影响区间 `< 3.18.0`、修复版 **3.18.0**，scope = runtime，manifest 分别是 `platform/business-portal/requirements.txt`、`platform/llmops/requirements.txt`、`platform/ml-platform/requirements.txt`。
+>
+> **这是同一 advisory 的「静默重开」，不是新漏洞（直证）**：该 advisory `published_at` = **2026-10-20T00:31:59Z**，当时的正文写「MLflow **3.17.1 and earlier** contains a path traversal vulnerability in the FileStore tracking backend」，本仓已在 2026-10-24 用 PR #736 把三组件从 3.17.0 抬到 **3.17.2**（见 §5.2 同 GHSA 那行）⇒ **当时的钉版正是该漏洞的修复版**。但同一 advisory 的 `updated_at` = **2026-12-01T14:28:58Z**（`withdrawn_at` = null）⇒ 结构化字段 `vulnerable_version_range` 被**扩写为 `< 3.18.0`**、`first_patched_version` 改为 **3.18.0** ⇒ **3.17.2 本身落回受影响区间**，Dependabot 才在 2026-12-01T17:17:10Z 建出 #109/#110/#111。**上游正文的「3.17.1 and earlier」与结构化区间 `< 3.18.0` 此刻并不一致（正文未同步扩写），本仓一律以结构化字段为准**——这点必须留痕，否则下一个人会误以为「这条我们修过」。
+>
+> **main 红因直证（因果链闭合）**：main 尖 `6cb6090c` 上 **CI run `46701268611` = completed/success**（27 个 job 全绿，含 `Integration Test`）、**Security run `46701268795` = failure 且唯一红 job = `Python Dependency Audit (pip-audit)` `142835136915`**（其余 job 全 success）；Quality Gate run `46719411309` = failure（由 Security 前置失败派生，非独立红因）。pip-audit 日志逐字为「business-portal 存在已知漏洞」「llmops 存在已知漏洞」「ml-platform 存在已知漏洞」（各 `Found 1 known vulnerability in 1 package`）→「::error::共有 3 个 Python 组件存在已知漏洞或 pip-audit 失败，阻断 CI」⇒ exit code 1。**该门禁扫的是全仓所有 Python 组件**（business-portal / llmops / ml-platform 等），不是「本 PR 改过的那几个」⇒ **单组件 PR 必红**。
+>
+> **Dependabot 三个 PR 互锁（谁都合不掉）**：Dependabot 分别为三组件开了 **#913**（ml-platform，head `a28d3974`）/ **#914**（llmops，head `1968e767`）/ **#915**（business-portal，head `d2dd5632`），各 1 commit / 2 文件 / +3/−3，base 均为 `6cb6090c`，`mergeable=True` 但 `mergeable_state=blocked`；三者各自的 `Python Dependency Audit (pip-audit)` **全部 failure**——只修一个 ⇒ 另两个组件仍判红。直证（#913 的 pip-audit job `142836282418` 日志）：「business-portal 存在已知漏洞」「llmops 存在已知漏洞」「共有 2 个 Python 组件存在已知漏洞或 pip-audit 失败，阻断 CI」（ml-platform 自己已通过）。
+>
+> **本刀修法：三组件一次性一起抬到 3.18.0（＝ 告警的 `first_patched_version`）**，改动**逐字复用 Dependabot 三份 PR 的原文**（fetch `refs/pull/913` / `914` / `915` 的 head 后逐文件 blob 比对：6/6 文件 **bytes_equal = True**、逐行 diff = 0；相对 main 的改动 = 9 行修改（9 增 9 删 = 18 条 diff 行）、6 文件）。**不自创依赖选择**，也不引入 Dependabot 之外的新版本。
+>
+> **版本可得性（一手取证）**：`https://pypi.org/pypi/mlflow/3.18.0/json` ⇒ version 3.18.0、`yanked: false`、`requires_python: ">=3.10"`、上传时间 2026-11-03T23:46:06Z、wheel `mlflow-3.18.0-py3-none-any.whl`（12,614,865 B，sha256 `be7d84ba0d0b12392f5b53260cdb3e6d7b7ef4b80c29da90a89b5a1f6db7102f`）、sdist 亦在、PyPI `vulnerabilities: []`。
+>
+> **受影响面在本仓的形态（按 advisory 原文 + 仓内 grep）**：漏洞点在 **FileStore tracking backend**（服务端），advisory 正文另注明「FileStore 在 3.7.0 之前是默认后端、之后需显式选择」；全仓 grep（`FileStore` / `file-store` / `datastore_uri` / `file_store`，排除 node_modules）**0 命中** ⇒ 仓内**未见**显式启用 FileStore 的配置证据。但 mlflow 在三个组件里都是 **runtime** 依赖（requirements.txt 与 pyproject.toml 双份钉版），且 llmops 侧是真实 SDK 调用（`platform/llmops/llmops/repositories/mlflow/client.py:33-50` 构造 `MlflowClient`，`platform/llmops/llmops/services/registry.py:100-102` 取 `settings.mlflowUri`）⇒ **不按「不可达」降级处置**，按 advisory 的 `first_patched_version` 抬版。
+>
+> **本刀复验与盲区（如实声明）**：本地可核的只有**依赖面**——6 文件字节数不变（844 / 2300 / 950 / 1959 / 639 / 1811）、无 BOM、CRLF = 0、U+FFFD = 0、三组件 `requirements.txt` 与 `pyproject.toml` 的钉版逐字一致。**三组件「一起抬到 3.18.0」的组合树本机未实跑**（本机无真集群，Docker Hub 全域不可达）⇒ 组合树的行为以**本 PR 自身的 CI** 为权威；逐组件证据来自 Dependabot 三个 PR 各自 head 上已 success 的 `Python Test` / `Python Lint` / `Integration Test`（**注意：那是「单组件已修」的证据，不等于「三组件同时抬」的证据**）。
+>
+> **#44 未动**：本轮 open 集合里 `#44`（io.debezium:debezium-core，medium）**状态不变**——2026-12-01 已实测修不动（强抬 2.3.0.Alpha1 ⇒ flink-cdc 单测 6 个 `NoClassDefFoundError`）⇒ 维持豁免；**dismiss 仍需主理人签字，本轮未做**。
+
 ### 5.2 已修复
 
 | CVE | 包 | 旧版 → 新版 | 处理日期 | PR 链接 |
@@ -219,6 +239,7 @@ vulnerabilities:
 | GHSA-vvgj-x9jq-8cj9（quic-go QPACK） | github.com/quic-go/quic-go | 0.59.0 → 0.59.1 | 2026-10-23 | 本批 PR（`go mod tidy` 后 `go build ./...` 通过） |
 | GHSA-gmg8-593g-7mv3（POI OOXML） | org.apache.poi:poi-ooxml | 5.2.5 → 5.5.1 | 2026-10-23 | 本批 PR（等价 dependabot #636） |
 | GHSA-wqmh-qccw-pqwf（mlflow） | mlflow | 3.17.0 → 3.17.2 | 2026-10-24 | PR #736（`platform/business-portal`、`platform/llmops`、`platform/ml-platform` 三份 requirements 同步；同 minor 补丁，CI 的 Python Test 覆盖这三组件） |
+| GHSA-wqmh-qccw-pqwf / CVE-2026-53995（mlflow FileStore trace ID 路径穿越与任意文件写；**同一 advisory 的区间于 2026-12-01 由「3.17.1 and earlier」扩写为** `< 3.18.0`，**上一行即本次重开的前身**——不是新漏洞） | mlflow | 3.17.2 → 3.18.0（`platform/business-portal`、`platform/llmops`、`platform/ml-platform` 三组件同步） | 2026-12-02 | 本批 PR（三组件合一；改动逐字复用 Dependabot #913 / #914 / #915 原文，6 文件 blob 逐字节相等；三组件同时抬的组合树以本 PR 自身 CI 为权威） |
 | GHSA-834v-8h66-3h79（happy-dom） | happy-dom | 20.14.6 → 21.0.4 | 2026-10-24 | PR #736（`frontend/package.json` + `frontend/package-lock.json`；vitest 双版本 FAIL 清单逐条一致，本地 495 例微测件与基线同集） |
 | CVE-2026-108106 / CVE-2026-93451（snappy-java） | org.xerial.snappy:snappy-java | 1.1.10.5 / 1.1.10.7 → 1.1.10.9 | 2026-10-29 | PR #739（根 `pom.xml` dependencyManagement 统一抬版；`mvn dependency:tree` 实测 flink-cdc / metadata-collector / encaps-layer 三处解析到 1.1.10.9） |
 | CVE-2026-102554（guava） | com.google.guava:guava | 27.0 / 30.1.1 / 32.0.0 / 33.4.8-jre → 33.7.2-jre | 2026-10-29 | PR #739（同上；本仓 9 个 pom 均为传递依赖、无直接声明。maven 基座自带的 33.6.0-jre 改不了，另记 `docs/trivy-image-ignore.yaml` 限期豁免） |
