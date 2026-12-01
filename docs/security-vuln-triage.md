@@ -187,7 +187,16 @@ vulnerabilities:
 >
 > **本机环境差异声明（属本机差异，非仓库问题）**：本机 Node **v26.8.2** / npm **12.2.0**，CI 为 Node 22 / npm 10 ⇒ npm 12 需官方 `--allow-remote=all` 放开远程取包策略（**未改仓库文件**，CI 用 npm 10 无此策略）；maven 全局 `settings.xml` 的 `<mirrorOf>*</mirrorOf>` 会吞掉 pom 声明的 OSGeo 仓库，本轮用自写 `settings`（`*,!osgeo`）适配。
 >
-> **口径订正声明**：本段是 **2026-12-01 当轮现查 + 本机实测**；上文 2026-10-23 / 10-24 / 11-03 各段的历史读数（30 / 20 / 14 / 7 条）**一律保留不改写**，各自以时点标注；依赖豁免的唯一事实源仍是 `docs/dependency-vuln-exemptions.yaml`（本文件只做分诊与结论，见 §六）。
+
+**2026-12-01 续：Quality Gate 红因定位 + fastjson 潜伏红实修（主理人授权「在 #911 内一并修」）**
+
+> **Quality Gate 红因（直证）**：PR #911 首轮 required 9 项里 8 项绿、`Quality Gate` 红（check-run `142396204817` = completed/failure）。`Quality Gate` 是独立聚合工作流（`.github/workflows/quality-gate.yml`，run `46575262675`），它把四个前置在 PR head SHA `e6486e41` 上的结论做聚合：CI `46572465601` = failure、Security `46572465756` = failure、CodeQL `46572465607` = success、SonarQube `46572465634` = success ⇒ 判据 `overall=failure` / `fail_count=2` / `failed_count=2`。CI 内的两个红 job：`Trivy FS Scan (依赖漏洞扫描)`（`142386687143`）与 `Integration Test`（`142393873135`）；Security 内的红 job：`Trivy Vulnerability Scan`（`142386687304`）。
+>
+> **红因归属：都不是本 PR 引入（直证 + 机制推断分层）**。① `Integration Test` 红于 **Maven Central HTTP 429**（`mvn -B -q install -N` 拉 `spring-boot-starter-parent:pom:4.1.1` 得 `status code: 429, reason phrase: Too Many Requests`）⇒ 传输类，仓内先例（台账 L696「传输类、零改动重跑转绿」）。② 两个 Trivy 门禁红于**同一条**：`com.alibaba:fastjson @ 1.2.83` [CRITICAL] `CVE-2026-16723`，修复版 **1.2.84**；Security 的 `trivy-fs-detail` artifact 实测 **总 64 条（MEDIUM 60 + CRITICAL 4），HIGH = 0**，4 条 CRITICAL 全是 fastjson，命中清单 `pom.xml` / `platform/governance/lineage-analyzer/pom.xml` / `platform/governance/real-time-pipeline/pom.xml`。本 PR 的 diff 恰 6 文件、**零 `pom.xml`**；fastjson 全仓无显式声明（`git grep fastjson` 在 `*.xml`/`*.yaml` 上零命中 ⇒ 传递依赖），本 PR 未改任何 Java 依赖 ⇒ **非本 PR 引入（直证）**。③ **「潜伏红兑现」（机制推断，机理有据）**：本文件 2026-11-03 段早就写明 fs 门禁「此刻 main 上这两条尚未判红（trivy 侧 advisory DB 收录滞后于 Dependabot），属**潜伏红**」；main 尖 `526c8622` 的 push run 在 2026-11-30T23:20:56Z 时 CI `46535790211` 与 Security `46535790885` **双双 success** ⇒ 同一棵树当时是绿的，之后 Trivy DB 收录了该 CVE 才转红 ⇒ **新收录，不是代码退化**。本条此前**未进 Dependabot 告警集**（open 仍为 4 条 npm 告警），故不在 `docs/dependency-vuln-exemptions.yaml` 的登记口径内；按「可修的不许进表」，本次直接修、不进豁免账。
+>
+> **修法与实测（主理人授权「在 #911 内一并修」）**：沿用仓内同款集中 pin 先例（根 `pom.xml` 的 `dependencyManagement` 已有 bouncycastle / lz4 / commons-compress / avro / guava / snappy 等批次），加 `com.alibaba:fastjson:1.2.84`。引入链（两条上游都声明 fastjson 1.2.83）：`com.vesoft:client:3.8.4`（其 pom 内 `fastjson.version=1.2.83`）→ `lineage-analyzer` + `real-time-pipeline`；`com.ververica:flink-connector-mysql-cdc:3.0.1`（real-time-pipeline 自带 `flink.cdc.version=3.0.1`）→ `real-time-pipeline`。实测：修复版在 Maven Central **存在**（`maven-metadata.xml` 版本列表含 `1.2.84`，`latest=2.0.66`，1.2.x 线修复版为 1.2.84，同线 patch 级），`mvn dependency:get` BUILD SUCCESS；全反应堆 `dependency:tree -Dincludes=com.alibaba:fastjson` ⇒ **fastjson 全部解析 1.2.84、1.2.83 残留 0**，BUILD SUCCESS；CI 同口径复验（父 POM install → 5 个库 install → 每模块 `mvn -f <pom> test`）⇒ `lineage-analyzer` **Tests run 80, Failures 0, Errors 0, Skipped 0**、`real-time-pipeline` **Tests run 70, Failures 0, Errors 0, Skipped 0**，BUILD SUCCESS；**回退基线同口径复跑签名逐字一致**（80/0/0/0 与 70/0/0/0）⇒ pin 不改变行为。
+>
+> **口径边界（盲区声明）**：「Trivy 门禁在 pin 后转绿」目前是**机制推断**（依据：两个门禁的 CRITICAL/HIGH 集合唯一命中项就是 fastjson，抬到修复版后该集合应为空），**尚未由 CI 实跑闭环**——须等本 PR 新一轮 CI 的 `Trivy FS Scan` 与 Security `Trivy Vulnerability Scan` 双双实跑为绿才能销号。另一口径：本轮 CI 的 `Markdown Lint` job 因 needs 链断被 **skip**（不是绿），下一轮必须确认它**真正跑过且绿**，才能宣布 9/9。
 
 ### 5.2 已修复
 
@@ -209,6 +218,7 @@ vulnerabilities:
 | GHSA-g3hv-75wg-m249 / CVE-2026-118764（minimatch globparts 放大 DoS） | minimatch | 9.0.9 / 10.2.6 → 11.0.10（3.1.5 的三条 eslint 链副本不在受影响区间，保持 3.1.5 不变） | 2026-12-01 | 本批 PR（`frontend/package.json` 增 `"minimatch@>=7 <11.0.1": "^11.0.1"` + 锁文件重解析；arborist `override-set.js:98-117` 键语义取证 + 6 条命中边实测） |
 | GHSA-rj75-hqrm-r3gf / CVE-2026-104844（postcss-selector-parser 二次复杂度 CPU 耗尽） | postcss-selector-parser | 7.1.5 → 7.1.6（finops-dashboard 嵌套那一份；根 eslint-plugin-vue 的 6.1.5 不在受影响区间，未动） | 2026-12-01 | 本批 PR（锁文件条目级定向改写，diff 12 行、零换源；两道既存红签名逐字不变） |
 | GHSA-q2hr-2g5m-vwhr / CVE-2026-102277（brace-expansion `{a},b}` 二次时间 CPU DoS） | brace-expansion | 5.0.9 → 5.0.12（finops-dashboard 嵌套那一份；根 2.1.7 → 5.1.2 随 minimatch 11 的 `^5.0.12` 依赖面上抬） | 2026-12-01 | 本批 PR（同上） |
+| CVE-2026-16723（fastjson） | com.alibaba:fastjson | 1.2.83 → 1.2.84（传递依赖：`com.vesoft:client:3.8.4` 与 `com.ververica:flink-connector-mysql-cdc:3.0.1` 两条上游声明） | 2026-12-01 | 本批 PR（根 `pom.xml` dependencyManagement 集中 pin；`dependency:tree` 全反应堆解析 1.2.84 / 1.2.83 残留 0；lineage-analyzer 80 例与 real-time-pipeline 70 例在 pin 与回退基线两轮签名逐字一致） |
 
 ### 5.3 已关闭（僵尸/不影响）
 
