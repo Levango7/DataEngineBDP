@@ -6,24 +6,26 @@
 #       不用每次手工拼 docker compose 命令 + 改代理端口 + 灌种子。
 #
 # 用法:
-#   bash scripts/dev-stack-up.sh              # 默认全铺；内存不足自动降级到核心档
+#   bash scripts/dev-stack-up.sh              # 默认核心档（9 个服务，稳）
 #   bash scripts/dev-stack-up.sh --no-ui      # 只起后端与 Doris，不起前端
-#   FULL_STACK=1 bash scripts/dev-stack-up.sh # 强制全铺（忽略内存检查）
-#   CORE_ONLY=1 bash scripts/dev-stack-up.sh  # 强制只起核心档
+#   FULL_STACK=1 bash scripts/dev-stack-up.sh # 全铺 18 个（运维类页面也有数据，需 WSL 内存 ≥ 16 GB）
+#   CORE_ONLY=1 bash scripts/dev-stack-up.sh  # 显式指定核心档（等同默认）
 #
 # 服务分两档：
-#   核心档（9 个，约 1.4 GB 常驻）：
+#   核心档（9 个，约 1.4 GB 常驻）—— **默认**：
 #     catalog encaps-layer encaps-tenant encaps-data sql-gateway
 #     asset-exchange business-portal industry-templates open-api-catalog
 #     → 覆盖约 30 个菜单：数据标准/治理资产/租户/Doris 引擎/SQL 工作台/检索 等
-#   全铺档（额外 9 个，共 18 个，约 2.9 GB 常驻）：
+#   全铺档（额外 9 个，共 18 个，约 2.9 GB 常驻）—— 需显式 FULL_STACK=1：
 #     prometheus rule-engine query-api vector-engine ai-assistant
 #     infra-orchestrator stream-batch-scheduler lineage-analyzer encaps-gateway
 #     → 再覆盖运维类页面：作业调度/质量规则/编排 DAG/血缘/向量/AI 助手
 #
-# 为什么需要降级：2026-12-01 实测本机（31.2 GB，同时跑着其它项目的容器）
-# 可用内存一度只剩 0.3 GB，构建期峰值把宿主压过线，OOM killer 一次性 SIGKILL
-# 掉全部 18 个容器（Exited 255）。故按可用内存选档，别硬铺。
+# 为什么默认核心档（2026-12-02 实测调整）：
+#   本机 31.2 GB 且同时跑着其它项目的容器，全铺 18 个时 WSL 可用内存一度只剩 0.3 GB，
+#   构建期峰值把宿主压过线，OOM killer 一次性 SIGKILL 掉全部容器（Exited 255）。
+#   随后把 WSL 限额压到 8/12 GB 又导致 Docker Desktop 自身崩溃退出（daemon 500）。
+#   故默认只起核心 9 个（稳），全铺交给使用者按需显式开启。
 #
 # 组成（每一步都可单独跑）：
 #   1. scripts/doris-lite-up.sh                       Doris Lite 集群 + 审计链路自检
@@ -50,9 +52,8 @@ EXTRA_SERVICES=(prometheus rule-engine query-api vector-engine ai-assistant
                  infra-orchestrator stream-batch-scheduler lineage-analyzer encaps-gateway)
 FULL_SERVICES=("${CORE_SERVICES[@]}" "${EXTRA_SERVICES[@]}")
 
-# 选档阈值（GB）：实测 18 个服务常驻约 2.9 GB、9 个约 1.4 GB
-FULL_MIN_GB="${FULL_MIN_GB:-3.0}"
-CORE_MIN_GB="${CORE_MIN_GB:-2.0}"
+# 选档阈值（GB）：默认走核心档；此处仅用于提示"内存是否够全铺"
+FULL_MIN_GB="${FULL_MIN_GB:-4.0}"
 
 log() { echo "[dev-stack] $*"; }
 fail() { echo "[dev-stack] FAIL: $*" >&2; exit 1; }
@@ -65,28 +66,20 @@ FREE_GB=$(powershell -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem
 
 if [ "${FULL_STACK:-0}" = "1" ]; then
   MODE="full"
-  log "     可用内存 ${FREE_GB} GB —— FULL_STACK=1，强制全铺（忽略内存检查）"
+  log "     可用内存 ${FREE_GB} GB —— FULL_STACK=1，全铺 ${#FULL_SERVICES[@]} 个服务"
+  if [ -n "$FREE_GB" ] && awk -v v="$FREE_GB" -v t="$FULL_MIN_GB" 'BEGIN{exit (v < t) ? 0 : 1}'; then
+    log "⚠️  可用内存仅 ${FREE_GB} GB < ${FULL_MIN_GB} GB —— 全铺有被 OOM SIGKILL 的风险"
+  fi
 elif [ "${CORE_ONLY:-0}" = "1" ]; then
   MODE="core"
-  log "     可用内存 ${FREE_GB} GB —— CORE_ONLY=1，强制核心档"
-elif [ -z "$FREE_GB" ]; then
-  MODE="full"
-  log "     读不到宿主可用内存，默认全铺"
-elif awk -v v="$FREE_GB" -v t="$FULL_MIN_GB" 'BEGIN{exit (v >= t) ? 0 : 1}'; then
-  MODE="full"
-  log "     可用内存 ${FREE_GB} GB ≥ ${FULL_MIN_GB} GB —— 全铺 ${#FULL_SERVICES[@]} 个服务"
+  log "     可用内存 ${FREE_GB} GB —— CORE_ONLY=1，核心档 ${#CORE_SERVICES[@]} 个服务"
 else
   MODE="core"
-  log "⚠️  可用内存仅 ${FREE_GB} GB < ${FULL_MIN_GB} GB —— 自动降级到核心档 ${#CORE_SERVICES[@]} 个服务"
-  log "    运维类页面（作业调度/质量规则/编排 DAG/血缘/向量/AI 助手）将无数据"
-  log "    注：已在运行的额外服务不会被停止（compose up 只增不删），要完全回到核心档请手动 stop"
-  if awk -v v="$FREE_GB" -v t="$CORE_MIN_GB" 'BEGIN{exit (v >= t) ? 0 : 1}'; then
-    log "    建议先清理：docker builder prune -f && docker volume prune -f"
-    log "    （本机 Build Cache 与 Volumes 各有约 10 GB 可回收）"
-  else
-    log "    ⚠️ 内存仍低于 ${CORE_MIN_GB} GB，核心档也有被 OOM SIGKILL 的风险"
+  log "     可用内存 ${FREE_GB} GB —— 默认核心档 ${#CORE_SERVICES[@]} 个服务（稳）"
+  if [ -n "$FREE_GB" ] && awk -v v="$FREE_GB" -v t="$FULL_MIN_GB" 'BEGIN{exit (v >= t) ? 0 : 1}'; then
+    log "     内存充裕，如需运维类页面（作业/质量规则/编排 DAG/血缘/向量）也有数据："
+    log "       FULL_STACK=1 bash scripts/dev-stack-up.sh"
   fi
-  log "    要强行全铺：FULL_STACK=1 bash scripts/dev-stack-up.sh"
 fi
 
 if [ "$MODE" = "full" ]; then
