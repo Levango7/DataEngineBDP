@@ -82,7 +82,9 @@
 | E | E1 以新行补记，不改历史行 |
 | F | F2 本 PR 逐字节携带 #918 的两个 trivy yaml + 代修 MD012 |
 
-## 三、PR-A：依赖批 + 解死锁的两项晚绑定代修
+## 三、PR-A：依赖批 + 解死锁的两项晚绑定代修（已合并，PR #921）
+
+PR：https://github.com/Levango7/DataEngineBDP/pull/921（分支 `fix/dep-ws-glob-20261202`，3 个提交，9 个文件）。
 
 变更面 9 文件：`frontend/package.json`（`overrides` 5 键 → 7 键）、`frontend/package-lock.json`、`docs/trivy-image-ignore.yaml`、`docs/trivy-image-watermark.yaml`、`docs/DEPENDENCY-GOVERNANCE-2026-12-02.md`（MD012 代修）、`docs/DEPENDENCY-GOVERNANCE-2026-12-03.md`（本 Issue 归档快照）、`docs/security-vuln-triage.md`（§5.2 三条）、`docs/messageboard/board.md`（认领行 + 范围扩充行 + #917 缺口补记行）、`docs/KNOWN-FAILURES.md`（变更日志三行）。
 
@@ -114,19 +116,57 @@
 - 本 PR 相对 main 的 diff 形状与 #918 自己的 diff **完全相同**（+68/+66）⇒ 本 PR 合并后，#918 的这两个文件与 main 逐字节相同 ⇒ 合并 #918 时零冲突。
 - 证据链：#918 在其 head 上于 18:17:34Z 触发的 7 个 run 中，Security `46938053731` = **success**（Trivy Image Scan 已绿）、SonarQube `46938053674` / CodeQL `46938054151` / Local E2E `46938053831` / Nightly E2E `46938053935` / Image Sign & SBOM `46938053627` 全 success；CI `46938054211` 复核时仍在跑。此前记录的 CI `46913570535` 与 Security `46913570803` 两个红灯属 **旧 head `affd6a57`（15:21Z）**，已作废。
 
-**合并顺序**：本 PR 先合 → main 转绿（MD012 + 基座水位）→ #918 的 merge ref 继承 main → #918 转绿 → 再合 #918。**合并前义务**：重新比对 #918 head 的这两个文件，owner 若在此期间再推则重新同步后再合。
+**合并顺序**：本 PR 先合 → main 转绿（MD012 + 基座水位）→ #918 的 merge ref 继承 main → #918 转绿 → 再合 #918。**合并前义务已履行**：合并前重新比对 #918 head（`2f9ca6cee114aefea18f52ac0a4287ee6a16acb6`，自 19:47:40Z 未再前移）的两个文件，与本 PR head 的 blob SHA 逐字节一致（ignore `7ce459e57f55` / watermark `94aaae24ef32`）。
 
-## 四、PR-B：治理批（撤死豁免 + 漂移门禁）
+## 四、PR-B：治理批（撤死豁免 + 漂移门禁）—— 已落笔，PR #922
 
-- 撤 `.github/workflows/security.yml` 里两条 pip-audit 调用中的 3 个 `--ignore-vuln PYSEC-2026-3865 / 3552 / 3447`（这三条**绕过**了豁免账：账本 11 条里没有 mlflow / cryptography / setuptools 的任何条目）。
-  依据：main 尖 CI 自己的 artifact `python-audit-reports`（run 46763633476 / artifact 15550110444）内 12 份 `*-audit.log` 去重后只有一个值，逐字都是 `No known vulnerabilities found`；本机四条有界实测（ml-platform / llmops / business-portal / chunker）全 rc=0、vulns=[]。
-- 删 `docs/dependency-vuln-exemptions.yaml` 里的 3 条真漂移条目（11 → 8）：`GHSA-m6vm-37g8-gqvh`（mysql，仓内实为 8.2.0）、`GHSA-cg8m-r9f2-5wm2`（black，`requirements-lint.txt:40` = 26.10.1）、`GHSA-w5hq-g745-h8pq`（uuid，`frontend/package.json` = ^11.1.1）——告警侧均已 `fixed`，按表头 `:11`「有修复版且修得动的一律不进本表」必须删。
-- 新增 `scripts/check-dep-exemptions-drift.py` 并接进 `ci.yml` 的 `bash-check` 腿（与既有 Trivy 漂移门禁同腿；该 job 无 job 级 `if:`、无 continue-on-error ⇒ 该 job 红 ⇒ CI 工作流 failure ⇒ Quality Gate failure ⇒ 卡合并，阻断力已直证坐实）。
+PR：https://github.com/Levango7/DataEngineBDP/pull/922（分支 `feat/dep-exemptions-gate-20261203`，3 个提交）。
+
+### 4.1 撤 3 条隐形豁免
+
+- 撤 `.github/workflows/security.yml` 两处 pip-audit 调用中的 **6 个** `--ignore-vuln` 旗标（3 个 ID 各 2 次）：`PYSEC-2026-3865` / `PYSEC-2026-3552` / `PYSEC-2026-3447`。
+- 这三条**绕过**了豁免账：账本 11 条里 package ∈ {mlflow, cryptography, setuptools} 的命中数 = 0 ⇒ 属**隐形豁免**（豁免账管不到它们）。
+- 撤除依据三条各自独立（OSV 一手数据 `api.osv.dev`）：
+  - `PYSEC-2026-3865`（mlflow AI Gateway SSRF via unvalidated api_base）：introduced=3.13.0、last_affected=3.15.2（无 fixed 事件）⇒ 本仓三组件现钉 mlflow 3.18.0，不在受影响区间。
+  - `PYSEC-2026-3552`（cryptography PKCS#7 EnvelopedData Bleichenbacher oracle）：introduced=44.0.0、fixed=50.0.0 ⇒ 实测 12 个 Python 组件的解析闭包里**没有 cryptography**。
+  - `PYSEC-2026-3447`（setuptools MANIFEST.in NFC/NFD 归一化不一致）：introduced=0、fixed=83.0.0 ⇒ 实测闭包里**没有 setuptools**（非运行时依赖，只在 build 期出现）。
+- 清白证据：**12/12** 组件逐个**不带任何 `--ignore-vuln`** 跑 `pip-audit --strict` ⇒ 全部 rc=0、vulns=[]、解析闭包 target_versions 全空 {}。
+  （注：CI artifact `python-audit-reports`（run 46763633476 / artifact 15550110444）内那批 `*-audit.log` 是**带着** `--ignore-vuln` 跑出来的，不能当清白证据，故补跑无豁免版本。）
+
+### 4.2 豁免账清 3 条真漂移（11 → 8）
+
+- `GHSA-m6vm-37g8-gqvh`（mysql）：告警侧已 `fixed`，仓内实为新坐标 `com.mysql:mysql-connector-j` 8.2.0（`platform/flink-cdc/pom.xml` 的 `mysql.connector.version` = 8.2.0）。
+- `GHSA-cg8m-r9f2-5wm2`（black）：告警侧已 `fixed`，`requirements-lint.txt:40` = `black==26.10.1`。
+- `GHSA-w5hq-g745-h8pq`（uuid）：告警侧已 `fixed`，`frontend/package.json` overrides `^11.1.1`、锁内 `node_modules/uuid` = 11.1.1。
+- 按表头 `:11`「有修复版且修得动的一律不进本表」必须删；空掉的「二、」组标题一并移除，组号不变（「一、」「三、」保留）。
+- 8 条存活条目**全部补 `declared:` 块**：7 条 lz4（`pom.xml` = `org.lz4:lz4-java` 1.8.1）+ 1 条 debezium（`platform/flink-cdc/pom.xml` = `io.debezium:debezium-core`，`property: debezium.version` = 1.9.7.Final），供门禁逐字复算。
+
+### 4.3 漂移门禁
+
+- 新增 `scripts/check-dep-exemptions-drift.py`（42,211 B / 1002 行），5 类判据：隐形豁免 / 账本→workflow 仅 `pip_audit_ignore: true` / maven-python-npm-go 声明逐字比对 / installed 一致 / `expired_at` 未过期；另加账本自身合法性（YAML 坏 / 缺必填字段 / 缺 `declared` 块 ⇒ 失明）。
+- 退出码 0 / 1 / 2，其中 **2 = 失明不放行**；`--self-test` **41 项全过 rc=0**（10 组变异，每组断言「真的改到了」）。
+- 解析器逐字读仓内文件（pom.xml / requirements.txt / package.json / go.mod），**不执行** npm / mvn / pip ⇒ 可直接在 `bash-check` 里跑。
+- 接线落点：`.github/workflows/ci.yml` 的 `bash-check` 腿（与既有 `scripts/check-trivy-ignore-drift.py` 同腿）。该 job **无 job 级 `if:`、无 continue-on-error** ⇒ 该 job 红 ⇒ CI 工作流 failure ⇒ Quality Gate failure ⇒ 卡合并，阻断力已直证坐实。
+- **前后对照真跑**（同一脚本、同一仓，只差 `security.yml` 的旗标）：撤豁免前 ⇒ 失明 0 项 + 漂移 **3** 项（正是这 3 条隐形豁免，定位到 `.github/workflows/security.yml`）**rc=1**；撤豁免后 ⇒ 失明 0 项 + 漂移 0 项 **rc=0**。
 
 ## 五、遗留与盲区
 
-- 本 PR 的 MD012 与基座水位两项代修**晚绑定**于 main 尖：MD012 的根因文件由主理人自己的 `cd9d67d0` 引入；基座水位的原始内容由 #918 的 owner 提交。本 PR 只做逐字节转录与纯格式修正，不改其政策语义；若 owner 在合并前再推这两处，需重新同步后再合。
+- 本批两项晚绑定代修**已随 PR #921 合并**：MD012 的根因文件由主理人自己的 `cd9d67d0` 引入；基座水位的原始内容由 #918 的 owner 提交。本 PR 只做逐字节转录与纯格式修正，不改其政策语义。
 - glob 15 在 Linux CI 上的行为只有机制推断 + Windows 实测旁证，最终判据是 PR 自身 CI。
 - SDK mlflow 3.18.0 × 服务端 2.16.1 的兼容矩阵仍未取证（服务端 chart tag 在 `design/deploy/charts/mlflow/values.yaml:8-11`，不在任何 PR 的升级路径上）。
 - 本机无真集群、Trivy 本机不可用 ⇒ 相关结论只能来自 runner。
 - `scripts/check-dep-exemptions-drift.py` 的自测在本机 Python 3.14.3 上跑通（41 项全过），代码按 3.8 兼容写但**未在真正的 3.8 解释器上实跑**。
+- **撤死条款＝重新上膛，须主理人知情**：PYSEC 三条豁免删掉后，未来 cryptography<50.0.0 或 setuptools<83.0.0 或 mlflow<3.15.2 进入任一组件闭包会立即报出并打红 CI（预期行为，非回归）。
+
+## 六、PR 清单与合并记录
+
+| PR | 内容 | 状态 | 合并记录 |
+|---|---|---|---|
+| #921 | PR-A 依赖批（ws/glob overrides + 解 main 尖红死锁的两项晚绑定代修） | 已合并 | merge `e7318f80d5d42e36f1f9abc6fb04f2e97e833e1b`（两父 `cd9d67d0` + `744f7f18`），merged_at 2026-12-02T20:35:49Z（CN 2026-12-03 04:35）；远端分支 `fix/dep-ws-glob-20261202` 已删（`git ls-remote` 返回空） |
+| #922 | PR-B 治理批（撤 3 条隐形豁免 + 豁免账清 3 条真漂移 + 漂移门禁上线） | open | — |
+
+合并后回验（PR #921 合并后，对 main 尖 `e7318f80` 实测）：
+
+- `required_status.py` ⇒ **GREEN=18 PENDING=0 RED=0 MISSING=0，rc=0**（9 唯一 required check × 2 套上下文）。
+- `Dependabot alerts?state=open` ⇒ **0 条**。
+- main 尖红（MD012 + Trivy Image Scan node:24-alpine）已随 PR #921 一并解除。
