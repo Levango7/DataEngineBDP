@@ -465,6 +465,21 @@ jobs:
           python3 scripts/check-trivy-ignore-drift.py --self-test
           python3 scripts/check-trivy-ignore-drift.py
 
+      # 2026-12-03 批次（摘要见 Issue #920）：**依赖漏洞豁免账**的漂移门禁。
+      # docs/dependency-vuln-exemptions.yaml 是**手维护**的唯一事实源（与
+      # docs/trivy-image-ignore.yaml 是两张表，不混用），本门禁离线复算、不碰网络：
+      # ① 隐形豁免——workflow 里每个 `--ignore-vuln <ID>` 都必须在本表有同名条目；
+      # ② 账本里 `pip_audit_ignore: true` 的条目必须真被 workflow 用到（注释里提到不算）；
+      # ③ 每条的 `declared:` 块 ↔ 仓内实际声明逐字一致；④ `installed` ↔ 实际解析版本逐字一致；
+      # ⑤ `expired_at` 不得早于今天。
+      # 退出码 0/1/2，2 = 账本不可用或解析器失明（不放行）。与既有 Trivy 漂移门禁同腿；
+      # 该 job 无 job 级 `if:`、无 continue-on-error ⇒ 该 job 红 ⇒ CI 工作流 failure
+      # ⇒ Quality Gate failure ⇒ 卡合并。
+      - name: 自测依赖漏洞豁免账漂移门禁（check-dep-exemptions-drift）
+        run: |
+          python3 scripts/check-dep-exemptions-drift.py --self-test
+          python3 scripts/check-dep-exemptions-drift.py
+
       # 台账 #112 续：Spark 取数「预算记账」回归测试。
       # 2026-11-15 CI 实测暴露的缺陷：取数段 curl 带 --retry 2，而 curl 的 --max-time 是
       # **每次传输尝试**的上限 ⇒ 「剩余预算 ÷ 剩余尝试数」切出来的片不是本源实耗上限

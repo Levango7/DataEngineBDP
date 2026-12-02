@@ -273,12 +273,20 @@ vulnerabilities:
 | GHSA-37g9-w4hg-h9qr / CVE-2026-140009（ws：帧长未校验导致资源耗尽，CWE-400/770，CVSS 3.1 = 7.5 HIGH） | ws | 8.21.3 → 8.23.1（dev-only 传递依赖，三条消费边：`@storybook/core` ^8.2.3、`happy-dom` ^8.21.0、`jsdom` ^8.18.0） | 2026-12-03 | 本批 PR（`frontend/package.json` 的 `overrides` 增 `"ws": "^8.23.1"`；受影响区间 `< 5.2.8` / `>= 6.0.0 < 6.2.7` / `>= 7.0.0 < 7.5.14` / `>= 8.0.0 < 8.23.0`，8.23.1 不命中；锁文件用 CI 同代 npm 10.9.11（Node 22.23.2）重解析；prod 依赖树零变化；`npm audit --registry=https://registry.npmjs.org/` ⇒ vulnerabilities total=0） |
 | GHSA-3g3m-2fjr-6pw4 / CVE-2026-118773（glob：模式匹配导致的高 CPU 消耗，CWE-400 MEDIUM） | glob | 10.5.0 → 15.0.0（dev-only 传递依赖，链路 `@vue/test-utils` 2.4.11 → `js-beautify` 1.15.4 → `glob` ^10.4.2） | 2026-12-03 | 本批 PR（`frontend/package.json` 的 `overrides` 增 `"glob": "^15.0.0"`；受影响区间 `>= 9.0.0 < 13.0.7` 与 `>= 14.0.0 <= 14.0.1`，15.0.0 不命中；13 / 14 的 dist-tag 均为 legacy、latest = 15.0.0；js-beautify 用到的 `hasMagic` / `globSync` 在 v15 保留并实测在位） |
 | 2026-12-03 批次摘要（ws / glob 两条 npm 告警实修总览） | — | 见 Issue #920 | 2026-12-03 | 本批提交 |
+| GHSA-m6vm-37g8-gqvh（MySQL Connectors takeover vulnerability） | mysql:mysql-connector-java → com.mysql:mysql-connector-j | 8.0.33 → 8.2.0（旧坐标已 relocation，本仓走新坐标并抬版本） | 2026-12-03 | 本批提交（豁免账出表；仓内实版本 platform/flink-cdc/pom.xml 的 mysql.connector.version = 8.2.0，声明见同文件 :162-166） |
+| GHSA-cg8m-r9f2-5wm2（black GitHub Action 未校验 required-version） | black | 26.5.1 → 26.10.1 | 2026-12-03 | 本批提交（豁免账出表；仓内实版本 requirements-lint.txt:40 = black==26.10.1） |
+| GHSA-w5hq-g745-h8pq（uuid） | uuid | 9.0.1 → 11.1.1 | 2026-12-03 | 本批提交（豁免账出表；仓内实版本 frontend/package-lock.json 的 node_modules/uuid = 11.1.1，声明见 frontend/package.json 的 overrides） |
+| 2026-12-03 批次摘要（豁免账漂移清理：mysql / black / uuid 三条已 fixed 条目出表 + 3 条 PYSEC 隐形豁免撤除，见 Issue #920） | — | 见 Issue #920 | 2026-12-03 | 本批提交 |
 
 ### 5.3 已关闭（僵尸/不影响）
 
 | CVE | 包 | 关闭理由 | 日期 |
 |---|---|---|---|
 | GHSA-rj75-hqrm-r3gf / CVE-2026-104844（postcss-selector-parser 二次复杂度 CPU 耗尽；**eslint-plugin-vue 链那一份**） | postcss-selector-parser | 根 eslint-plugin-vue 嵌套的那份锁定 6.1.5 本身即 GHSA-rj75 的修复版（OSV fixed_in 6.1.5 / 7.1.3），与 5.2 表中 finops-dashboard 链（7.1.5 → 7.1.6）不是同一条依赖，不受影响。Dependabot 反复报此条是**升级路径断裂**所致：6.x 内无更高版本，7.x 是 major 且会打破 eslint-plugin-vue（与 5.2 表末行同源判断）。已在 `.github/dependabot.yml` 对该包加 ignore，**仅阻断无解的版本升级路径，安全更新通道不受影响**；锁文件未改、运行时行为未变 | 2026-12-02 |
+| PYSEC-2026-3865（mlflow AI Gateway SSRF via unvalidated api_base） | mlflow | 隐形豁免撤除：OSV introduced=3.13.0、last_affected=3.15.2 ⇒ 本仓三组件现钉 mlflow 3.18.0，不在受影响区间；本机 12 个 Python 组件不带豁免跑 pip-audit 全绿 | 2026-12-03 |
+| PYSEC-2026-3552（cryptography PKCS#7 EnvelopedData Bleichenbacher oracle） | cryptography | 隐形豁免撤除：OSV introduced=44.0.0、fixed=50.0.0 ⇒ 实测 12 个组件的解析闭包里没有 cryptography | 2026-12-03 |
+| PYSEC-2026-3447（setuptools MANIFEST.in NFC/NFD 归一化不一致） | setuptools | 隐形豁免撤除：OSV introduced=0、fixed=83.0.0 ⇒ 实测 12 个组件的解析闭包里没有 setuptools（非运行时依赖） | 2026-12-03 |
+| 2026-12-03 批次摘要（3 条 PYSEC 隐形豁免撤除 + 依赖豁免账漂移门禁上线，见 Issue #920） | — | 见 Issue #920 | 2026-12-03 |
 
 ---
 
