@@ -23,6 +23,18 @@
 #   2.3.0.Alpha1 会打穿本模块自己的单测，且上游 Flink CDC 最新发行线仍未切 Debezium 2.x
 #   ⇒ 维持豁免，解锁条件不变。
 # ・本表条目数由 **14** 减至 **11**。
+#
+# 2026-12-03 更新（复核时点 origin/main@cd9d67d0，批次摘要 Issue #920）：
+# ・已实修并**从本表删除 3 条真漂移条目**：GHSA-m6vm-37g8-gqvh（mysql:mysql-connector-java）、
+#   GHSA-cg8m-r9f2-5wm2（black）、GHSA-w5hq-g745-h8pq（uuid）——三条的告警侧都已是 `fixed`，
+#   且仓内实际版本都已过修复线（mysql 已走新坐标 com.mysql:mysql-connector-j 8.2.0、
+#   black 已在 requirements-lint.txt 钉 26.10.1、uuid 已被 overrides 抬到 ^11.1.1），
+#   按上方「有修复版且修得动的一律不进本表」必须删。
+# ・**每条存活条目新增 `declared:` 块**（本仓实际声明位置 + 版本），这是新增漂移门禁
+#   scripts/check-dep-exemptions-drift.py 的核对依据。该门禁还会核对 `installed` 与仓内实际版本
+#   逐字相等、`expired_at` 未过期、workflow 里的 `--ignore-vuln` 与本表**双向**对齐
+#   （workflow 里有而本表没有 = 隐形豁免，不放行）。退出码 0/1/2，2 = 解析器失明（不放行）。
+# ・本表条目数由 **11** 减至 **8**。
 
 vulnerabilities:
   # ==========================================================================
@@ -40,6 +52,11 @@ vulnerabilities:
       org.lz4 这一支已停止发版，而活跃 fork at.yawk.lz4:lz4-java 本仓已单独 pin 到 1.12.0。
     followup: "盯 org.lz4 是否复更；若确认停止维护，评估整体迁到 at.yawk.lz4（需验 kafka-clients 行为）"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts；根 pom.xml dependencyManagement"
 
   - id: GHSA-cmp6-m4wj-q63q
@@ -49,6 +66,11 @@ vulnerabilities:
     severity: HIGH
     reason: "同上：上游无修复版，处置随 GHSA-mcr4-qmvw-px4g 一并走"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
 
   - id: GHSA-4v53-57pg-c464
@@ -58,6 +80,11 @@ vulnerabilities:
     severity: MEDIUM
     reason: "同上：上游无修复版"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
 
   - id: GHSA-6cx8-rjf8-pr8g
@@ -67,6 +94,11 @@ vulnerabilities:
     severity: MEDIUM
     reason: "同上：上游无修复版"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
 
   - id: GHSA-gm45-99xc-r7wv
@@ -76,6 +108,11 @@ vulnerabilities:
     severity: MEDIUM
     reason: "同上：上游无修复版"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
 
   - id: GHSA-xx22-p4ch-683r
@@ -85,6 +122,11 @@ vulnerabilities:
     severity: MEDIUM
     reason: "同上：上游无修复版"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
 
   - id: GHSA-343h-94h5-c4wr
@@ -94,41 +136,12 @@ vulnerabilities:
     severity: LOW
     reason: "同上：上游无修复版"
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: pom.xml
+        coordinate: org.lz4:lz4-java
+        version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
-
-  - id: GHSA-m6vm-37g8-gqvh
-    package: mysql:mysql-connector-java
-    installed: "8.0.33"
-    fixed: ""
-    severity: HIGH
-    reason: >-
-      上游无修复版。`mysql:mysql-connector-java` 这个坐标停在 8.0.33 不再发版，继任坐标是
-      `com.mysql:mysql-connector-j`；换坐标属依赖坐标迁移、需重跑 MySQL CDC 链路的集成验证，
-      不在本次依赖批次内做。
-    followup: "评估从 mysql:mysql-connector-java 迁到 com.mysql:mysql-connector-j（同一 8.x 线，需验连接与 SSL 参数）"
-    expired_at: 2027-01-31
-    source: "GitHub Security tab / Dependabot alerts；platform/flink-cdc/pom.xml"
-
-  # ==========================================================================
-  # 二、受影响代码路径在本仓不可达（§2.2 间接依赖，不影响本仓）
-  # ==========================================================================
-
-  - id: GHSA-cg8m-r9f2-5wm2
-    package: black
-    installed: "26.5.1"
-    fixed: "26.10.1"
-    severity: HIGH
-    reason: >-
-      告警标题是「Black: GitHub Action installs unvalidated required-version from pyproject.toml」
-      ——受影响面是 **black 的 GitHub Action** 在安装时读 pyproject.toml 里的 required-version。
-      本仓：① 全仓 .github/workflows/*.yml 里没有任何 `psf/black` 或 `uses: ...black`（现查 0 命中）；
-      ② 根 pyproject.toml 的 [tool.black] 只有 line-length / target-version / include / extend-exclude，
-      **没有 required-version**；③ black 是以 CLI 形态经 `pip install -r requirements-lint.txt` 装的。
-      ⇒ 受影响的执行路径不存在。硬升到 26.10.1 会按 requirements-lint.txt 自己写的升级流程
-      强制全仓 Python 重排一遍，属零安全收益的大 diff，不做。
-    followup: "若将来改用 black 的 GitHub Action 或加 required-version，本条立即失效、必须升级"
-    expired_at: 2027-01-31
-    source: "GitHub Security tab / Dependabot alerts；requirements-lint.txt；根 pyproject.toml"
 
   # ==========================================================================
   # 三、有修复版但「升它会把别的东西打穿」——必须写清被谁挡住
@@ -179,17 +192,10 @@ vulnerabilities:
       dismiss 只作用于告警面、**不改变依赖面**：本模块仍钉 1.9.7.Final，本条继续留在本表；
       若 Dependabot 日后重扫把 #44 重新打开，按同一组证据复核，不直接续 dismiss、不删豁免。
     expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: platform/flink-cdc/pom.xml
+        coordinate: io.debezium:debezium-core
+        property: debezium.version
+        version: "1.9.7.Final"
     source: "platform/flink-cdc/pom.xml；GitHub Security tab / Dependabot alerts；2026-12-01 本机实测（mvn dependency:tree + mvn test 强抬/回退、jdeps 类面对比、Maven Central POM 取证）"
-
-  - id: GHSA-w5hq-g745-h8pq
-    package: uuid
-    installed: "9.0.1"
-    fixed: "11.1.1"
-    severity: MEDIUM
-    reason: >-
-      仅被 @storybook/addon-actions（声明 ^9.0.0）间接使用，属开发期工具链、不进产物包。
-      修到 11.1.1 要跨两个大版本，而声明方仍写 ^9.0.0；本次没有把 storybook 一起验过，
-      不替它做这个大版本决定。
-    followup: "等 @storybook/addon-actions 抬到 uuid ^11 后随上游消解；或单独一刀验 storybook 构建"
-    expired_at: 2027-01-31
-    source: "frontend/package-lock.json；@storybook/addon-actions 的 dependencies"
