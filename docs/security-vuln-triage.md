@@ -269,6 +269,7 @@ vulnerabilities:
 | GHSA-q2hr-2g5m-vwhr / CVE-2026-102277（brace-expansion `{a},b}` 二次时间 CPU DoS） | brace-expansion | 5.0.9 → 5.0.12（finops-dashboard 嵌套那一份；根 2.1.7 → 5.1.2 随 minimatch 11 的 `^5.0.12` 依赖面上抬） | 2026-12-01 | 本批 PR（同上） |
 | CVE-2026-16723（fastjson） | com.alibaba:fastjson | 1.2.83 → 1.2.84（传递依赖：`com.vesoft:client:3.8.4` 与 `com.ververica:flink-connector-mysql-cdc:3.0.1` 两条上游声明） | 2026-12-01 | 本批 PR（根 `pom.xml` dependencyManagement 集中 pin；`dependency:tree` 全反应堆解析 1.2.84 / 1.2.83 残留 0；lineage-analyzer 80 例与 real-time-pipeline 70 例在 pin 与回退基线两轮签名逐字一致） |
 | GHSA-ghv9-86vm-4v8m（cross-spawn：Windows 下 spawn batch 文件时的命令注入） | cross-spawn | 7.0.6 → 7.1.2（修复版） | 2026-12-02 | 本批提交（`frontend/package.json` 增 `overrides` 强制 `^7.1.2` + lockfile 重解析，diff 仅 3 行、零连带变更；选 7.1.2 而非 8.0.0 因后者是 ESM-only 且 engines 要求 node>=22.13，CJS 的 eslint 9 require 会直接 ERR_REQUIRE_ESM 打断 lint/build）。暴露面仅开发与 CI 环境：该包只被 eslint 与 foreground-child 依赖，均为 devDependency，且不进生产镜像（`frontend/Dockerfile` 最终阶段只 `COPY --from=build /build/dist`）。验证：`npm install --dry-run` 解析通过、`npm run lint` 0 errors、`npm run build` 成功；告警状态已转 fixed |
+| 2026-12-02 批次摘要（cross-spawn / mlflow / postcss-selector-parser 处置总览） | — | 见 Issue #919 | 2026-12-02 | 本批提交 |
 
 ### 5.3 已关闭（僵尸/不影响）
 
