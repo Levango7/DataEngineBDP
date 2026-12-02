@@ -268,11 +268,13 @@ vulnerabilities:
 | GHSA-rj75-hqrm-r3gf / CVE-2026-104844（postcss-selector-parser 二次复杂度 CPU 耗尽） | postcss-selector-parser | 7.1.5 → 7.1.6（finops-dashboard 嵌套那一份；根 eslint-plugin-vue 的 6.1.5 不在受影响区间，未动） | 2026-12-01 | 本批 PR（锁文件条目级定向改写，diff 12 行、零换源；两道既存红签名逐字不变） |
 | GHSA-q2hr-2g5m-vwhr / CVE-2026-102277（brace-expansion `{a},b}` 二次时间 CPU DoS） | brace-expansion | 5.0.9 → 5.0.12（finops-dashboard 嵌套那一份；根 2.1.7 → 5.1.2 随 minimatch 11 的 `^5.0.12` 依赖面上抬） | 2026-12-01 | 本批 PR（同上） |
 | CVE-2026-16723（fastjson） | com.alibaba:fastjson | 1.2.83 → 1.2.84（传递依赖：`com.vesoft:client:3.8.4` 与 `com.ververica:flink-connector-mysql-cdc:3.0.1` 两条上游声明） | 2026-12-01 | 本批 PR（根 `pom.xml` dependencyManagement 集中 pin；`dependency:tree` 全反应堆解析 1.2.84 / 1.2.83 残留 0；lineage-analyzer 80 例与 real-time-pipeline 70 例在 pin 与回退基线两轮签名逐字一致） |
+| GHSA-ghv9-86vm-4v8m（cross-spawn：Windows 下 spawn batch 文件时的命令注入） | cross-spawn | 7.0.6 → 7.1.2（修复版） | 2026-12-02 | 本批提交（`frontend/package.json` 增 `overrides` 强制 `^7.1.2` + lockfile 重解析，diff 仅 3 行、零连带变更；选 7.1.2 而非 8.0.0 因后者是 ESM-only 且 engines 要求 node>=22.13，CJS 的 eslint 9 require 会直接 ERR_REQUIRE_ESM 打断 lint/build）。暴露面仅开发与 CI 环境：该包只被 eslint 与 foreground-child 依赖，均为 devDependency，且不进生产镜像（`frontend/Dockerfile` 最终阶段只 `COPY --from=build /build/dist`）。验证：`npm install --dry-run` 解析通过、`npm run lint` 0 errors、`npm run build` 成功；告警状态已转 fixed |
 
 ### 5.3 已关闭（僵尸/不影响）
 
 | CVE | 包 | 关闭理由 | 日期 |
 |---|---|---|---|
+| GHSA-rj75-hqrm-r3gf / CVE-2026-104844（postcss-selector-parser 二次复杂度 CPU 耗尽；**eslint-plugin-vue 链那一份**） | postcss-selector-parser | 根 eslint-plugin-vue 嵌套的那份锁定 6.1.5 本身即 GHSA-rj75 的修复版（OSV fixed_in 6.1.5 / 7.1.3），与 5.2 表中 finops-dashboard 链（7.1.5 → 7.1.6）不是同一条依赖，不受影响。Dependabot 反复报此条是**升级路径断裂**所致：6.x 内无更高版本，7.x 是 major 且会打破 eslint-plugin-vue（与 5.2 表末行同源判断）。已在 `.github/dependabot.yml` 对该包加 ignore，**仅阻断无解的版本升级路径，安全更新通道不受影响**；锁文件未改、运行时行为未变 | 2026-12-02 |
 
 ---
 
