@@ -14,7 +14,7 @@
 
 依赖治理批次摘要（2026-12-03）：ws / glob 两条 npm 告警实修 + 依赖豁免账漂移门禁
 
-> 本 Issue 是本批次的唯一摘要口径；仓内归档快照 `docs/DEPENDENCY-GOVERNANCE-2026-12-03.md`（导出时间 2026-12-03）与本文若有出入，以本文为准。
+> 本 Issue 是本批次的唯一摘要口径；仓内归档快照 `docs/DEPENDENCY-GOVERNANCE-2026-12-03.md`（导出时间 2026-12-03，PR-B 合并后终态）与本文若有出入，以本文为准。
 
 ## 一、认领与排他核查
 
@@ -100,6 +100,7 @@ PR：https://github.com/Levango7/DataEngineBDP/pull/921（分支 `fix/dep-ws-glo
 - `npm audit --registry=https://registry.npmjs.org/` ⇒ rc=0，`metadata.vulnerabilities` 全 0（含 info / low / moderate / high / critical / total）。
 - `npm ci` / `npm run lint` / `npm run type-check` / `npm run build` 全 rc=0；`npm run test -- --run` 的失败文件集与 12 个失败用例标题在基线与分支上**逐条一致**（同代 Node 22.23.2 下基线与分支同签名；台账「现状基线」表已登记该环境项、记「本机 11 例 / CI 预期 0」，本轮实测 12 例、计数差异未归因；PR #918 的 CI run 46913570535 的 Frontend Build job 143575291837 为绿）。
 - 运行时探针：`glob` v15 仍导出 `hasMagic` / `globSync`（12 个导出，`hasMagic('src/components/**/*.ts')` = true、字面路径 = false，`globSync` 返回 21 个绝对路径）；`ws` 8.23.1 exports 13 项；`js-beautify` 1.15.4 保持 6 个键。
+- **Linux runner 直接实测**（PR #921 的 Frontend Build job `143729400734`，2026-12-02T19:59:22Z 起，合并后的锁文件已在树上）：`npm ci` ⇒ added 587 packages / audited 589 packages in 8s；`npm run build` ⇒ vite v6.4.5、✓ built in 15.37s；`npm run test -- --run` ⇒ **Test Files 63 passed (63) / Tests 519 passed (519)**，Duration 27.15s；`npm run test:coverage` ⇒ 63 passed (63) / 519 passed (519)。⇒ **glob 15.0.0 / ws 8.23.1 / path-scurry 4.1.0 在 Linux CI 上全量 vitest 519/519 全绿**，本机 Windows 的 12 例失败在 Linux 上不复现 ⇒ 原「glob 15 在 Linux 上只有机制推断」的盲区**结掉**。
 
 ### 3.2 两项晚绑定代修（裁决点 F）
 
@@ -118,7 +119,9 @@ PR：https://github.com/Levango7/DataEngineBDP/pull/921（分支 `fix/dep-ws-glo
 
 **合并顺序**：本 PR 先合 → main 转绿（MD012 + 基座水位）→ #918 的 merge ref 继承 main → #918 转绿 → 再合 #918。**合并前义务已履行**：合并前重新比对 #918 head（`2f9ca6cee114aefea18f52ac0a4287ee6a16acb6`，自 19:47:40Z 未再前移）的两个文件，与本 PR head 的 blob SHA 逐字节一致（ignore `7ce459e57f55` / watermark `94aaae24ef32`）。
 
-## 四、PR-B：治理批（撤死豁免 + 漂移门禁）—— 已落笔，PR #922
+## 四、PR-B：治理批（撤死豁免 + 漂移门禁）—— 已合并，PR #922
+
+**合并记录**：merge commit `8de223870168dddc6096e9971f123c7915a0862c`（两父 `e7318f80d5d42e36f1f9abc6fb04f2e97e833e1b` + `6245cd6128c001b267be7bec033d58a8635ac963`），merged_at `2026-12-02T22:07:45Z`（= CN 2026-12-03 06:07）；远端分支 `feat/dep-exemptions-gate-20261203` 已删（`git ls-remote --heads origin` 返回空）。
 
 PR：https://github.com/Levango7/DataEngineBDP/pull/922（分支 `feat/dep-exemptions-gate-20261203`，3 个提交）。
 
@@ -152,7 +155,7 @@ PR：https://github.com/Levango7/DataEngineBDP/pull/922（分支 `feat/dep-exemp
 ## 五、遗留与盲区
 
 - 本批两项晚绑定代修**已随 PR #921 合并**：MD012 的根因文件由主理人自己的 `cd9d67d0` 引入；基座水位的原始内容由 #918 的 owner 提交。本 PR 只做逐字节转录与纯格式修正，不改其政策语义。
-- glob 15 在 Linux CI 上的行为只有机制推断 + Windows 实测旁证，最终判据是 PR 自身 CI。
+- ~~glob 15 在 Linux CI 上的行为只有机制推断~~ **已结掉**：PR #921 的 Frontend Build job `143729400734` 在 Linux runner 上实测 `npm run test -- --run` ⇒ 63 个测试文件 / 519 个用例全绿（`npm run build` 亦 ✓ built in 15.37s）。
 - SDK mlflow 3.18.0 × 服务端 2.16.1 的兼容矩阵仍未取证（服务端 chart tag 在 `design/deploy/charts/mlflow/values.yaml:8-11`，不在任何 PR 的升级路径上）。
 - 本机无真集群、Trivy 本机不可用 ⇒ 相关结论只能来自 runner。
 - `scripts/check-dep-exemptions-drift.py` 的自测在本机 Python 3.14.3 上跑通（41 项全过），代码按 3.8 兼容写但**未在真正的 3.8 解释器上实跑**。
@@ -163,10 +166,14 @@ PR：https://github.com/Levango7/DataEngineBDP/pull/922（分支 `feat/dep-exemp
 | PR | 内容 | 状态 | 合并记录 |
 |---|---|---|---|
 | #921 | PR-A 依赖批（ws/glob overrides + 解 main 尖红死锁的两项晚绑定代修） | 已合并 | merge `e7318f80d5d42e36f1f9abc6fb04f2e97e833e1b`（两父 `cd9d67d0` + `744f7f18`），merged_at 2026-12-02T20:35:49Z（CN 2026-12-03 04:35）；远端分支 `fix/dep-ws-glob-20261202` 已删（`git ls-remote` 返回空） |
-| #922 | PR-B 治理批（撤 3 条隐形豁免 + 豁免账清 3 条真漂移 + 漂移门禁上线） | open | — |
+| #922 | PR-B 治理批（撤 3 条隐形豁免 + 豁免账清 3 条真漂移 + 漂移门禁上线） | 已合并 | merge `8de223870168dddc6096e9971f123c7915a0862c`（两父 `e7318f80d5d42e36f1f9abc6fb04f2e97e833e1b` + `6245cd6128c001b267be7bec033d58a8635ac963`），merged_at 2026-12-02T22:07:45Z（CN 2026-12-03 06:07）；远端分支 `feat/dep-exemptions-gate-20261203` 已删（`git ls-remote` 返回空） |
 
 合并后回验（PR #921 合并后，对 main 尖 `e7318f80` 实测）：
 
 - `required_status.py` ⇒ **GREEN=18 PENDING=0 RED=0 MISSING=0，rc=0**（9 唯一 required check × 2 套上下文）。
 - `Dependabot alerts?state=open` ⇒ **0 条**。
 - main 尖红（MD012 + Trivy Image Scan node:24-alpine）已随 PR #921 一并解除。
+- PR #921 合并后，**ws(#112) 与 glob(#107) 的 Dependabot 告警状态从 `auto_dismissed` 翻成 `fixed`**：回读 `#112` ⇒ `state=fixed` / `fixed_at=2026-12-02T21:15:11Z` / `auto_dismissed_at=null`；回读 `#107` ⇒ `state=fixed` / `fixed_at=2026-12-02T21:15:10Z` / `auto_dismissed_at=null`。即：仓内声明版本已落到 advisory 区间之外（ws `>= 8.0.0, < 8.23.0` 不含 8.23.1；glob `>= 9.0.0, < 13.0.7` 不含 15.0.0），**不是** GitHub 默认规则替我们把告警藏起来。
+- Dependabot 全量状态分布（按 open / dismissed / fixed / auto_dismissed 分别拉取后合并统计，落笔时现测）⇒ **`fixed: 96` / `dismissed: 8` / `open: 0` / `auto_dismissed: 0`**（合计 104 条）。
+- 合并后 main 尖回验：`required_status.py 8de223870168dddc6096e9971f123c7915a0862c` ⇒ **GREEN=18 / PENDING=0 / RED=0 / MISSING=0，rc=0**（组合树权威验证 = required contexts 全绿）；main 尖工作流级实测：8 个工作流中 8 个最新一条 run = success（Build / CI / CodeQL Security Analysis / Image Sign & SBOM / Local E2E (kind + Karmada Multi-cluster) / Quality Gate / Security / SonarQube Analysis）；Dependabot 全量分布（落笔时现测）⇒ **`fixed: 96` / `dismissed: 8` / `open: 0` / `auto_dismissed: 0`**（合计 104 条）。
+- **非 required 工作流的 Build 另记（实测，不粉饰）**：402347c193 PR #917 合并尖：run 46763633658 = success；f10c7647b7 PR #911 合并尖：run 46606777846 = success；73a30022bd PR #916 合并尖：run 46739544871 = success；cd9d67d06e main 尖（PR #921 之前）：run 46811034429 = failure；└─ 失败 job `CI Gate (等待 CI 通过)`（id 143221101785）；e7318f80d5 PR #921 合并尖：run 46965094730 = failure；└─ 失败 job `Build & Push Java Images`（id 143771543011）；└─ 日志定因：Plugin org.apache.maven.plugins:maven-clean-plugin:3.5.0 or one of its dependencies could not be resolved:。Build 不在 branch protection 的 required contexts 里 ⇒ 红了不卡合并；但「main 绿」只等于 required contexts 全绿，**不等于所有工作流全绿**。
