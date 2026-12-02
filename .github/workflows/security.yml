@@ -267,11 +267,19 @@ jobs:
   # Python 依赖漏洞扫描：pip-audit
   # 针对每个 Python 组件的 requirements.txt / pyproject.toml 进行漏洞匹配
   #
-  # 2026-09-23 定向豁免：--ignore-vuln PYSEC-2026-3865 --ignore-vuln PYSEC-2026-3552 --ignore-vuln PYSEC-2026-3447
-  #   该 CVE 影响 mlflow 3.15.1，上游**无修复版本**（pip-audit 报 fix=[]）。
-  #   若不豁免，即使其余漏洞全部修复，本门禁也会因它**永远为红**、失去意义。
-  #   豁免范围**仅限这一个 CVE**（其余漏洞仍全部阻断）。
-  #   应在 mlflow 发布修复版本后移除该豁免并升级。
+  # 2026-09-23 曾加定向豁免：--ignore-vuln PYSEC-2026-3865 --ignore-vuln PYSEC-2026-3552 --ignore-vuln PYSEC-2026-3447
+  #   **2026-12-03 已撤除**（批次摘要见 Issue #920）。撤除依据（三条各自独立）：
+  #   ・PYSEC-2026-3865（mlflow AI Gateway SSRF via unvalidated api_base）：OSV introduced=3.13.0、
+  #     last_affected=3.15.2 ⇒ 本仓三组件现钉 mlflow 3.18.0，不在受影响区间。
+  #   ・PYSEC-2026-3552（cryptography PKCS#7 EnvelopedData Bleichenbacher oracle）：introduced=44.0.0、
+  #     fixed=50.0.0 ⇒ 实测 12 个 Python 组件的解析闭包里**没有 cryptography**。
+  #   ・PYSEC-2026-3447（setuptools MANIFEST.in NFC/NFD 归一化不一致）：introduced=0、fixed=83.0.0
+  #     ⇒ 实测闭包里**没有 setuptools**（它不是运行时依赖，只在 build 期出现）。
+  #   本机 12 个组件逐个**不带任何 --ignore-vuln** 跑 pip-audit --strict ⇒ 全部 rc=0、vulns=[]。
+  #   另：这三条豁免从未登记进 docs/dependency-vuln-exemptions.yaml ⇒ 属**隐形豁免**（豁免账管不到它们）。
+  #   本批新增的 scripts/check-dep-exemptions-drift.py 正是为了把这类隐形豁免判红（撤除前真跑它报这 3 条）。
+  #   撤除后的风险（**预期行为**，不是回归）：若将来 cryptography<50.0.0 或 setuptools<83.0.0 或
+  #   mlflow<3.15.2 进入任一组件闭包，本门禁会**立即报出并打红 CI** —— 这正是门禁该有的行为。
   # ============================================================
   python-audit:
     name: Python Dependency Audit (pip-audit)
@@ -308,7 +316,7 @@ jobs:
             echo "============================================"
             # 先删旧报告：下面用「是否生成了 JSON」区分两类失败（见 2026-10-19 事故）
             rm -f "$audit_json"
-            if (cd "$mod_dir" && pip-audit --strict -r requirements.txt --ignore-vuln PYSEC-2026-3865 --ignore-vuln PYSEC-2026-3552 --ignore-vuln PYSEC-2026-3447 --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
+            if (cd "$mod_dir" && pip-audit --strict -r requirements.txt --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
               echo "✓ $mod_name 无已知漏洞"
             else
               # 失败详情必须落到 artifact：本仓库 job 日志 API 取不到内容，
@@ -364,7 +372,7 @@ jobs:
               then
                 echo "::error file=platform/${mod_name}/pyproject.toml::$mod_name 依赖闭包为空或报表解析失败——审计失明，不放行"
                 fail_count=$((fail_count + 1))
-              elif (cd "$mod_dir" && pip-audit --strict -r "$audit_req" --ignore-vuln PYSEC-2026-3865 --ignore-vuln PYSEC-2026-3552 --ignore-vuln PYSEC-2026-3447 --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
+              elif (cd "$mod_dir" && pip-audit --strict -r "$audit_req" --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
                 echo "✓ $mod_name 无已知漏洞（审计 $(wc -l < "$audit_req") 个包）"
               else
                 echo "✗ $mod_name pip-audit 失败，完整输出（同存于 python-audit-reports/${mod_name}-audit.log）："
