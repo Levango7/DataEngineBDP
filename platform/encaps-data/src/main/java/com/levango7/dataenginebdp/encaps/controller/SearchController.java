@@ -1,10 +1,14 @@
 package com.levango7.dataenginebdp.encaps.controller;
 
+import com.levango7.dataenginebdp.encaps.model.ApiDefinitionEntity;
+import com.levango7.dataenginebdp.encaps.model.AssetEntity;
+import com.levango7.dataenginebdp.encaps.model.StandardEntity;
 import com.levango7.dataenginebdp.encaps.repository.ApiDefinitionRepository;
 import com.levango7.dataenginebdp.encaps.repository.AssetRepository;
 import com.levango7.dataenginebdp.encaps.repository.StandardRepository;
 import com.levango7.dataenginebdp.common.security.TenantContext;
 import com.levango7.dataenginebdp.encaps.service.ElasticsearchIndexer;
+import com.levango7.dataenginebdp.encaps.service.engine.EngineUnavailableException;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -124,11 +128,17 @@ public class SearchController {
                 // P1-5: 去掉搜索前全量同步，改为依赖各 Controller 写入时同步（ElasticsearchIndexer.indexDoc）
                 // 增量同步由数据写入触发，搜索时不再全量同步，避免性能问题
                 ElasticsearchIndexer.SearchResult sr =
-                        esIndexer.search(q, from, pageSize);
+                        esIndexer.search(q, from, pageSize, tenantId);
                 results = sr.list();
                 total = sr.total();
-            } catch (Exception e) {
+            } catch (EngineUnavailableException e) {
+                // 只对「ES 引擎不可用」降级：其余异常（参数非法、解析缺陷等）直接抛出，
+                // 不静默退化成 LIKE 结果，避免掩盖真实问题。
                 log.warn("ES 检索异常，回退 LIKE: {}", e.getMessage());
+                // 2026-12-01 修正：降级后必须把 usedEs 改回 false，
+                // 否则响应里 engine 仍报 elasticsearch，而实际数据来自 LIKE
+                // （前端会把它当成 ES 的真实相关度排序，语义错误）。
+                usedEs = false;
                 // P2-3: 合并为单次 likeSearchAll 调用，避免重复全量加载
                 List<Map<String, Object>> all = likeSearchAll(tenantId, q);
                 total = all.size();
@@ -189,26 +199,128 @@ public class SearchController {
         PageRequest pageRequest = PageRequest.of(0, LIKE_SEARCH_PAGE_SIZE);
         assetRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageRequest).getContent().stream()
                 .filter(a -> contains(a.getName(), q) || contains(a.getDescription(), q))
-                .forEach(a -> results.add(Map.of(
-                        "id", String.valueOf(a.getId()),
-                        "name", a.getName(),
-                        "type", a.getType(),
-                        "source", "asset")));
+                .forEach(a -> results.add(likeItem(
+                        "asset-" + a.getId(), a.getName(), a.getType(), "asset",
+                        a.getDescription(), a.getOwner(), a.getCreatedAt(), a.getUpdatedAt())));
         apiRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageRequest).getContent().stream()
                 .filter(a -> contains(a.getName(), q) || contains(a.getPath(), q))
-                .forEach(a -> results.add(Map.of(
-                        "id", String.valueOf(a.getId()),
-                        "name", a.getName(),
-                        "type", "api",
-                        "source", "api")));
+                .forEach(a -> results.add(likeItem(
+                        "api-" + a.getId(), a.getName(), "api", "api",
+                        a.getPath(), null, a.getCreatedAt(), a.getUpdatedAt())));
         standardRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageRequest).getContent().stream()
                 .filter(s -> contains(s.getName(), q) || contains(s.getRule(), q))
-                .forEach(s -> results.add(Map.of(
-                        "id", String.valueOf(s.getId()),
-                        "name", s.getName(),
-                        "type", s.getType(),
-                        "source", "standard")));
+                .forEach(s -> results.add(likeItem(
+                        "standard-" + s.getId(), s.getName(), s.getType(), "standard",
+                        s.getDescription(), null, s.getCreatedAt(), s.getUpdatedAt())));
         return results;
+    }
+
+    /**
+     * 构造一条检索结果（LIKE 降级路径）。
+     *
+     * <p>2026-12-01：字段补齐到前端契约 {@code frontend/src/types/search.ts} 的
+     * {@code SearchResultItem}（12 个字段）。原实现只给 4 个字段，
+     * 而前端 {@code SearchPortal.vue} 对 {@code detailItem.tags} 直接 {@code join}，
+     * 缺 tags 会抛 TypeError、详情抽屉崩。</p>
+     */
+    private Map<String, Object> likeItem(String id, String name, String type, String source,
+                                         String description, String owner,
+                                         Instant createdAt, Instant updatedAt) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", id);
+        m.put("name", name);
+        m.put("type", type);
+        m.put("source", source);
+        m.put("sourceId", id);
+        m.put("sourceName", name);
+        m.put("description", description == null ? "" : description);
+        m.put("owner", owner == null ? "" : owner);
+        // tags 必须是数组（前端 join），实体本身无 tags 字段，统一给空数组
+        m.put("tags", new ArrayList<String>());
+        m.put("createdAt", createdAt == null ? "" : createdAt.toString());
+        m.put("updatedAt", updatedAt == null ? "" : updatedAt.toString());
+        m.put("score", 0.5);
+        m.put("snippets", new LinkedHashMap<String, String>());
+        return m;
+    }
+
+    /**
+     * 重建 ES 索引：把本地库（资产/API/标准）写入 ES。
+     *
+     * <p>2026-12-01 新增。原设计的「各 Controller 写入时同步 indexDoc」从未实现
+     * （全仓无生产调用方），导致 ES 索引永远为空、检索页搜不到东西。
+     * 本端点从 encaps-data 自己的库里读出数据再灌 ES：不需要跨服务 HTTP 调用，
+     * 租户 ID 也天然取自库中行本身（与 LIKE 路径过滤口径一致）。</p>
+     *
+     * <p>鉴权：仅 SUPER_ADMIN 可触发（会全量重建索引并对 ES 写入）。</p>
+     */
+    @Operation(summary = "重建 ES 索引（SUPER_ADMIN）")
+    @PostMapping("/reindex")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Map<String, Object>> reindex() {
+        String tenantId = requireTenant();
+        esIndexer.ensureIndex();
+        PageRequest pageRequest = PageRequest.of(0, LIKE_SEARCH_PAGE_SIZE);
+        int indexed = 0;
+
+        for (AssetEntity a : assetRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageRequest).getContent()) {
+            Map<String, Object> doc = new LinkedHashMap<>();
+            // docId 带来源前缀：否则资产 id=2 与标准 id=2 会互相覆盖（同索引同 docId）
+            doc.put("docId", "asset-" + a.getId());
+            doc.put("name", a.getName());
+            doc.put("type", a.getType());
+            doc.put("source", "asset");
+            doc.put("tenantId", tenantId);
+            doc.put("description", a.getDescription());
+            doc.put("owner", a.getOwner());
+            doc.put("sourceId", String.valueOf(a.getId()));
+            doc.put("sourceName", a.getName());
+            doc.put("tags", new ArrayList<String>());
+            doc.put("createdAt", a.getCreatedAt());
+            doc.put("updatedAt", a.getUpdatedAt());
+            esIndexer.indexDoc(doc);
+            indexed++;
+        }
+        for (ApiDefinitionEntity a : apiRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageRequest).getContent()) {
+            Map<String, Object> doc = new LinkedHashMap<>();
+            doc.put("docId", "api-" + a.getId());
+            doc.put("name", a.getName());
+            doc.put("type", "api");
+            doc.put("source", "api");
+            doc.put("tenantId", tenantId);
+            doc.put("description", a.getPath());
+            doc.put("owner", "");
+            doc.put("sourceId", String.valueOf(a.getId()));
+            doc.put("sourceName", a.getName());
+            doc.put("tags", new ArrayList<String>());
+            doc.put("createdAt", a.getCreatedAt());
+            doc.put("updatedAt", a.getUpdatedAt());
+            esIndexer.indexDoc(doc);
+            indexed++;
+        }
+        for (StandardEntity s : standardRepository.findByTenantIdOrderByCreatedAtDesc(tenantId, pageRequest).getContent()) {
+            Map<String, Object> doc = new LinkedHashMap<>();
+            doc.put("docId", "standard-" + s.getId());
+            doc.put("name", s.getName());
+            doc.put("type", s.getType());
+            doc.put("source", "standard");
+            doc.put("tenantId", tenantId);
+            doc.put("description", s.getDescription());
+            doc.put("owner", "");
+            doc.put("sourceId", String.valueOf(s.getId()));
+            doc.put("sourceName", s.getName());
+            doc.put("tags", new ArrayList<String>());
+            doc.put("createdAt", s.getCreatedAt());
+            doc.put("updatedAt", s.getUpdatedAt());
+            esIndexer.indexDoc(doc);
+            indexed++;
+        }
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("indexed", indexed);
+        body.put("index", ElasticsearchIndexer.INDEX);
+        body.put("tenantId", tenantId);
+        return ResponseEntity.ok(body);
     }
 
     /** 过滤器候选项（从各表聚合名称去重）。 */

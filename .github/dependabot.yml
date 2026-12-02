@@ -81,6 +81,14 @@ updates:
         update-types:
           - minor
           - patch
+    # 忽略无可用修复版本的传递依赖（2026-12-01 实测）
+    # postcss-selector-parser 由 eslint-plugin-vue@9.33.0 -> @vue/eslint-config-typescript@14.9.0
+    # 间接引入，Dependabot 对它报 fix_available: false（无可用修复版本），
+    # 每次 version update 都会在此报错并使整个 Dependabot job 失败
+    # （该 job 自 2026-11-19 起已多次红，与本仓其它变更无关）。
+    # 忽略全部版本；安全更新通道不受本条影响（仍由仓库 Settings 驱动）。
+    ignore:
+      - dependency-name: "postcss-selector-parser"
 
   # ============================================================
   # Maven 依赖更新：检查 platform/ 下所有含 pom.xml 的 Java 组件

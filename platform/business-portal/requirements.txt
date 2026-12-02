@@ -11,7 +11,7 @@ pydantic-settings==2.15.0
 httpx==0.28.1
 
 # MLflow integration (optional, enabled when BP_MLFLOW_ENABLED=true)
-mlflow==3.17.2
+mlflow==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复版，依赖约束仅放宽 pyarrow<27）
 
 # Testing
 pytest>=9.0.3,<10.0       # 修复 PYSEC-2026-1845（先例见 batch-pipeline/requirements-dev.txt）；下界取 9.0.3 而非 9.0，避免解析到仍含漏洞的 9.0.0

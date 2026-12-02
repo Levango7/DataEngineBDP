@@ -1,0 +1,62 @@
+# =============================================================================
+# 本地联调覆盖：encaps-data 接上真实的 Doris / Elasticsearch，并共享 H2 目录
+#
+# 背景（三条断链，2026-12-01 实测）：
+#   1. 配置键对不上（已在源码侧修正）：application.yml 原先配的是
+#      `app.engine.doris.endpoint` / `app.engine.elasticsearch.endpoint`，
+#      而代码读的是 `fe-jdbc-url` / `app.elasticsearch.url` —— 永不相交，
+#      这些配置此前完全无人读取，地址一直走 @Value 的硬编码默认值。
+#   2. ES 索引写入方缺失：原设计说「各 Controller 写入时同步 indexDoc」，
+#      但全仓无任何生产调用方 → 索引永远为空。已补 SearchController 的
+#      POST /api/v1/search/reindex（SUPER_ADMIN）从本地库灌 ES。
+#   3. 跨服务库隔离：SearchController 用的是 encaps-layer 的实体/Repository，
+#      但 encaps-data 指向自己的 H2（空库）→ LIKE 降级也搜不到东西。
+#      这里让两个服务共享同一个 H2 文件（实体同源，表结构天然一致），
+#      项目里 stream-batch-scheduler 已在用 AUTO_SERVER=TRUE 的多进程模式。
+#
+# 前置（dev-stack-up.sh 已自动完成）：
+#   bash scripts/doris-lite-up.sh
+#   docker network connect integration_it-net sq-doris-lite-fe
+#   docker network connect integration_it-net sq-doris-lite-be
+#
+# 用法:
+#   docker compose -f tests/integration/docker-compose.yml \
+#                  -f tests/integration/docker-compose.local-doris.yml \
+#                  up -d
+# =============================================================================
+services:
+  encaps-data:
+    environment:
+      # --- Doris：FE MySQL 协议 9030（容器名互访）---
+      - ENCAPS_DORIS_JDBC_URL=jdbc:mysql://sq-doris-lite-fe:9030
+      - ENCAPS_DORIS_USERNAME=root
+      - ENCAPS_DORIS_PASSWORD=
+      # --- Elasticsearch：用容器名互访（IP 会随容器重启变化，写死 IP 必失效）---
+      #     需先把 elasticsearch-mcp 接入 integration_it-net（dev-stack-up.sh 已自动做）
+      - ELASTICSEARCH_URL=http://elasticsearch-mcp:9200
+      # --- 其余引擎本机未部署，指向宿主机占位端口，页面走优雅降级而非 500 ---
+      - FLINK_ENDPOINT=http://host.docker.internal:18081
+      - KAFKA_BOOTSTRAP_SERVERS=host.docker.internal:19092
+      - ELASTICSEARCH_ENDPOINT=http://host.docker.internal:19200
+      - IOTDB_JDBC_URL=jdbc:iotdb://host.docker.internal:6667/
+      # --- 与 encaps-layer 共享同一个 H2 文件（AUTO_SERVER=TRUE 支持多进程访问）---
+      - DB_URL=jdbc:h2:file:/app/data/catalog-db;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    volumes:
+      - catalog-h2:/app/data
+
+  encaps-layer:
+    environment:
+      # 与 encaps-data 指向同一个 H2 文件；AUTO_SERVER=TRUE 允许另一个 JVM 进程连接
+      - DB_URL=jdbc:h2:file:/app/data/catalog-db;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    volumes:
+      - catalog-h2:/app/data
+
+  # sql-gateway 的 Doris 地址用的是标准 ${DORIS_URL} 占位，可直接用环境变量覆盖
+  sql-gateway:
+    environment:
+      - DORIS_URL=http://sq-doris-lite-fe:9030
+      - DORIS_USERNAME=root
+      - DORIS_PASSWORD=
+
+volumes:
+  catalog-h2:
