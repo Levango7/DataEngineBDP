@@ -162,7 +162,10 @@ def _resolve_arg_for(url: str) -> Optional[str]:
 
 
 def deployment_body(
-    settings: Settings, tenant: str, svc: dict[str, Any], secret_name: Optional[str] = None,
+    settings: Settings,
+    tenant: str,
+    svc: dict[str, Any],
+    secret_name: Optional[str] = None,
     resolve_arg: Optional[str] = None,
 ) -> dict[str, Any]:
     """构造推理 Deployment（initContainer 下载模型到 emptyDir，主容器起推理运行时）.
@@ -210,7 +213,11 @@ def deployment_body(
                             "name": "model-fetch",
                             "image": settings.inferenceInitImage,
                             "command": ["/bin/sh", "-c"],
-                            "args": [arg for arg in ([resolve_arg] if resolve_arg else []) + ['curl -fSL --retry 3 --max-time 900 "$MODEL_URL" -o /models/model.gguf']],
+                            "args": [
+                                arg
+                                for arg in ([resolve_arg] if resolve_arg else [])
+                                + ['curl -fSL --retry 3 --max-time 900 "$MODEL_URL" -o /models/model.gguf']
+                            ],
                             "env": [model_env],
                             "volumeMounts": [{"name": "model", "mountPath": "/models"}],
                         }
@@ -423,7 +430,8 @@ class KubernetesInferenceOrchestrator:
             sbody["metadata"]["namespace"] = self._ns
             self._k8s.create_namespaced_secret(namespace=self._ns, body=sbody)
             self._k8s.create_namespaced_deployment(
-                namespace=self._ns, body=deployment_body(self._settings, tenant, svc, secret_name=secret_name, resolve_arg=resolve_arg)
+                namespace=self._ns,
+                body=deployment_body(self._settings, tenant, svc, secret_name=secret_name, resolve_arg=resolve_arg),
             )
             self._k8s.create_namespaced_service(namespace=self._ns, body=service_body(self._settings, tenant, svc))
         except Exception as exc:  # noqa: BLE001  K8s API 异常 → 真实上报 FAILED

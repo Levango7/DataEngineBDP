@@ -156,6 +156,12 @@ history_notes: |
   # 证据：tag-24-alpine.raw.json（brace-expansion installed 5.0.9、undici installed 6.28.0）；
   #   24-alpine ign 口径仅 undici 4 命中（brace-expansion 2 条被现行豁免罩住）。
   # 判据漏洞沿用：删除 CVE 条目按 FROM 清点 × 包族扫该 CVE 所有包形态（本批 npm 全族同包）。
+  # ---- 2026-12-02：tar CVE-2026-140252 新命中补登记（PR #918 CI fail-closed 实证）----
+  # CI Trivy Image Scan node:24-alpine 红，sarif 实证＝tar 7.5.22 / CVE-2026-140252 / fixed 8.0.0
+  #   （非 undici——undici 4 条本地带现行豁免账复扫 0 命中，豁免有效）。11-28 raw 扫描 tar 无 CVE
+  #   记录 ⇒ 新披露/基座滚动新带入，按机制新登记（expired_at 与 12-15 批同批，非挪日期）。
+  # 暴露面清点：tar 属 npm 包族，全仓 FROM 仅 frontend/Dockerfile 引用 node:24-alpine，无跨基座形态。
+  # 本地 DB（11-28 缓存）无此 CVE 无法本机复扫自证 ⇒ 闭环交 CI 权威复扫（同 maven ign 旁证先例）。
 
 # ── 水位记录 ──────────────────────────────────────────────────────────────────
 watermarks:
@@ -243,6 +249,16 @@ watermarks:
         statement: '同上，undici 6.28.0 → 6.28.1/7.29.1/8.10.2'
       - id: CVE-2026-87018
         statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
+  - package: 'tar'
+    ecosystem: 'npm'
+    vulnerable_version: '7.5.22'
+    fixed_versions:
+      - '8.0.0'
+    expired_at: '2026-12-15'
+    statement: 'node 24-alpine 自带 npm 依赖 tar 7.5.22 → 修复线 8.0.0；2026-12-02 CI 新命中（PR #918 Trivy Image Scan sarif 实证），11-28 raw 扫描该包无 CVE 记录 ⇒ 新披露/基座滚动新带入的暴露面首次登记（与 12-15 批同批，非挪日期）'
+    cves:
+      - id: CVE-2026-140252
+        statement: '同上，tar 7.5.22 → 8.0.0'
   - package: 'libbrotli1'
     ecosystem: 'debian'
     vulnerable_version: '1.1.0-2build2'
