@@ -156,6 +156,18 @@ history_notes: |
   # 证据：tag-24-alpine.raw.json（brace-expansion installed 5.0.9、undici installed 6.28.0）；
   #   24-alpine ign 口径仅 undici 4 命中（brace-expansion 2 条被现行豁免罩住）。
   # 判据漏洞沿用：删除 CVE 条目按 FROM 清点 × 包族扫该 CVE 所有包形态（本批 npm 全族同包）。
+  # ---- 2026-12-02：tar CVE-2026-140252 新命中补登记（PR #918 CI fail-closed 实证）----
+  # CI Trivy Image Scan node:24-alpine 红，sarif 实证＝tar 7.5.22 / CVE-2026-140252 / fixed 8.0.0
+  #   （非 undici——undici 4 条本地带现行豁免账复扫 0 命中，豁免有效）。11-28 raw 扫描 tar 无 CVE
+  #   记录 ⇒ 新披露/基座滚动新带入，按机制新登记（expired_at 与 12-15 批同批，非挪日期）。
+  # 暴露面清点：tar 属 npm 包族，全仓 FROM 仅 frontend/Dockerfile 引用 node:24-alpine，无跨基座形态。
+  # 本地 DB（11-28 缓存）无此 CVE 无法本机复扫自证 ⇒ 闭环交 CI 权威复扫（同 maven ign 旁证先例）。
+  # ---- 2026-12-02 续（第二红轮 run 46913570803）：tar 上游批量披露 17 条 + busybox 新披露 ----
+  # tar：首条登记后 DB 全量进账 17 条（140234-140252 系列，fixed 8.0.0/8.0.2/7.5.24），同条目
+  #   扩 cves 列表（暴露面不变=node:24-alpine 的 tar 7.5.22，仅 CVE 计数增加）。
+  # busybox CVE-2026-140044（1.37.0-r31→r32）：4 个 alpine 基座 × 3 包形态同命中（前一轮 3 基座
+  #   尚绿 ⇒ 当日新披露），新登记 1 水位；id-only 豁免罩全基座全包形态（brotli 跨生态先例同型）。
+  # 本地复扫旁证：带现行豁免账扫 node:24-alpine（11-28 DB）0 命中=既有豁免未被本批改动破坏。
 
 # ── 水位记录 ──────────────────────────────────────────────────────────────────
 watermarks:
@@ -243,6 +255,50 @@ watermarks:
         statement: '同上，undici 6.28.0 → 6.28.1/7.29.1/8.10.2'
       - id: CVE-2026-87018
         statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
+  - package: 'tar'
+    ecosystem: 'npm'
+    vulnerable_version: '7.5.22'
+    fixed_versions:
+      - '8.0.0'
+      - '8.0.2'
+      - '7.5.24'
+    expired_at: '2026-12-15'
+    statement: 'node 24-alpine 自带 npm 依赖 tar 7.5.22 → 修复线 8.0.0（140240 为 8.0.2、140242 为 7.5.24 同线修复）；2026-12-02 CI 新命中（PR #918 run 46791834338 首条 140252、run 46913570803 全量 17 条 sarif 实证），11-28 raw 扫描该包无 CVE 记录 ⇒ 上游批量披露新暴露面首次登记（与 12-15 批同批，非挪日期）'
+    cves:
+      - id: CVE-2026-140234
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140235
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140236
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140238
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140239
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140240
+        statement: '同上，tar 7.5.22 → 8.0.2'
+      - id: CVE-2026-140241
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140242
+        statement: '同上，tar 7.5.22 → 7.5.24（同线修复）'
+      - id: CVE-2026-140244
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140245
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140246
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140247
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140248
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140249
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140250
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140251
+        statement: '同上，tar 7.5.22 → 8.0.0'
+      - id: CVE-2026-140252
+        statement: '同上，tar 7.5.22 → 8.0.0'
   - package: 'libbrotli1'
     ecosystem: 'debian'
     vulnerable_version: '1.1.0-2build2'
@@ -264,6 +320,16 @@ watermarks:
     cves:
       - id: CVE-2026-111497
         statement: 'libbrotli1 1.1.0-2build2 → 1.1.0-2ubuntu0.1（HIGH），maven:3.9-eclipse-temurin-17 基座引用（Ubuntu noble 线）；与已清的 brotli-libs@1.2.0-r1（alpine 半边）同 CVE 跨生态形态，系删除复核 fail-closed 自证后补登记'
+  - package: 'busybox'
+    ecosystem: 'alpine'
+    vulnerable_version: '1.37.0-r31'
+    fixed_versions:
+      - '1.37.0-r32'
+    expired_at: '2026-12-15'
+    statement: 'busybox / busybox-binsh / ssl_client 1.37.0-r31 → 1.37.0-r32，4 个 alpine 基座同命中（node:24-alpine / nginx:alpine-slim / golang:1.26-alpine / eclipse-temurin:17-jre-alpine，PR #918 run 46913570803 sarif 实证，前一轮 run 46791834338 该 3 基座尚绿 ⇒ 12-02 当日新披露）；首次登记与 12-15 批同批（非挪日期）；id-only 豁免罩全基座全包形态；基座重 pull 带 r32 后按判据清删'
+    cves:
+      - id: CVE-2026-140044
+        statement: '同上，busybox 族 3 包形态 × 4 基座同 CVE'
   - package: 'musl'
     ecosystem: 'alpine'
     vulnerable_version: '1.2.5-r3'
