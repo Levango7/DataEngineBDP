@@ -183,7 +183,7 @@ vulnerabilities:
 >
 > **npm audit 对照**：改前锁文件单独 audit ⇒ **16 条 moderate**；改后 ⇒ **2 条 moderate**（`glob` 自身 advisory「AbortSignal cancellation bypass allows post-timeout filesystem traversal」，区间 9.0.0 - 13.0.6，本仓 10.5.0 仍受影响；`js-beautify` 经 glob 传导）。**glob 版本本轮未动**（改前改后同为 10.5.0）⇒ 属**既存面**、不在这 4 条告警内，本轮只记录、不擅自扩大范围（glob ≥ 13.0.7 属大版本跃迁，风险与收益需主理人另裁）。
 >
-> **#44 io.debezium:debezium-core（1.9.7.Final → 2.3.0.Alpha1）实测修不动，维持豁免**：① 上游阻塞——Maven Central 上 `flink-connector-mysql-cdc` 最新为 **3.7.0-2.2**，而 **3.7.0-1.20 与 3.7.0-2.2 的 POM 都是 `io.debezium:debezium-connector-mysql:1.9.8.Final`** ⇒ 已覆盖到最新发行线，Flink CDC 3.x 全线未切 Debezium 2.x；② 强抬实测——临时把 `<debezium.version>` 改到 2.3.0.Alpha1，`mvn -f platform/flink-cdc/pom.xml test` ⇒ **BUILD FAILURE，Tests run: 832, Failures: 0, Errors: 6, Skipped: 2**，6 个错误全为 `NoClassDefFoundError: io/debezium/relational/history/DatabaseHistory`（LaneSourceDispatchTest 1 例 + PostgresSourceConnectorTest createSource 5 例），`dependency:tree` 显示 classpath **1.9/2.x 混装**（core/api/embedded = 2.3.0.Alpha1，connector-mysql/postgres/oracle = 1.9.8.Final）⇒ 强抬会打穿**本模块自己的单测**；③ 回退复验——同命令在 1.9.7.Final 下复跑 ⇒ **832 / 0 / 0 / 2 + BUILD SUCCESS**（与基线同签名）⇒ 那 6 个红由强抬造成；④ 类面对比——连接器引用而 1.9.7.Final 提供的 **142** 个类中，2.3.0.Alpha1 只提供 **134** 个，**8 个已删**（`io.debezium.relational.history.*` 6 个 + `io.debezium.schema.DataCollectionId` + `io.debezium.util.SchemaNameAdjuster`）。⇒ **绝不合并 Alpha runtime 依赖**；本条继续留在 `docs/dependency-vuln-exemptions.yaml`（证据已按 2026-12-01 实测重写），**dismiss 需主理人签字，本轮未做**。
+> **#44 io.debezium:debezium-core（1.9.7.Final → 2.3.0.Alpha1）实测修不动，维持豁免**：① 上游阻塞——Maven Central 上 `flink-connector-mysql-cdc` 最新为 **3.7.0-2.2**，而 **3.7.0-1.20 与 3.7.0-2.2 的 POM 都是 `io.debezium:debezium-connector-mysql:1.9.8.Final`** ⇒ 已覆盖到最新发行线，Flink CDC 3.x 全线未切 Debezium 2.x；② 强抬实测——临时把 `<debezium.version>` 改到 2.3.0.Alpha1，`mvn -f platform/flink-cdc/pom.xml test` ⇒ **BUILD FAILURE，Tests run: 832, Failures: 0, Errors: 6, Skipped: 2**，6 个错误全为 `NoClassDefFoundError: io/debezium/relational/history/DatabaseHistory`（LaneSourceDispatchTest 1 例 + PostgresSourceConnectorTest createSource 5 例），`dependency:tree` 显示 classpath **1.9/2.x 混装**（core/api/embedded = 2.3.0.Alpha1，connector-mysql/postgres/oracle = 1.9.8.Final）⇒ 强抬会打穿**本模块自己的单测**；③ 回退复验——同命令在 1.9.7.Final 下复跑 ⇒ **832 / 0 / 0 / 2 + BUILD SUCCESS**（与基线同签名）⇒ 那 6 个红由强抬造成；④ 类面对比——连接器引用而 1.9.7.Final 提供的 **142** 个类中，2.3.0.Alpha1 只提供 **134** 个，**8 个已删**（`io.debezium.relational.history.*` 6 个 + `io.debezium.schema.DataCollectionId` + `io.debezium.util.SchemaNameAdjuster`）。⇒ **绝不合并 Alpha runtime 依赖**；本条继续留在 `docs/dependency-vuln-exemptions.yaml`（证据已按 2026-12-01 实测重写），**dismiss 需主理人签字，本轮（2026-12-01 当轮）未做**——该条已于 **2026-12-02** 经主理人签字后执行 dismiss（见下节「2026-12-02 dismiss 执行」）。
 >
 > **本机环境差异声明（属本机差异，非仓库问题）**：本机 Node **v26.8.2** / npm **12.2.0**，CI 为 Node 22 / npm 10 ⇒ npm 12 需官方 `--allow-remote=all` 放开远程取包策略（**未改仓库文件**，CI 用 npm 10 无此策略）；maven 全局 `settings.xml` 的 `<mirrorOf>*</mirrorOf>` 会吞掉 pom 声明的 OSGeo 仓库，本轮用自写 `settings`（`*,!osgeo`）适配。
 >
@@ -226,7 +226,25 @@ vulnerabilities:
 >
 > **本刀复验与盲区（如实声明）**：本地可核的只有**依赖面**——6 文件字节数不变（844 / 2300 / 950 / 1959 / 639 / 1811）、无 BOM、CRLF = 0、U+FFFD = 0、三组件 `requirements.txt` 与 `pyproject.toml` 的钉版逐字一致。**三组件「一起抬到 3.18.0」的组合树本机未实跑**（本机无真集群，Docker Hub 全域不可达）⇒ 组合树的行为以**本 PR 自身的 CI** 为权威；逐组件证据来自 Dependabot 三个 PR 各自 head 上已 success 的 `Python Test` / `Python Lint` / `Integration Test`（**注意：那是「单组件已修」的证据，不等于「三组件同时抬」的证据**）。
 >
-> **#44 未动**：本轮 open 集合里 `#44`（io.debezium:debezium-core，medium）**状态不变**——2026-12-01 已实测修不动（强抬 2.3.0.Alpha1 ⇒ flink-cdc 单测 6 个 `NoClassDefFoundError`）⇒ 维持豁免；**dismiss 仍需主理人签字，本轮未做**。
+> **#44 未动**：本轮 open 集合里 `#44`（io.debezium:debezium-core，medium）**状态不变**——2026-12-01 已实测修不动（强抬 2.3.0.Alpha1 ⇒ flink-cdc 单测 6 个 `NoClassDefFoundError`）⇒ 维持豁免；**dismiss 仍需主理人签字，本轮（2026-12-02 mlflow 那轮）未做**——该条已于同日经主理人签字后执行 dismiss（见下节「2026-12-02 dismiss 执行」）。
+
+**2026-12-02 dismiss 执行（主理人签字，MCode 代操作）**
+
+> **签字原文**：主理人在本会话的决策卡上回「**签字，no_bandwidth**」⇒ 授权范围＝本条 `#44`，理由＝`no_bandwidth`，载荷＝下段 256 字符全文（**逐字执行，未改写**）。执行方＝MCode（代操作），依据本文件 `:154`「dismiss 需主理人签字」与 `:160` 的先例（「主理人签字，Qoder 代操作」）。
+>
+> **执行前复核（直证）**：执行前 `#44` = `state=open / dismissed_reason=None / dismissed_at=None / fixed_at=None`。
+>
+> **执行与回读（API 为准）**：`PATCH repos/Levango7/DataEngineBDP/dependabot/alerts/44 -f state=dismissed -f dismissed_reason=no_bandwidth -f dismissed_comment=<256 字符>` ⇒ **rc=0**，GitHub 回包 `state=dismissed`；回读 `#44` ⇒ `state=dismissed / dismissed_reason=no_bandwidth / dismissed_at=2026-12-01T22:01:37Z`（＝ CN 2026-12-02 06:01:37），`dismissed_comment` **256 字符、与签字载荷逐字节相等（bytes_equal=True）**。**执行纪律留痕**：本会话早前一次误重跑的重复 PATCH 被 GitHub 以 **HTTP 409「Alert 44 is already dismissed」** 拒绝 ⇒ 状态未变、无副作用；复核脚本随后改为**幂等**（已是目标态即跳过 PATCH），留档日志 `dismiss_44_output.txt` 记的是**回读核验**那一版。
+>
+> **载荷全文（256 字符，逐字执行）**：按仓内分诊文档实测：修复版 2.3.0.Alpha1 与 flink-connector-mysql-cdc 3.x 传递依赖的 debezium-connector-mysql 1.9.8.Final 不兼容，强抬后 flink-cdc 单测 6 个 NoClassDefFoundError（DatabaseHistory），回退复跑 832/0/0/2 BUILD SUCCESS；上游最新 3.7.0-2.2 仍为 1.9.8.Final，无兼容修复版。暂无带宽等上游切 Debezium 2.x，暂缓。
+>
+> **为什么是 `no_bandwidth` 而不是 `tolerable_risk`**：备选稿里有一句「影响面限于 CDC 反序列化路径，风险可控」——**该句无直证**：advisory 实为 script injection（"Debezium database connector has a script injection vulnerability"），而 API 的 `reachability.verdict=disabled` 只说明**本仓未启用 reachability 扫描**，不等于「影响面受限」；故按顾问复核意见删掉该句，改用 `no_bandwidth`（上游无兼容修复版 + 无带宽等上游切 Debezium 2.x，两条各有直证）。
+>
+> **取数纪律（同 `:168` 记的最终一致性延迟坑）**：dismiss 后同轮两次读 `GET /dependabot/alerts?state=open` ⇒ 第一次仍读到 `#44`（open count=1），第二次读到 **0** ⇒ 计数必须同轮复读再落文档；复核时（2026-12-02 06:05 CN）**两次均为 0 ⇒ open 集合为空**。
+>
+> **依赖面不变（别误读）**：dismiss 只作用于 **Dependabot 告警面**，**不改变依赖面**——`platform/flink-cdc/pom.xml` 仍钉 `debezium-core / debezium-embedded 1.9.7.Final`，本条**继续留在** `docs/dependency-vuln-exemptions.yaml`（按该文件 `:8-11` 规则「可修的不许进表」，而本条实测修不动 ⇒ 留表正确）。
+>
+> **反噬条件（照 `:166` 体例）**：若 Dependabot 日后重扫并把 `#44` 重新打开，处置是**按同一组证据复核**（强抬 2.3.0.Alpha1 ⇒ flink-cdc 单测 6 个 `NoClassDefFoundError`；回退 832/0/0/2 BUILD SUCCESS；上游 3.7.0-2.2 仍为 1.9.8.Final），**不是直接续 dismiss、也不是删豁免**。
 
 ### 5.2 已修复
 
