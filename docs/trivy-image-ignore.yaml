@@ -74,6 +74,10 @@ vulnerabilities:
     statement: "同上，brace-expansion 5.0.9 → 2.1.6/3.0.8/5.0.11"
     expired_at: 2026-12-15
 
+  - id: CVE-2026-140044
+    statement: "同上，busybox 族 3 包形态 × 4 基座同 CVE"
+    expired_at: 2026-12-15
+
   # ---- maven:3.9-eclipse-temurin-17：2026-10-28 扫描报基座自带 guava 33.6.0-jre ----
   # CVE-2026-102554（HIGH，修复版 33.7.2）。这个 guava 是 Maven 发行包 lib/ 内的自有依赖，
   # 不是本仓依赖：本仓的 guava 传递依赖已由根 pom dependencyManagement 抬到 33.7.2-jre（见提交说明），
@@ -154,6 +158,54 @@ vulnerabilities:
     statement: "perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核"
     expired_at: 2026-12-15
 
+  - id: CVE-2026-140234
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140235
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140236
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140238
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140239
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140240
+    statement: "同上，tar 7.5.22 → 8.0.2"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140241
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140242
+    statement: "同上，tar 7.5.22 → 7.5.24（同线修复）"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140244
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140245
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140246
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140247
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140248
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140249
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140250
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
+  - id: CVE-2026-140251
+    statement: "同上，tar 7.5.22 → 8.0.0"
+    expired_at: 2026-12-15
   - id: CVE-2026-140252
     statement: "同上，tar 7.5.22 → 8.0.0"
     expired_at: 2026-12-15
@@ -274,3 +326,9 @@ vulnerabilities:
 #   记录 ⇒ 新披露/基座滚动新带入，按机制新登记（expired_at 与 12-15 批同批，非挪日期）。
 # 暴露面清点：tar 属 npm 包族，全仓 FROM 仅 frontend/Dockerfile 引用 node:24-alpine，无跨基座形态。
 # 本地 DB（11-28 缓存）无此 CVE 无法本机复扫自证 ⇒ 闭环交 CI 权威复扫（同 maven ign 旁证先例）。
+# ---- 2026-12-02 续（第二红轮 run 46913570803）：tar 上游批量披露 17 条 + busybox 新披露 ----
+# tar：首条登记后 DB 全量进账 17 条（140234-140252 系列，fixed 8.0.0/8.0.2/7.5.24），同条目
+#   扩 cves 列表（暴露面不变=node:24-alpine 的 tar 7.5.22，仅 CVE 计数增加）。
+# busybox CVE-2026-140044（1.37.0-r31→r32）：4 个 alpine 基座 × 3 包形态同命中（前一轮 3 基座
+#   尚绿 ⇒ 当日新披露），新登记 1 水位；id-only 豁免罩全基座全包形态（brotli 跨生态先例同型）。
+# 本地复扫旁证：带现行豁免账扫 node:24-alpine（11-28 DB）0 命中=既有豁免未被本批改动破坏。
