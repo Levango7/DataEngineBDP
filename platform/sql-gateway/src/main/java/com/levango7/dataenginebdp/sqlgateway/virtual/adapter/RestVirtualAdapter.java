@@ -82,15 +82,29 @@ public class RestVirtualAdapter implements VirtualAdapter {
                 ? baseUrl.substring(0, baseUrl.length() - 1) + definition.getSourceObject()
                 : baseUrl + definition.getSourceObject();
         // 查询期 SSRF 校验：仅 http/https + 拒 userinfo + 发请求前 host 校验（台账 #142）
+        final String pinnedIp;
         try {
-            UrlSecurityValidator.validateUrl(url);
+            pinnedIp = UrlSecurityValidator.validateUrl(url);
         } catch (IllegalArgumentException e) {
             throw new VirtualAdapterException("REST_URL_BLOCKED", "URL 未通过安全校验（仅允许 http/https 公网地址）");
         }
+        // DNS rebinding 钉 IP：校验通过的公网 IP 直接用于连接（消除 TOCTOU：HTTP client 不再自己解析），
+        // SNI/证书校验仍按原域名（SSLParameters.setServerNames 显式保留）。
+        URI originalUri = URI.create(url);
+        String originalHost = originalUri.getHost();
+        URI pinnedUri = replaceHostWithIp(originalUri, pinnedIp);
+        javax.net.ssl.SSLParameters sslParams = new javax.net.ssl.SSLParameters();
+        sslParams.setServerNames(java.util.List.of(new javax.net.ssl.SNIHostName(originalHost)));
+        sslParams.setEndpointIdentificationAlgorithm("HTTPS");
+        // SNI 在 client 级（HttpClient.Builder.sslParameters）：per-request 创建带 SNI=原域名的 client
+        HttpClient pinnedClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .sslParameters(sslParams)
+                .build();
 
         try {
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
+                    .uri(pinnedUri)
                     .timeout(Duration.ofSeconds(timeoutSec));
             if ("POST".equalsIgnoreCase(method)) {
                 reqBuilder.POST(HttpRequest.BodyPublishers.ofString("{}"));
@@ -113,7 +127,7 @@ public class RestVirtualAdapter implements VirtualAdapter {
                 reqBuilder.header("Authorization", "Bearer " + authToken);
             }
             HttpRequest request = reqBuilder.build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = pinnedClient.send(request, HttpResponse.BodyHandlers.ofString());
 
             if (response.statusCode() != 200) {
                 throw new VirtualAdapterException("REST_HTTP_ERROR",
@@ -181,12 +195,23 @@ public class RestVirtualAdapter implements VirtualAdapter {
                     ? baseUrl.substring(0, baseUrl.length() - 1) + definition.getSourceObject()
                     : baseUrl + definition.getSourceObject();
             // 测试连接同源 SSRF 校验（失败按未连通处理）
-            UrlSecurityValidator.validateUrl(url);
+            String pinnedIp = UrlSecurityValidator.validateUrl(url);
+            URI originalUri = URI.create(url);
+            String originalHost = originalUri.getHost();
+            URI pinnedUri = replaceHostWithIp(originalUri, pinnedIp);
+            javax.net.ssl.SSLParameters sslParams = new javax.net.ssl.SSLParameters();
+            sslParams.setServerNames(java.util.List.of(new javax.net.ssl.SNIHostName(originalHost)));
+            sslParams.setEndpointIdentificationAlgorithm("HTTPS");
+            // SNI 在 client 级（HttpClient.Builder.sslParameters）：per-request 创建带 SNI=原域名的 client
+            HttpClient pinnedClient = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(10))
+                    .sslParameters(sslParams)
+                    .build();
             HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
+                    .uri(pinnedUri)
                     .timeout(Duration.ofSeconds(5))
                     .GET().build();
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = pinnedClient.send(request, HttpResponse.BodyHandlers.ofString());
             return response.statusCode() >= 200 && response.statusCode() < 500;
         } catch (Exception e) {
             log.warn("REST 连接测试失败 table={} err={}", definition.getTableName(), e.getMessage());
@@ -197,6 +222,15 @@ public class RestVirtualAdapter implements VirtualAdapter {
     @Override
     public void close() {
         log.debug("REST 适配器关闭");
+    }
+
+    /** 钉 IP：URI 的 host 换成指定公网 IP（保留 scheme/port/path/query；SNI 由调用方按原域名保留）。 */
+    private static URI replaceHostWithIp(URI uri, String ip) {
+        try {
+            return new URI(uri.getScheme(), null, ip, uri.getPort(), uri.getPath(), uri.getQuery(), uri.getFragment());
+        } catch (java.net.URISyntaxException e) {
+            throw new IllegalArgumentException("钉 IP 后 URI 构造失败");
+        }
     }
 
     /** headers 白名单+禁列表双控：禁 Host/Authorization、X-Forwarded- 前缀、Proxy- 前缀与 CRLF（键值均不得含 CR/LF）。 */
