@@ -151,6 +151,22 @@ public class SqlRoutingService {
         String tenantId = resolveTenantId(request);
         String targetEngine = resolveEngine(request, tenantId);
         String queryId = UUID.randomUUID().toString();
+        // 引擎白名单：仅 trino/doris，其余显式拒绝不下发后端。
+        // 请求显式指定的引擎名是用户输入（resolveEngine 第一优先级），必须收敛，
+        // 防止路由到非预期引擎（connector 面即攻击面）。
+        if (!"trino".equalsIgnoreCase(targetEngine) && !"doris".equalsIgnoreCase(targetEngine)) {
+            log.warn("queryId={} 不支持的 SQL 引擎被拒绝 engine={} tenant={}", queryId, targetEngine, tenantId);
+            return SqlExecuteResponse.builder()
+                    .queryId(queryId)
+                    .status("FAILED")
+                    .columns(List.of())
+                    .rows(List.of())
+                    .durationMs(System.currentTimeMillis() - start)
+                    .engine(targetEngine)
+                    .truncated(false)
+                    .message("unsupported engine: " + targetEngine + "; supported engines: trino, doris")
+                    .build();
+        }
         String sql = request.getSql();
 
         log.info("queryId={} engine={} tenant={} sql={}{}",

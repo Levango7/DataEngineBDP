@@ -574,4 +574,45 @@ class SqlRoutingServiceTest {
         assertThat(second.isCached()).isTrue();
         assertThat(second.getTableToSource()).isEqualTo(first.getTableToSource());
     }
+
+    @Test
+    @DisplayName("execute — 非白名单引擎显式拒绝且不下发后端")
+    void execute_withUnsupportedEngine_shouldFailWithoutBackend() {
+        SqlExecuteRequest request = new SqlExecuteRequest();
+        request.setSql("SELECT 1");
+        request.setEngine("mysql");
+        request.setTenantId("t1");
+
+        SqlExecuteResponse result = sqlRoutingService.execute(request);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getStatus()).isEqualTo("FAILED");
+        assertThat(result.getMessage()).contains("unsupported engine: mysql");
+        assertThat(result.getMessage()).contains("trino, doris");
+        org.mockito.Mockito.verifyNoInteractions(backendProxyService);
+    }
+
+    @Test
+    @DisplayName("execute — 引擎白名单大小写不敏感（TRINO 放行）")
+    void execute_withUpperCaseTrino_shouldPassWhitelist() {
+        SqlExecuteRequest request = new SqlExecuteRequest();
+        request.setSql("SELECT 1");
+        request.setEngine("TRINO");
+        request.setTenantId("t1");
+
+        SqlExecuteResponse mockResponse = SqlExecuteResponse.builder()
+                .queryId("q-upper")
+                .status("SUCCESS")
+                .columns(List.of("1"))
+                .rows(List.of(List.of(1)))
+                .durationMs(50L)
+                .engine("trino")
+                .build();
+        when(backendProxyService.proxyToTrino(anyString(), anyString(), any())).thenReturn(Mono.just(mockResponse));
+
+        SqlExecuteResponse result = sqlRoutingService.execute(request);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getStatus()).isEqualTo("SUCCESS");
+    }
 }
