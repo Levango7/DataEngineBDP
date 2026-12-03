@@ -64,19 +64,11 @@ vulnerabilities:
   # 解锁：`docker run <base> dpkg -l apt | awk '/^ii/{print $3}'` 显示 ≥2.8.4ubuntu0.1 后删掉本条。
   - id: CVE-2026-109518
     statement: "apt / libapt-pkg6.0t64 2.8.3 → 2.8.4ubuntu0.1，仅 maven:3.9-eclipse-temurin-17 的 AS builder 阶段（19 个 Dockerfile）；运行阶段是 temurin-alpine/distroless，apt 不随产物出货。同一 CVE 在 python:3.12-slim 那半已由基座自重建消解（现镜像 3.0.4，PR #769 复跑 0 命中实证），本条只覆盖 Ubuntu 线"
-    expired_at: 2026-12-15
-
-  # ---- node:24-alpine（frontend 构建阶段）：跃迁后命中收敛到 brace-expansion 2 条（102276/102278）----
-  - id: CVE-2026-102276
-    statement: "node 24-alpine 自带 npm 的 brace-expansion 5.0.9；SARIF 修复线 2.1.5/3.0.7/5.0.10；同线无更新构建 ⇒ 需 npm 内容更新或再等基座"
-    expired_at: 2026-12-15
-  - id: CVE-2026-102278
-    statement: "同上，brace-expansion 5.0.9 → 2.1.6/3.0.8/5.0.11"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-140044
     statement: "同上，busybox 族 3 包形态 × 4 基座同 CVE"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   # ---- maven:3.9-eclipse-temurin-17：2026-10-28 扫描报基座自带 guava 33.6.0-jre ----
   # CVE-2026-102554（HIGH，修复版 33.7.2）。这个 guava 是 Maven 发行包 lib/ 内的自有依赖，
@@ -85,11 +77,11 @@ vulnerabilities:
   # 解锁：上游 maven 基座重建后（docker run <base> ls lib/guava-*.jar 显示 ≥33.7.2）删掉本条。
   - id: CVE-2026-102554
     statement: "guava 33.6.0-jre（maven 基座 lib/ 自带）→ 33.7.2。仅 maven:3.9-eclipse-temurin-17 构建期基座；不进出货镜像；本仓依赖由根 pom 统一抬到 33.7.2-jre"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-54369
     statement: "libacl1 2.3.2-2+b1（HIGH，symlink traversal 提权），同基座引用；上游无修复版，出货侧 --only-upgrade libacl1 已至最新可用补丁；应用层不直接调用 libacl 文件系统操作，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   # ---- 2026-11-28：删除复核发现的跨生态遗漏（PR #895 CI fail-closed 自证）----
   # 原 brotli-libs 豁免条目是 id-only（无 pkg/version 限定），trivy 全局豁免语义同时罩住
@@ -103,25 +95,25 @@ vulnerabilities:
   #   扫描/跨线跃迁（与 #74 的 12-01 批同路径，不许挪日期）。
   - id: CVE-2026-111497
     statement: "libbrotli1 1.1.0-2build2 → 1.1.0-2ubuntu0.1（HIGH），maven:3.9-eclipse-temurin-17 基座引用（Ubuntu noble 线）；与已清的 brotli-libs@1.2.0-r1（alpine 半边）同 CVE 跨生态形态，系删除复核 fail-closed 自证后补登记"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-119373
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-119374
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式、CVE 利用需特制数据库输入，暴露面有限；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-119379
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式、CVE 利用需特制数据库输入，暴露面有限；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-16742
     statement: "libudev1 257.13-1~deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libudev1 已至最新可用补丁；容器无 udev 设备管理，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-124851
     statement: "libzstd1 1.5.7+dfsg-1 → 1.5.7+dfsg-1+deb13u1（HIGH），python:3.12-slim 基座引用（trixie，门禁去重后单扫 asset-exchange）；出货侧 --only-upgrade libzstd1 已补至修复版，出货镜像不在受影响区间"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   # ---- 2026-11-06：alpine:3.20 基座 musl 补丁水位漂移（PR #771 Security run 42297558888 实证）----
   # 现场：`Trivy Image Scan`（job 2026-11-06T21:33:10Z）报 1 个镜像 HIGH：
@@ -136,112 +128,98 @@ vulnerabilities:
   # 判据：docker run <base> 后 `apk info -v musl` 显示 ≥1.2.5-r4。
   - id: CVE-2026-107891
     statement: "musl / musl-utils 1.2.5-r3 → 1.2.5-r4，alpine:3.20 基座引用（ai-assistant/catalog/dqctl/infra-provider-baremetal 四个 Dockerfile 的运行时层）；四文件构建期 apk upgrade 已补 musl musl-utils，出货镜像不在受影响区间"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2025-69720
     statement: "ncurses-bin 6.5+20250216-2（HIGH，缓冲区溢出），同基座引用；上游无修复版，出货侧 --only-upgrade ncurses 族已至最新可用补丁；应用为 Python/FastAPI Web 服务、无 TTY 交互，ncurses 利用面不成立；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   # ---- maven:3.9-eclipse-temurin-17（18 个 Dockerfile 的构建阶段）----
   - id: CVE-2026-84782
     statement: "maven 3.9-eclipse-temurin-17（jdk-17.0.20.1+1, 2026-09-25）里 Ubuntu noble 的 openssl / libssl3t64 3.0.13-0ubuntu3.15 → 3.0.13-0ubuntu3.16；同线无更新构建 ⇒ 等镜像重建（构建阶段基座，不随产物出货）"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-107494
     statement: "openssl-provider-legacy（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-124709
     statement: "openssl-provider-legacy（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-9538
     statement: "perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-140230
     statement: "同上，tar 7.5.22 → 8.0.0（第三轮 DB 分批收录，PR #924 run 47022672208 sarif 实证）"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140231
     statement: "同上，tar 7.5.22 → 8.0.0（第三轮 DB 分批收录，PR #924 run 47022672208 sarif 实证）"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140234
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140235
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140236
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140238
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140239
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140240
     statement: "同上，tar 7.5.22 → 8.0.2"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140241
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140242
     statement: "同上，tar 7.5.22 → 7.5.24（同线修复）"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140244
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140245
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140246
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140247
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140248
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140249
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140250
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140251
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-140252
     statement: "同上，tar 7.5.22 → 8.0.0"
-    expired_at: 2026-12-15
-
-  # ---- 2026-11-30：跨线跃迁 node:24-alpine 的新暴露面（与已清的 npm 7 条同批处置）----
-  - id: CVE-2026-109383
-    statement: "同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2"
-    expired_at: 2026-12-15
-  - id: CVE-2026-109869
-    statement: "同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2"
-    expired_at: 2026-12-15
-  - id: CVE-2026-19534
-    statement: "同上，undici 6.28.0 → 6.28.1/7.29.1/8.10.2"
-    expired_at: 2026-12-15
-  - id: CVE-2026-87018
-    statement: "同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
   - id: CVE-2026-76642
     statement: "util-linux failed external mount helper（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade util-linux 族已至最新可用补丁；应用不调用 mount 辅助二进制，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-78408
     statement: "util-linux nsenter --join-cgroup leaks root（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade util-linux 族已至最新可用补丁；应用不调用 nsenter 二进制，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-78409
     statement: "util-linux X-mount.subdir detached-tree（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade util-linux 族已至最新可用补丁；应用不调用相关挂载二进制，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
   - id: CVE-2026-78410
     statement: "util-linux restricted bind mounts do not pin（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade util-linux 族已至最新可用补丁；应用不调用相关挂载二进制，利用面窄；风险接受，限期复核"
-    expired_at: 2026-12-15
+    expired_at: 2027-01-15
 
 # ==== 历史注记（原文保留；对应条目已不在册，仅供追溯）====
 # ---- eclipse-temurin:17-jre（CI 实际构建的 10 个运行层；另有 platform/encaps-layer/Dockerfile.multiarch
@@ -338,3 +316,12 @@ vulnerabilities:
 # busybox CVE-2026-140044（1.37.0-r31→r32）：4 个 alpine 基座 × 3 包形态同命中（前一轮 3 基座
 #   尚绿 ⇒ 当日新披露），新登记 1 水位；id-only 豁免罩全基座全包形态（brotli 跨生态先例同型）。
 # 本地复扫旁证：带现行豁免账扫 node:24-alpine（11-28 DB）0 命中=既有豁免未被本批改动破坏。
+# ---- 2026-12-04：12-15 批到期前复核（删除流清删 2 条 + 承重型续期重登记，非挪日期）----
+# 真容器直读（WSL docker run 各基座）：brace-expansion 5.0.12（> 修复线 5.0.11）、undici 6.29.1
+#   （= 修复线）⇒ 基座滚动已带修复版，删除 2 水位 / 6 CVE（102276/102278、109383/109869/19534/87018）。
+#   判据沿用「删除 CVE 条目按 FROM 清点 × 包族扫所有包形态」：npm 族仅 frontend/Dockerfile 的
+#   node:24-alpine 引用，无跨基座形态（brotli 跨生态先例同型核过）。
+# 承重型续期（expired_at 2026-12-15 → 2027-01-15，机制内重登记带证据非挪日期，同 #899 先例）：
+#   tar 7.5.22（< 8.0.0/7.5.24）、busybox 1.37.0-r31（< r32，4 基座同）、guava 33.6.0-jre（< 33.7.2）、
+#   libbrotli1 1.1.0-2build2（< 2ubuntu0.1）、libssl3t64 3.0.13-0ubuntu3.15（< .16）、musl 1.2.5-r3
+#   （< r4，构建期已补 FROM 口径）、其余风险接受组版本未变（上游无修复版）。

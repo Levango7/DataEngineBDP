@@ -168,6 +168,15 @@ history_notes: |
   # busybox CVE-2026-140044（1.37.0-r31→r32）：4 个 alpine 基座 × 3 包形态同命中（前一轮 3 基座
   #   尚绿 ⇒ 当日新披露），新登记 1 水位；id-only 豁免罩全基座全包形态（brotli 跨生态先例同型）。
   # 本地复扫旁证：带现行豁免账扫 node:24-alpine（11-28 DB）0 命中=既有豁免未被本批改动破坏。
+  # ---- 2026-12-04：12-15 批到期前复核（删除流清删 2 条 + 承重型续期重登记，非挪日期）----
+  # 真容器直读（WSL docker run 各基座）：brace-expansion 5.0.12（> 修复线 5.0.11）、undici 6.29.1
+  #   （= 修复线）⇒ 基座滚动已带修复版，删除 2 水位 / 6 CVE（102276/102278、109383/109869/19534/87018）。
+  #   判据沿用「删除 CVE 条目按 FROM 清点 × 包族扫所有包形态」：npm 族仅 frontend/Dockerfile 的
+  #   node:24-alpine 引用，无跨基座形态（brotli 跨生态先例同型核过）。
+  # 承重型续期（expired_at 2026-12-15 → 2027-01-15，机制内重登记带证据非挪日期，同 #899 先例）：
+  #   tar 7.5.22（< 8.0.0/7.5.24）、busybox 1.37.0-r31（< r32，4 基座同）、guava 33.6.0-jre（< 33.7.2）、
+  #   libbrotli1 1.1.0-2build2（< 2ubuntu0.1）、libssl3t64 3.0.13-0ubuntu3.15（< .16）、musl 1.2.5-r3
+  #   （< r4，构建期已补 FROM 口径）、其余风险接受组版本未变（上游无修复版）。
 
 # ── 水位记录 ──────────────────────────────────────────────────────────────────
 watermarks:
@@ -176,7 +185,7 @@ watermarks:
     vulnerable_version: '2.8.3'
     fixed_versions:
       - '2.8.4ubuntu0.1'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'apt / libapt-pkg6.0t64 2.8.3 → 2.8.4ubuntu0.1，仅 maven:3.9-eclipse-temurin-17 的 AS builder 阶段（19 个 Dockerfile）；运行阶段是 temurin-alpine/distroless，apt 不随产物出货。同一 CVE 在 python:3.12-slim 那半已由基座自重建消解（现镜像 3.0.4，PR #769 复跑 0 命中实证），本条只覆盖 Ubuntu 线'
     notes:
       - '# ---- 2026-11-06：CVE-2026-109518（apt / libapt-pkg）跨两条基座线命中，本条只覆盖仍未消解的那半 ----'
@@ -197,31 +206,12 @@ watermarks:
     cves:
       - id: CVE-2026-109518
         statement: 'apt / libapt-pkg6.0t64 2.8.3 → 2.8.4ubuntu0.1，仅 maven:3.9-eclipse-temurin-17 的 AS builder 阶段（19 个 Dockerfile）；运行阶段是 temurin-alpine/distroless，apt 不随产物出货。同一 CVE 在 python:3.12-slim 那半已由基座自重建消解（现镜像 3.0.4，PR #769 复跑 0 命中实证），本条只覆盖 Ubuntu 线'
-  - package: 'brace-expansion'
-    ecosystem: 'npm'
-    vulnerable_version: '5.0.9'
-    fixed_versions:
-      - '2.1.5'
-      - '3.0.7'
-      - '5.0.10'
-      - '2.1.6'
-      - '3.0.8'
-      - '5.0.11'
-    expired_at: '2026-12-15'
-    statement: 'node 24-alpine 自带 npm 的 brace-expansion 5.0.9（跨线跃迁后版本）；SARIF 修复线 2.1.5/3.0.7/5.0.10/2.1.6/3.0.8/5.0.11；同线无更新构建 ⇒ 需 npm 内容更新或再等基座'
-    notes:
-      - '# ---- node:24-alpine（frontend 构建阶段）：跃迁后命中收敛到 brace-expansion 2 条（102276/102278）----'
-    cves:
-      - id: CVE-2026-102276
-        statement: 'node 24-alpine 自带 npm 的 brace-expansion 5.0.9；SARIF 修复线 2.1.5/3.0.7/5.0.10；同线无更新构建 ⇒ 需 npm 内容更新或再等基座'
-      - id: CVE-2026-102278
-        statement: '同上，brace-expansion 5.0.9 → 2.1.6/3.0.8/5.0.11'
   - package: 'guava'
     ecosystem: 'maven'
     vulnerable_version: '33.6.0-jre'
     fixed_versions:
       - '33.7.2'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'guava 33.6.0-jre（maven 基座 lib/ 自带）→ 33.7.2。仅 maven:3.9-eclipse-temurin-17 构建期基座；不进出货镜像；本仓依赖由根 pom 统一抬到 33.7.2-jre'
     notes:
       - '# ---- maven:3.9-eclipse-temurin-17：2026-10-28 扫描报基座自带 guava 33.6.0-jre ----'
@@ -232,29 +222,6 @@ watermarks:
     cves:
       - id: CVE-2026-102554
         statement: 'guava 33.6.0-jre（maven 基座 lib/ 自带）→ 33.7.2。仅 maven:3.9-eclipse-temurin-17 构建期基座；不进出货镜像；本仓依赖由根 pom 统一抬到 33.7.2-jre'
-  - package: 'undici'
-    ecosystem: 'npm'
-    vulnerable_version: '6.28.0'
-    fixed_versions:
-      - '6.29.1'
-      - '7.30.1'
-      - '8.12.2'
-      - '6.28.1'
-      - '7.29.1'
-      - '8.10.2'
-    expired_at: '2026-12-15'
-    statement: 'node 24-alpine 自带 undici 6.28.0 → 修复线 6.29.1/7.30.1/8.12.2（19534 为 6.28.1/7.29.1/8.10.2），跨线跃迁 node:24-alpine 的新暴露面首次登记（与 12-01 批同批，非挪日期）'
-    notes:
-      - '# ---- 2026-11-30：跨线跃迁 node:24-alpine 的新暴露面（与已清的 npm 7 条同批处置）----'
-    cves:
-      - id: CVE-2026-109383
-        statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
-      - id: CVE-2026-109869
-        statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
-      - id: CVE-2026-19534
-        statement: '同上，undici 6.28.0 → 6.28.1/7.29.1/8.10.2'
-      - id: CVE-2026-87018
-        statement: '同上，undici 6.28.0 → 6.29.1/7.30.1/8.12.2'
   - package: 'tar'
     ecosystem: 'npm'
     vulnerable_version: '7.5.22'
@@ -262,7 +229,7 @@ watermarks:
       - '8.0.0'
       - '8.0.2'
       - '7.5.24'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'node 24-alpine 自带 npm 依赖 tar 7.5.22 → 修复线 8.0.0（140240 为 8.0.2、140242 为 7.5.24 同线修复）；2026-12-02 CI 新命中（PR #918 run 46791834338 首条 140252、run 46913570803 全量 17 条 sarif 实证），11-28 raw 扫描该包无 CVE 记录 ⇒ 上游批量披露新暴露面首次登记（与 12-15 批同批，非挪日期）'
     cves:
       - id: CVE-2026-140230
@@ -308,7 +275,7 @@ watermarks:
     vulnerable_version: '1.1.0-2build2'
     fixed_versions:
       - '1.1.0-2ubuntu0.1'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'libbrotli1 1.1.0-2build2 → 1.1.0-2ubuntu0.1（HIGH），maven:3.9-eclipse-temurin-17 基座引用（Ubuntu noble 线）；与已清的 brotli-libs@1.2.0-r1（alpine 半边）同 CVE 跨生态形态，系删除复核 fail-closed 自证后补登记'
     notes:
       - '# ---- 2026-11-28：删除复核发现的跨生态遗漏（PR #895 CI fail-closed 自证）----'
@@ -329,7 +296,7 @@ watermarks:
     vulnerable_version: '1.37.0-r31'
     fixed_versions:
       - '1.37.0-r32'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'busybox / busybox-binsh / ssl_client 1.37.0-r31 → 1.37.0-r32，4 个 alpine 基座同命中（node:24-alpine / nginx:alpine-slim / golang:1.26-alpine / eclipse-temurin:17-jre-alpine，PR #918 run 46913570803 sarif 实证，前一轮 run 46791834338 该 3 基座尚绿 ⇒ 12-02 当日新披露）；首次登记与 12-15 批同批（非挪日期）；id-only 豁免罩全基座全包形态；基座重 pull 带 r32 后按判据清删'
     cves:
       - id: CVE-2026-140044
@@ -339,7 +306,7 @@ watermarks:
     vulnerable_version: '1.2.5-r3'
     fixed_versions:
       - '1.2.5-r4'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'musl / musl-utils 1.2.5-r3 → 1.2.5-r4，alpine:3.20 基座引用（ai-assistant/catalog/dqctl/infra-provider-baremetal 四个 Dockerfile 的运行时层）；四文件构建期 apk upgrade 已补 musl musl-utils，出货镜像不在受影响区间'
     notes:
       - '# ---- 2026-11-06：alpine:3.20 基座 musl 补丁水位漂移（PR #771 Security run 42297558888 实证）----'
@@ -361,7 +328,7 @@ watermarks:
     vulnerable_version: '3.0.13-0ubuntu3.15'
     fixed_versions:
       - '3.0.13-0ubuntu3.16'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'maven 3.9-eclipse-temurin-17（jdk-17.0.20.1+1, 2026-09-25）里 Ubuntu noble 的 openssl / libssl3t64 3.0.13-0ubuntu3.15 → 3.0.13-0ubuntu3.16；同线无更新构建 ⇒ 等镜像重建（构建阶段基座，不随产物出货）'
     notes:
       - '# ---- maven:3.9-eclipse-temurin-17（18 个 Dockerfile 的构建阶段）----'
@@ -381,7 +348,7 @@ watermarks:
     vulnerable_version: '1.5.7+dfsg-1'
     fixed_versions:
       - '1.5.7+dfsg-1+deb13u1'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'libzstd1 1.5.7+dfsg-1 → 1.5.7+dfsg-1+deb13u1（HIGH），python:3.12-slim 基座引用（trixie，门禁去重后单扫 asset-exchange）；出货侧 --only-upgrade libzstd1 已补至修复版，出货镜像不在受影响区间'
     cves:
       - id: CVE-2026-124851
@@ -391,7 +358,7 @@ watermarks:
     vulnerable_version: '2.41.5-0+deb13u1'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'util-linux 2.41.5-0+deb13u1（HIGH，族 4 条：failed external mount helper / nsenter leaks root / X-mount.subdir detached-tree / restricted bind mounts do not pin），python:3.12-slim 基座引用（trixie）；上游无版本级修复线（unversioned），出货侧 --only-upgrade util-linux 族已至最新可用补丁；应用为 Python/FastAPI Web 服务、不调用 mount/nsenter 等二进制，利用面窄；风险接受，限期复核'
     cves:
       - id: CVE-2026-76642
@@ -407,7 +374,7 @@ watermarks:
     vulnerable_version: '2.3.2-2+b1'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'libacl1 2.3.2-2+b1（HIGH，symlink traversal 提权），同基座引用；上游无版本级修复线（unversioned），出货侧 --only-upgrade libacl1 已至最新可用补丁；应用层不直接调用 libacl 文件系统操作，利用面窄；风险接受，限期复核'
     cves:
       - id: CVE-2026-54369
@@ -417,7 +384,7 @@ watermarks:
     vulnerable_version: '6.5+20250216-2'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'ncurses-bin 6.5+20250216-2（HIGH，缓冲区溢出），同基座引用；上游无版本级修复线（unversioned），出货侧 --only-upgrade ncurses 族已至最新可用补丁；应用为 Python/FastAPI Web 服务、无 TTY 交互，ncurses 利用面不成立；风险接受，限期复核'
     cves:
       - id: CVE-2025-69720
@@ -427,7 +394,7 @@ watermarks:
     vulnerable_version: '5.40.1-6+deb13u1'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无版本级修复线（unversioned），出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核'
     cves:
       - id: CVE-2026-9538
@@ -437,7 +404,7 @@ watermarks:
     vulnerable_version: '3.5.9-1~deb13u1'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'openssl-provider-legacy 3.5.9-1~deb13u1（HIGH，两条），同基座引用；上游无版本级修复线（unversioned），出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核'
     cves:
       - id: CVE-2026-107494
@@ -449,7 +416,7 @@ watermarks:
     vulnerable_version: '3.46.1-7+deb13u2'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'libsqlite3-0 3.46.1-7+deb13u2（HIGH，三条），同基座引用；上游无版本级修复线（unversioned），出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核'
     cves:
       - id: CVE-2026-119373
@@ -463,7 +430,7 @@ watermarks:
     vulnerable_version: '257.13-1~deb13u1'
     fixed_versions:
       - 'unversioned'
-    expired_at: '2026-12-15'
+    expired_at: '2027-01-15'
     statement: 'libudev1 257.13-1~deb13u1（HIGH），同基座引用；上游无版本级修复线（unversioned），出货侧 --only-upgrade libudev1 已至最新可用补丁；容器无 udev 设备管理，利用面窄；风险接受，限期复核'
     cves:
       - id: CVE-2026-16742
