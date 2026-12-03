@@ -1,24 +1,12 @@
 # prod profile（Flyway + ddl-auto=validate）下的建表缺口基线
 # 由 scripts/check-prod-schema-coverage.py --write-baseline 生成；只减不增
 # 每条 = 某模块的持久单元里有、但本模块迁移没建的表
-- module: platform/encaps-tenant
-  - api_definition
-  - data_asset
-  - datasource
-  - develop_schedule
-  - gateway_api_key
-  - industry_template
-  - invite_codes
-  - knowledge_base
-  - knowledge_document
-  - knowledge_rag_strategy
-  - llm_eval_metric
-  - llm_finetune_task
-  - ml_inference_service
-  - ml_model
-  - project
-  - sec_mask_policy
-  - standard
-  - sync_task
-  - tenants
-  - user_registrations
+#
+# 2026-10-12：销账 platform/encaps-tenant 整块（原 20 条），见 KNOWN-FAILURES #63。
+# 销账理由（不是"改基线凑绿"）：该模块的 prod 已改为与 encaps-layer 共用
+# encaps_layer schema 且 flyway.enabled=false，其持久单元需要的 20 张表全部由
+# encaps-layer 的 V1 建表、quotas/workspaces 由其 V3 建表，缺口实际已消除。
+# 判据由"本模块迁移建了本模块持久单元的表"转为"所在 schema 的 Flyway owner 建了这些表"，
+# 该口径变化已在 KNOWN-FAILURES #63 的修法列同步记录。
+#
+# 当前无未闭环缺口。

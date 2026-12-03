@@ -21,14 +21,14 @@ spring:
     console:
       enabled: false
       path: /h2-console
-  # Flyway：仅生产/集成环境启用（prod profile 置 true）。
-  # dev 默认关闭：H2 + ddl-auto=update 零配置本地起库；
-  # 基线脚本是 PostgreSQL 方言，不能在 H2 上执行。
+  # Flyway：本模块不使用（2026-10-12，KNOWN-FAILURES #63）。
+  # 建表由 encaps-layer 负责：本模块的持久单元含 encaps-layer 的 20 张实体表
+  # （直接注入其 Repository），与它共用 encaps_layer schema；而"一个 schema 只允许一个
+  # Flyway owner"，否则两个模块各自的 V1 会在同一个 flyway_schema_history 上撞 checksum。
+  # 原 db/migration/encaps-tenant/{V1,V2} 已由 encaps-layer 的 V3 取代并移除。
+  # dev 本来也用不上：H2 + ddl-auto=update 零配置起库，而基线脚本是 PostgreSQL 方言。
   flyway:
-    enabled: ${FLYWAY_ENABLED:false}
-    locations: classpath:db/migration/encaps-tenant
-    validate-on-migrate: true
-    clean-disabled: true
+    enabled: false
 
 management:
   endpoints:

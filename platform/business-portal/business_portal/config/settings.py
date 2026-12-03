@@ -35,34 +35,46 @@ class Settings(BaseSettings):
     )
 
     # ---- server ----
+    # 驼峰字段必须显式写含前缀的 validation_alias（同 llmops/knowledge-engine）：pydantic-settings
+    # 只把「字段名（或别名）」大写后拼 env_prefix，驼峰字段会落成 BP_LOGLEVEL 等，与部署所用的
+    # BP_LOG_LEVEL / BP_STORE_TYPE / BP_MLFLOW_URI 不匹配 ⇒ 环境变量被静默忽略。
     host: str = Field(default="0.0.0.0", description="监听地址")
     port: int = Field(default=8088, ge=1, le=65535, description="监听端口")
-    logLevel: str = Field(default="info", description="日志级别")
+    logLevel: str = Field(default="info", validation_alias="BP_LOG_LEVEL", description="日志级别")
     reload: bool = Field(default=False, description="开发模式热重载")
 
     # ---- store ----
-    storeType: Literal["mock", "sqlite"] = Field(default="sqlite", description="存储类型: mock / sqlite")
+    storeType: Literal["mock", "sqlite"] = Field(
+        default="sqlite", validation_alias="BP_STORE_TYPE", description="存储类型: mock / sqlite"
+    )
     dbPath: str = Field(
         default="data/business_portal.db",
+        validation_alias="BP_DB_PATH",
         description="SQLite 数据库文件路径（storeType=sqlite 时生效）",
     )
 
     # ---- api ----
-    apiPrefix: str = Field(default="/api/v1", description="API 路由前缀")
+    apiPrefix: str = Field(default="/api/v1", validation_alias="BP_API_PREFIX", description="API 路由前缀")
 
     # ---- 业务参数 ----
     # 内部结算系数：成本 × 0.3 推财务（§11.5 定价模型）
-    internalFactor: float = Field(default=0.3, ge=0.0, le=1.0, description="内部结算系数")
+    internalFactor: float = Field(
+        default=0.3, ge=0.0, le=1.0, validation_alias="BP_INTERNAL_FACTOR", description="内部结算系数"
+    )
     # 预算软限制：true=超限告警不阻断，false=超限阻断
-    budgetSoftLimit: bool = Field(default=True, description="预算软限制开关")
+    budgetSoftLimit: bool = Field(
+        default=True, validation_alias="BP_BUDGET_SOFT_LIMIT", description="预算软限制开关"
+    )
 
     # ---- mlflow 指标采集 ----
     mlflowEnabled: bool = Field(
         default=False,
+        validation_alias="BP_MLFLOW_ENABLED",
         description="MLflow 指标采集开关：true 时从真实 MLflow 拉取 jobCount/accuracy",
     )
     mlflowUri: str = Field(
         default="http://localhost:5000",
+        validation_alias="BP_MLFLOW_URI",
         description="MLflow Tracking URI",
     )
 

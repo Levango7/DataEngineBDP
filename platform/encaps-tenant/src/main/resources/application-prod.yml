@@ -1,26 +1,43 @@
 # 生产环境 Profile（spring.profiles.active=prod）
 # 覆盖默认 H2 配置，切换到 PostgreSQL；JWT secret 必须外置。
 #
-# 注意：encaps-tenant 与 encaps-layer 存在同名表（租户/工作空间相关），
-# 二者共用 shuqing 库时必须用独立 schema（encaps_tenant）隔离，禁止落到 public。
+# 【2026-10-12 变更 · KNOWN-FAILURES #63】
+# 本模块曾用独立 schema（encaps_tenant）+ 自己的 Flyway，结果 prod 起不来：
+#   EncapsTenantApplication 是裸 @SpringBootApplication、包根与 encaps-layer 实体同根
+#   （com.levango7.dataenginebdp.encaps），而本模块直接注入了 encaps-layer 的
+#   TenantRepository / ProjectRepository / ApiDefinitionRepository / AssetRepository /
+#   DataSourceRepository / SyncTaskRepository ⇒ Hibernate 的持久单元收进了 encaps-layer
+#   的 20 张实体表，本模块迁移却只建自己的 quotas / workspaces 两张
+#   ⇒ ddl-auto=validate 报 `Schema validation: missing table [api_definition]`。
+#
+# 这不是"漏建表"，而是两个模块共用一套 JPA 领域（数据逻辑上就该是同一份）。
+# 因此改为：**与 encaps-layer 共用同一 schema，且一个 schema 只保留一个 Flyway owner**。
+#
+#   为什么不能"共用 schema 但两边都开 Flyway"：两个模块各有一份 V1__baseline.sql，
+#   会写进同一个 flyway_schema_history，后启动的那个必然报 migration checksum mismatch。
+#   所以把 DDL 统一交回 encaps-layer（它的 V3 已含 quotas / workspaces），本模块关掉 Flyway。
+#
+#   代价（如实记录）：encaps-layer 的 Flyway 从此也负责另外两个模块域的表。彻底解法是
+#   让本模块不再注入 encaps-layer 的 Repository（改走 REST），使其持久单元收缩到自己的
+#   实体——那属结构性重构，见 KNOWN-FAILURES #63。
+#
+# 本模块原有的 db/migration/encaps-tenant/{V1,V2} 已由 encaps-layer 的 V3 取代，
+# 请勿再以 FLYWAY_ENABLED=true 启动本模块。
 
 spring:
   datasource:
-    # 各服务共用 PostgreSQL 实例、各自独立 schema（避免与 encaps-layer 撞表名）
-    url: ${DB_URL:jdbc:postgresql://postgresql:5432/shuqing?currentSchema=encaps_tenant}
+    # 与 encaps-layer 共用同一 schema（encaps_layer）：同一套 JPA 领域，同一份数据。
+    url: ${DB_URL:jdbc:postgresql://postgresql:5432/shuqing?currentSchema=encaps_layer}
     username: ${DB_USERNAME:shuqing}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
-  # 建表由 Flyway 负责（db/migration/V1__baseline.sql），Hibernate 只校验不改表
+  # Flyway 关闭：建表由 encaps-layer 负责（其 V1/V2/V3 覆盖本 schema 全部表）。
+  # 开着会与 encaps-layer 的 V1 在同一个 flyway_schema_history 上撞 checksum。
   flyway:
-    enabled: true
-    schemas: ${FLYWAY_SCHEMA:encaps_tenant}
-    create-schemas: true
-    baseline-on-migrate: false
-    locations: classpath:db/migration/encaps-tenant
+    enabled: false
   jpa:
     hibernate:
-      # 生产默认 validate（表由迁移管理）；本地验证/初始化可用 DDL_AUTO=update 覆盖
+      # 生产默认 validate（表由 encaps-layer 的迁移管理）；本地验证/初始化可用 DDL_AUTO=update 覆盖
       ddl-auto: ${DDL_AUTO:validate}
     properties:
       hibernate:

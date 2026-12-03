@@ -41,35 +41,49 @@ class Settings(BaseSettings):
     # ---- server ----
     host: str = Field(default="0.0.0.0", description="监听地址")
     port: int = Field(default=8080, ge=1, le=65535, description="监听端口")
-    logLevel: str = Field(default="info", description="日志级别")
+    # 驼峰字段必须显式写含前缀的 validation_alias：pydantic-settings 只把「字段名（或别名）」
+    # 大写后拼 env_prefix，logLevel → 期望 KE_LOGLEVEL，与实际部署所用的 KE_LOG_LEVEL 不匹配
+    # ⇒ 环境变量被静默忽略（2.5.2 与 2.15.0 双版本实测；llmops 同型缺陷已修）。
+    logLevel: str = Field(default="info", validation_alias="KE_LOG_LEVEL", description="日志级别")
     reload: bool = Field(default=False, description="开发模式热重载")
 
     # ---- store ----
-    storeType: Literal["mock", "nebula"] = Field(default="nebula", description="图存储类型: mock / nebula")
+    storeType: Literal["mock", "nebula"] = Field(
+        default="nebula", validation_alias="KE_STORE_TYPE", description="图存储类型: mock / nebula"
+    )
 
     # ---- extractor ----
-    extractorType: Literal["mock", "llm"] = Field(default="llm", description="抽取器类型: mock / llm")
+    extractorType: Literal["mock", "llm"] = Field(
+        default="llm", validation_alias="KE_EXTRACTOR_TYPE", description="抽取器类型: mock / llm"
+    )
 
     # ---- nebula ----
-    nebulaHost: str = Field(default="127.0.0.1", description="NebulaGraph GraphD 主机")
-    nebulaPort: int = Field(default=9669, ge=1, le=65535, description="NebulaGraph GraphD 端口")
-    nebulaUser: str = Field(default="", description="NebulaGraph 用户名（生产环境必须通过 NEBULA_USER 环境变量设置）")
-    nebulaPassword: str = Field(
-        default="", description="NebulaGraph 密码（生产环境必须通过 NEBULA_PASSWORD 环境变量设置）"
+    nebulaHost: str = Field(default="127.0.0.1", validation_alias="KE_NEBULA_HOST", description="NebulaGraph GraphD 主机")
+    nebulaPort: int = Field(default=9669, ge=1, le=65535, validation_alias="KE_NEBULA_PORT", description="NebulaGraph GraphD 端口")
+    nebulaUser: str = Field(
+        default="", validation_alias="KE_NEBULA_USER", description="NebulaGraph 用户名（生产环境必须通过 NEBULA_USER 环境变量设置）"
     )
-    nebulaPoolSize: int = Field(default=10, ge=1, description="NebulaGraph 连接池大小")
+    nebulaPassword: str = Field(
+        default="",
+        validation_alias="KE_NEBULA_PASSWORD",
+        description="NebulaGraph 密码（生产环境必须通过 NEBULA_PASSWORD 环境变量设置）",
+    )
+    nebulaPoolSize: int = Field(
+        default=10, ge=1, validation_alias="KE_NEBULA_POOL_SIZE", description="NebulaGraph 连接池大小"
+    )
 
     # ---- llm ----
     llmGatewayUrl: str = Field(
         default="http://localhost:8080",
+        validation_alias="KE_LLM_GATEWAY_URL",
         description="LLM 网关地址",
     )
-    llmModel: str = Field(default="qwen2.5-7b-instruct", description="LLM 模型名")
-    llmApiKey: str = Field(default="", description="LLM 网关 API Key")
-    llmTimeout: float = Field(default=30.0, ge=1.0, description="LLM 请求超时(秒)")
+    llmModel: str = Field(default="qwen2.5-7b-instruct", validation_alias="KE_LLM_MODEL", description="LLM 模型名")
+    llmApiKey: str = Field(default="", validation_alias="KE_LLM_API_KEY", description="LLM 网关 API Key")
+    llmTimeout: float = Field(default=30.0, ge=1.0, validation_alias="KE_LLM_TIMEOUT", description="LLM 请求超时(秒)")
 
     # ---- api ----
-    apiPrefix: str = Field(default="/api/v1", description="API 路由前缀")
+    apiPrefix: str = Field(default="/api/v1", validation_alias="KE_API_PREFIX", description="API 路由前缀")
 
     @field_validator("logLevel")
     @classmethod
