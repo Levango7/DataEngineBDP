@@ -32,6 +32,9 @@ spec:
         env:
         - name: SERVER_PORT
           value: "8082"
+        # 本地 k3slab 演示用测试密钥；生产请走 helm charts（Secret 注入）
+        - name: JWT_SIGNING_KEY
+          value: "it-test-jwt-secret-at-least-32-bytes-long"
         readinessProbe:
           httpGet:
             path: /api/v1/health
