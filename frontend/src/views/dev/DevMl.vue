@@ -838,7 +838,7 @@ const versionRegisterVisible = ref(false),
   versionRegisterForm = reactive<{ version?: number; artifactUri: string; description: string }>({
     version: undefined,
     artifactUri: '',
-    description: '',
+    description: ''
   })
 function openVersionRegister() {
   versionRegisterForm.version = undefined
@@ -853,7 +853,7 @@ async function handleVersionRegister() {
     await llmopsApi.registerModelVersion(currentModel.value.id, {
       version: versionRegisterForm.version,
       artifactUri: versionRegisterForm.artifactUri.trim() || undefined,
-      description: versionRegisterForm.description || undefined,
+      description: versionRegisterForm.description || undefined
     })
     versionRegisterVisible.value = false
     ElMessage.success(t('devMl.versionRegister.success'))

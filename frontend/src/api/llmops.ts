@@ -164,7 +164,10 @@ export interface ModelVersionRegisterParams {
  * 注册模型版本（多模型发布：外部 artifactUri 直接注册可部署）
  * POST /llmops/models/{modelId}/versions
  */
-export function registerModelVersion(modelId: string, params: ModelVersionRegisterParams): Promise<unknown> {
+export function registerModelVersion(
+  modelId: string,
+  params: ModelVersionRegisterParams
+): Promise<unknown> {
   return post<unknown>(`${BASE}/models/${encodeURIComponent(modelId)}/versions`, params)
 }
 
