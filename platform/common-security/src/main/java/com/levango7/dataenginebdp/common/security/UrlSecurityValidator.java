@@ -30,13 +30,19 @@ public final class UrlSecurityValidator {
     }
 
     /**
-     * 校验服务端即将请求的 URL。
+     * 校验服务端即将请求的 URL，并返回钉 IP 用的公网 IP（DNS rebinding 钉 IP）。
+     *
+     * <p>校验语义不变（仅 http/https + 拒 userinfo + 发请求前 host 校验）。
+     * 返回值用于钉 IP：HTTP client 连接时直接用该 IP（不再自己解析域名），
+     * 消除「校验时公网、连接时内网」的 TOCTOU 窗口；SNI/证书校验仍按原域名。</p>
      *
      * @param url 完整 URL（含 scheme、host，可带 path/query）
+     * @return 钉 IP 用的公网 IP 字面量（host 为 IP 字面量时返回其本身；
+     *         域名时返回全 A/AAAA 解析通过后的第一个公网 IP）
      * @throws IllegalArgumentException 语法不合法、scheme 非 http/https、
      *                                  携带 userinfo、缺 host、或 host 落入禁止段
      */
-    public static void validateUrl(String url) {
+    public static String validateUrl(String url) {
         Objects.requireNonNull(url, "url 不可为 null");
         if (url.isBlank()) {
             throw new IllegalArgumentException("url 不可为空");
@@ -58,19 +64,20 @@ public final class UrlSecurityValidator {
         if (host == null || host.isBlank()) {
             throw new IllegalArgumentException("URL 缺少 host");
         }
-        validateHost(host);
+        return resolvePublicIp(host);
     }
 
     /**
-     * 校验目标主机地址。
+     * 校验目标主机地址，并返回钉 IP 用的公网 IP（与 validateHost 同语义，供钉 IP 用）。
      *
-     * <p>IP 字面量直接检查网段；域名解析所有 A/AAAA 记录，任一落入禁止段即拒
-     * （防 DNS rebinding：首次解析公网、后续解析内网的形态）。</p>
+     * <p>IP 字面量直接检查网段并返回其本身；域名解析所有 A/AAAA 记录，
+     * 任一落入禁止段即拒，全部通过后返回第一个公网 IP。</p>
      *
      * @param host 主机名或 IP 地址
+     * @return 钉 IP 用的公网 IP 字面量
      * @throws IllegalArgumentException host 为 null/空、无法解析、或落入禁止段
      */
-    public static void validateHost(String host) {
+    public static String resolvePublicIp(String host) {
         Objects.requireNonNull(host, "host 不可为 null");
         if (host.isBlank()) {
             throw new IllegalArgumentException("host 不可为空");
@@ -80,7 +87,7 @@ public final class UrlSecurityValidator {
             if (isBlockedIp(rawBytes)) {
                 throw new IllegalArgumentException("目标地址位于禁止访问的网段");
             }
-            return;
+            return host;
         }
         final InetAddress[] addresses;
         try {
@@ -93,6 +100,7 @@ public final class UrlSecurityValidator {
                 throw new IllegalArgumentException("主机名解析到禁止访问的地址");
             }
         }
+        return addresses[0].getHostAddress();
     }
 
     // ===== 内部实现 =====
