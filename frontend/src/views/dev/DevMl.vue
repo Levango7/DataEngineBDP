@@ -329,6 +329,11 @@
       :title="t('devMl.versionDrawer.title', { name: currentModel?.name || '' })"
       size="50%"
     >
+      <div style="margin-bottom: 12px; text-align: right">
+        <el-button type="primary" size="small" @click="openVersionRegister">
+          {{ t('devMl.versionRegister.actions.open') }}
+        </el-button>
+      </div>
       <el-table
         v-loading="versionsLoading"
         :data="versions"
@@ -363,6 +368,43 @@
         </el-table-column>
       </el-table>
     </el-drawer>
+
+    <!-- 弹窗：注册模型版本（llmops 契约：http(s) 直链或 s3:// 直接注册可部署） -->
+    <el-dialog
+      v-model="versionRegisterVisible"
+      :title="t('devMl.versionRegister.title', { name: currentModel?.name || '' })"
+      width="540px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="versionRegisterForm" label-width="110px" label-position="right">
+        <el-form-item :label="t('devMl.versionRegister.fields.version')" prop="version">
+          <el-input-number
+            v-model="versionRegisterForm.version"
+            :min="1"
+            :placeholder="t('devMl.versionRegister.fields.versionPlaceholder')"
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item :label="t('devMl.versionRegister.fields.artifactUri')" prop="artifactUri">
+          <el-input
+            v-model="versionRegisterForm.artifactUri"
+            :placeholder="t('devMl.versionRegister.fields.artifactUriPlaceholder')"
+            style="font-family: var(--ds-font-family-mono); font-size: var(--ds-font-size-xs)"
+          />
+        </el-form-item>
+        <el-form-item :label="t('devMl.versionRegister.fields.description')" prop="description">
+          <el-input v-model="versionRegisterForm.description" type="textarea" :rows="2" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="versionRegisterVisible = false">
+          {{ t('devMl.versionRegister.actions.cancel') }}
+        </el-button>
+        <el-button type="primary" :loading="versionRegistering" @click="handleVersionRegister">
+          {{ t('devMl.versionRegister.actions.submit') }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -370,8 +412,9 @@
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
-import { ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+import { ElMessageBox, ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import * as devMlApi from '@/api/dev-ml'
+import * as llmopsApi from '@/api/llmops'
 import type { TrainJob, MlModel, InferenceService, ModelVersion } from '@/api/dev-ml'
 import TrainPanel from './components/TrainPanel.vue'
 import ModelPanel from './components/ModelPanel.vue'
@@ -785,6 +828,41 @@ function openVersions(row: MlModel) {
     .finally(() => {
       versionsLoading.value = false
     })
+}
+
+// ── 注册模型版本（llmops 契约：http(s) 直链或 s3:// 直接注册可部署，G 线闭环） ──
+// 注：注册走 llmops 的模型注册表（deploy 按版本取独立模型文件）；
+// 本抽屉列表展示走 ml-platform（#133 迁移缝隙，归该线后续）。
+const versionRegisterVisible = ref(false),
+  versionRegistering = ref(false),
+  versionRegisterForm = reactive<{ version?: number; artifactUri: string; description: string }>({
+    version: undefined,
+    artifactUri: '',
+    description: '',
+  })
+function openVersionRegister() {
+  versionRegisterForm.version = undefined
+  versionRegisterForm.artifactUri = ''
+  versionRegisterForm.description = ''
+  versionRegisterVisible.value = true
+}
+async function handleVersionRegister() {
+  if (!currentModel.value) return
+  versionRegistering.value = true
+  try {
+    await llmopsApi.registerModelVersion(currentModel.value.id, {
+      version: versionRegisterForm.version,
+      artifactUri: versionRegisterForm.artifactUri.trim() || undefined,
+      description: versionRegisterForm.description || undefined,
+    })
+    versionRegisterVisible.value = false
+    ElMessage.success(t('devMl.versionRegister.success'))
+    openVersions(currentModel.value)
+  } catch {
+    ElMessage.error(t('devMl.versionRegister.failed'))
+  } finally {
+    versionRegistering.value = false
+  }
 }
 
 // ── 生命周期 ──────────────────────────────────────────

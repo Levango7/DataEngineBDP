@@ -150,6 +150,24 @@ export function registerModel(params: ModelRegisterParams): Promise<ModelRegistr
   return post<ModelRegistry>(`${BASE}/models`, params)
 }
 
+/** 模型版本注册参数（对齐 llmops routers/frontend：POST /models/{id}/versions） */
+export interface ModelVersionRegisterParams {
+  /** 版本号（可选，省略自动取下一个） */
+  version?: number
+  /** 模型 artifact 地址：http(s) 直链（注册期 SSRF 校验）或 s3://bucket/key（G 线 presign） */
+  artifactUri?: string
+  description?: string
+  sourceRunId?: string
+}
+
+/**
+ * 注册模型版本（多模型发布：外部 artifactUri 直接注册可部署）
+ * POST /llmops/models/{modelId}/versions
+ */
+export function registerModelVersion(modelId: string, params: ModelVersionRegisterParams): Promise<unknown> {
+  return post<unknown>(`${BASE}/models/${encodeURIComponent(modelId)}/versions`, params)
+}
+
 /**
  * 获取评估指标
  * GET /llmops/eval-metrics
