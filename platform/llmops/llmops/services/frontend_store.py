@@ -129,6 +129,24 @@ class FrontendContractStore:
                     return dict(svc)
         return None
 
+    def patch_inference_signed_at_cas(
+        self, tenant: str, service_id: str, old_signed_at: str, new_signed_at: str
+    ) -> bool:
+        """modelUrlSignedAt 的 compare-and-swap（HA 重签去重锁；与 PG 版同语义）.
+
+        仅当视图当前 modelUrlSignedAt == old_signed_at 时才更新为 new_signed_at
+        （缺键按空串处理，与 PG 的 coalesce 对齐），命中返回 True；否则返回 False
+        （另一 replica 已抢先改写 ⇒ 调用方跳过重签，避免多副本互相覆盖）。
+        """
+        with self._lock:
+            for svc in self._inference.get(tenant, []):
+                if svc.get("id") == service_id:
+                    if (svc.get("modelUrlSignedAt") or "") != old_signed_at:
+                        return False
+                    svc["modelUrlSignedAt"] = new_signed_at
+                    return True
+        return False
+
     def stop_inference(self, tenant: str, service_id: str) -> Optional[dict[str, Any]]:
         with self._lock:
             for svc in self._inference.get(tenant, []):

@@ -548,6 +548,11 @@ class KubernetesInferenceOrchestrator:
         if allowed and loc.bucket not in allowed:
             logger.warning("重签跳过（svc=%s）：bucket 不在收紧后的白名单内", svc_id)
             return
+        # HA 去重锁（PG 行级 CAS）：仅能把 signedAt 从旧值改成 now 的 replica 才执行
+        # 重签——多副本同轮判定都命中 TTL 窗口时，只有一个 CAS 命中，其余跳过
+        # （避免重复签名与 Secret 互相覆盖；RBAC 无需新增 get Secret）。
+        if not self._store.patch_inference_signed_at_cas(tenant, svc_id, raw, now.isoformat()):
+            return  # 另一 replica 已抢先重签（或窗口被抢占），跳过
         try:
             url = _presign_s3_get_object(loc, cfg, now=now)
             patch = {
@@ -563,9 +568,10 @@ class KubernetesInferenceOrchestrator:
                     self._k8s.create_namespaced_secret(namespace=self._ns, body=sbody)
                 else:
                     raise
-            # signedAt 原子进视图（独立字段，不改 status_patch_from_deployment 状态口径）
-            self._store.patch_inference(tenant, svc_id, {"modelUrlSignedAt": now.isoformat()})
+            # signedAt 已由 CAS 占先写入 now（视图即新值，无需再 patch_inference）
         except Exception as exc:  # noqa: BLE001
+            # 失败回滚：仅占有者能把 signedAt 从 now 改回旧值 ⇒ 下轮/其他 replica 可重试
+            self._store.patch_inference_signed_at_cas(tenant, svc_id, now.isoformat(), raw)
             logger.warning("重签失败（svc=%s, %s），下轮重试", svc_id, type(exc).__name__)
 
     def reconcile(self) -> None:

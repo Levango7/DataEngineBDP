@@ -250,6 +250,28 @@ class PostgresFrontendContractStore(FrontendContractStore):
         """按 service_id 合并补丁字段（orchestrator/reconcile 对账通道；单条原子 UPDATE）."""
         return self._merge_inference(tenant, service_id, patch)
 
+    def patch_inference_signed_at_cas(
+        self, tenant: str, service_id: str, old_signed_at: str, new_signed_at: str
+    ) -> bool:
+        """modelUrlSignedAt 的 compare-and-swap（HA 重签去重锁；与内存版同语义）.
+
+        单条原子 UPDATE：仅当 payload 里 modelUrlSignedAt == old_signed_at 才命中
+        （coalesce 把缺键/NULL 归一为空串，与内存版的「缺键按空串」对齐）。
+        命中（RETURNING 有行）= True；未命中 = False（另一 replica 已抢先改写 ⇒
+        调用方跳过重签，避免多副本互相覆盖）。全部值走参数绑定。
+        """
+        with self._pool.connection() as conn:
+            row = conn.execute(
+                "UPDATE llmops_frontend_inference "
+                "SET payload = payload || %s::jsonb, updated_at = now() "
+                "WHERE tenant_id = %s AND entity_id = %s "
+                "AND coalesce(payload->>'modelUrlSignedAt', '') = %s "
+                "RETURNING entity_id",
+                [json.dumps({"modelUrlSignedAt": new_signed_at}), tenant, service_id, old_signed_at],
+            ).fetchone()
+            conn.commit()
+        return row is not None
+
     def stop_inference(self, tenant: str, service_id: str) -> Optional[dict[str, Any]]:
         return self._merge_inference(
             tenant,
