@@ -42,8 +42,8 @@ public class AbacController {
                 ? LocalTime.now()
                 : LocalTime.parse(request.time());
         AbacDecisionResult result = service.decide(
-                request.role(), request.objectLevel(), request.action(),
-                time, request.sourceIp());
+                request.role(), request.department(), request.objectLevel(),
+                request.action(), time, request.sourceIp());
         return ResponseEntity.ok(result);
     }
 

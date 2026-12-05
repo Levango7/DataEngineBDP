@@ -43,6 +43,7 @@ public record AbacPolicy(
             @JsonProperty("policy_id") String policyId,
             @JsonProperty("policy_type") String policyType,
             @JsonProperty("subject_role") String subjectRole,
+            @JsonProperty("subject_department") List<String> subjectDepartment,
             @JsonProperty("object_level") List<String> objectLevel,
             List<String> action,
             String condition,

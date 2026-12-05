@@ -52,4 +52,12 @@ public class SqlExecuteRequest {
      * 带 {@code source_ip NOT IN} 条件的规则按「条件不满足需 IP」处理。</p>
      */
     private String sourceIp;
+
+    /**
+     * 主体部门（ABAC 部门属性源用；可空）。
+     *
+     * <p>当前由调用方显式传入；Keycloak {@code department} claim 的
+     * 自动解析属后续刀（如实登记未接）。</p>
+     */
+    private String department;
 }

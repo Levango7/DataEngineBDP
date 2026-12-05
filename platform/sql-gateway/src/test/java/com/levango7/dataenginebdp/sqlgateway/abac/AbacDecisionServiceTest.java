@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -91,5 +92,36 @@ class AbacDecisionServiceTest {
         assertThatThrownBy(() -> unconfigured.decide(
                 "public_user", "L1", "READ", LocalTime.NOON, "10.0.0.1"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("部门属性匹配 → ALLOWED；部门不符 → DENIED")
+    void departmentMatch() {
+        AbacPolicy.Policy deptPolicy = new AbacPolicy.Policy(
+                "allow_finance_l2", "ALLOW", null,
+                List.of("finance"), List.of("L2"), List.of("READ"),
+                null, 10);
+        AbacPolicy.AccessControl ac = new AbacPolicy.AccessControl(
+                null, List.of(deptPolicy), null);
+        AbacPolicy policy = new AbacPolicy(ac);
+        AbacDecisionService svc = new AbacDecisionService(policy);
+
+        AbacDecisionResult hit = svc.decide(
+                "dept_user", "finance", "L2", "READ",
+                LocalTime.NOON, "10.0.0.1");
+        assertThat(hit.decision()).isEqualTo(AbacDecision.ALLOW);
+        assertThat(hit.matchedPolicyId()).isEqualTo("allow_finance_l2");
+
+        AbacDecisionResult miss = svc.decide(
+                "dept_user", "hr", "L2", "READ",
+                LocalTime.NOON, "10.0.0.1");
+        assertThat(miss.decision()).isEqualTo(AbacDecision.DENY);
+        assertThat(miss.matchedPolicyId()).isNull();
+
+        // 部门为 null 时不匹配带部门约束的策略
+        AbacDecisionResult nullDept = svc.decide(
+                "dept_user", null, "L2", "READ",
+                LocalTime.NOON, "10.0.0.1");
+        assertThat(nullDept.decision()).isEqualTo(AbacDecision.DENY);
     }
 }

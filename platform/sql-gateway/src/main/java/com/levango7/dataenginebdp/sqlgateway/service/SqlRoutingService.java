@@ -245,7 +245,8 @@ public class SqlRoutingService {
         // DENY 则拒绝下发后端（fail-closed）。守卫未激活时跳过，不影响主链路。
         if (abacQueryGuard != null) {
             com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome outcome =
-                    abacQueryGuard.evaluate(sql, request.getSourceIp());
+                    abacQueryGuard.evaluateWithDepartment(sql,
+                            request.getDepartment(), request.getSourceIp());
             if (outcome
                     == com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome.DENIED) {
                 log.warn("queryId={} ABAC 查询守卫拒绝 tenant={} sql={}",
