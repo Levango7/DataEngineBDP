@@ -65,6 +65,11 @@ sql-gateway:
   abac:
     # 政务 ABAC 策略源；为空时决策端点 fail-closed（503）
     policy-path: ${SQL_GATEWAY_ABAC_POLICY_PATH:}
+    # 查询路径 ABAC 守卫（opt-in，默认关）；开启且策略源已配置时
+    # 对只读 SQL 下发后端前做属性基访问决策，DENY 拒绝下发
+    query-guard-enabled: ${SQL_GATEWAY_ABAC_QUERY_GUARD_ENABLED:false}
+    # 表→数据分级映射源（政务 data-classification.yaml 的 table_classification）
+    classification-path: ${SQL_GATEWAY_ABAC_CLASSIFICATION_PATH:}
   backends:
     trino:
       url: ${TRINO_URL:http://trino-service:8080}
