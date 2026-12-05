@@ -70,6 +70,12 @@ sql-gateway:
     query-guard-enabled: ${SQL_GATEWAY_ABAC_QUERY_GUARD_ENABLED:false}
     # 表→数据分级映射源（政务 data-classification.yaml 的 table_classification）
     classification-path: ${SQL_GATEWAY_ABAC_CLASSIFICATION_PATH:}
+  masking:
+    # 查询结果动态脱敏（opt-in，默认关）；开启且规则源已配置时
+    # 对成功响应按角色+字段分级做结果集掩码
+    enabled: ${SQL_GATEWAY_MASKING_ENABLED:false}
+    # 脱敏规则源（政务 desensitize-rules.yaml 的 desensitize_rules）
+    rules-path: ${SQL_GATEWAY_MASKING_RULES_PATH:}
   backends:
     trino:
       url: ${TRINO_URL:http://trino-service:8080}
