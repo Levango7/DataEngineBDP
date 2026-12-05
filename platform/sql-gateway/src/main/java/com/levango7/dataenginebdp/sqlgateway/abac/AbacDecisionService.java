@@ -47,13 +47,6 @@ public class AbacDecisionService {
         }
     }
 
-    /**
-     * 测试/直连构造。
-     */
-    public AbacDecisionService(AbacPolicy policy) {
-        this.policy = policy;
-    }
-
     public boolean isConfigured() {
         return policy != null && policy.accessControl() != null
                 && policy.accessControl().policies() != null;
