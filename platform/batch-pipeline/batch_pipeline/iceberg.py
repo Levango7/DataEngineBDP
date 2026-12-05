@@ -49,7 +49,7 @@ def _get_iceberg_catalog(cfg: dict[str, Any]) -> Any:
         from pyiceberg.catalog import load_catalog  # lazy import
     except ImportError as e:
         raise RuntimeError(
-            "pyiceberg is required for storage.backend='iceberg' " "(install: pip install --pre pyiceberg==0.12.0rc1)"
+            "pyiceberg is required for storage.backend='iceberg' " '(install: pip install "pyiceberg>=0.12.0,<0.13")'
         ) from e
     ice_cfg = cfg.get("storage", {}).get("iceberg", {}) or {}
     # 缺省名须是合法 Spark 标识符（无连字符）：spark 路径的 INSERT OVERWRITE
@@ -316,8 +316,11 @@ def iceberg_snapshot_diff(
         current = table.current_snapshot()
         to_snapshot = current.snapshot_id if current else None
         if to_snapshot is None:
-            # 空表（无任何 snapshot）：incremental_append_scan 对 None 边界行为
-            # 未定义（pyiceberg 预发布版），直接返回空增量
+            # 空表（无任何 snapshot）：无 current snapshot ⇒ 没有可用的 to 边界。
+            # 实测（2026-12-06，pyiceberg 0.12.0 与 0.12.0rc1 行为逐项一致）：
+            # incremental_append_scan(from=None, to=None) 在空表上返回 0 行、不抛异常。
+            # 这里仍显式返回空增量，不把结果押在"None 边界语义"上——该语义非公开契约，
+            # 且 <0.13 上界之外的 0.13 行为未经验证。
             return {
                 "from_snapshot": from_snapshot,
                 "to_snapshot": None,

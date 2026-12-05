@@ -170,7 +170,7 @@
       "spark_extensions": "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
       "spark_catalog_class": "org.apache.iceberg.spark.SparkCatalog",
       "properties": {
-        "pyiceberg": "0.12.0rc1",
+        "pyiceberg": "0.12.0",
         "iceberg_spark_runtime": "iceberg-spark-runtime-4.1_2.13-1.11.0.jar",
         "iceberg_aws_bundle": "iceberg-aws-bundle-1.11.0.jar",
         "spark_compat": "spark-4.1.0+iceberg-1.11.0+scala-2.13",
