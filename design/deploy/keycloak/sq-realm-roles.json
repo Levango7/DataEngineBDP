@@ -62,6 +62,14 @@
         "attributes": {
           "grants": ["POST /api/v1/sql/routes"]
         }
+      },
+      {
+        "name": "MCP_GOVERNANCE_WRITER",
+        "description": "MCP 治理写权限：可注册/停用 MCP 服务器（McpGovernanceController 的 POST /api/v1/mcp/servers 与 POST /api/v1/mcp/servers/{id}/disable）",
+        "composite": false,
+        "attributes": {
+          "grants": ["POST /api/v1/mcp/servers", "POST /api/v1/mcp/servers/{id}/disable"]
+        }
       }
     ]
   },
