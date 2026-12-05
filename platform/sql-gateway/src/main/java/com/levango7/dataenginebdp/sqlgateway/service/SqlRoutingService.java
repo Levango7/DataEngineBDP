@@ -109,6 +109,22 @@ public class SqlRoutingService {
     }
 
     /**
+     * 列级访问守卫（可选注入；未注入时结果集原样返回）。
+     */
+    private com.levango7.dataenginebdp.sqlgateway.abac.ColumnAccessGuard columnAccessGuard;
+
+    /**
+     * 注入列级访问守卫（Spring 自动装配；可选依赖）。
+     *
+     * @param columnAccessGuard 列级访问守卫
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setColumnAccessGuard(
+            com.levango7.dataenginebdp.sqlgateway.abac.ColumnAccessGuard columnAccessGuard) {
+        this.columnAccessGuard = columnAccessGuard;
+    }
+
+    /**
      * 执行策略配置（只读门禁/行数上限）。
      * <p>可选注入：未注入（单测直连构造器）时使用默认实例，行为与历史版本一致；
      * Spring 运行时由 application.yml 的 {@code sql-gateway.execute} 提供安全默认。</p>
@@ -260,8 +276,8 @@ public class SqlRoutingService {
                 log.info("queryId={} 命中查询缓存 key={}", queryId, cacheKey);
                 // 返回副本并标记 cached（不污染缓存对象：缓存对象被多请求共享，
                 // 直接 setCached(true) 会让并发请求/首次请求也读到 cached=true）
-                // 缓存存原始结果，脱敏按请求角色在出缓存后做（不同角色掩码不同）
-                return maskIfActive(copyResponse(cached, true));
+                // 缓存存原始结果，脱敏与列级过滤均按请求角色在出缓存后做
+                return filterColumns(maskIfActive(copyResponse(cached, true)));
             }
             try {
                 SqlExecuteResponse response = doExecute(targetEngine, sql, tenantId,
@@ -269,13 +285,13 @@ public class SqlRoutingService {
                 if (response != null && "SUCCESS".equals(response.getStatus()) && cache != null) {
                     cache.put(cacheKey, response);
                 }
-                return maskIfActive(response);
+                return filterColumns(maskIfActive(response));
             } finally {
                 // doExecute 内部已记录 metering
             }
         }
-        return maskIfActive(doExecute(targetEngine, sql, tenantId, effectiveLimit, queryId, start,
-                request.getParams()));
+        return filterColumns(maskIfActive(doExecute(targetEngine, sql, tenantId,
+                effectiveLimit, queryId, start, request.getParams())));
     }
 
     /** 动态脱敏（opt-in）：未注入或未激活时原样返回。 */
@@ -290,6 +306,38 @@ public class SqlRoutingService {
             log.warn("动态脱敏失败(忽略，返回原始结果): err={}", e.getMessage());
             return response;
         }
+    }
+
+    /** 列级访问过滤（opt-in）：未注入或未激活时原样返回。 */
+    private SqlExecuteResponse filterColumns(SqlExecuteResponse response) {
+        if (columnAccessGuard == null || !columnAccessGuard.isActive()) {
+            return response;
+        }
+        try {
+            return columnAccessGuard.filter(response, resolveRole());
+        } catch (Exception e) {
+            // 列级过滤失败绝不影响查询主链路：返回原始结果并告警
+            log.warn("列级访问过滤失败(忽略，返回原始结果): err={}", e.getMessage());
+            return response;
+        }
+    }
+
+    /** 从 Spring Security 上下文解析角色（去 ROLE_ 前缀）。 */
+    private String resolveRole() {
+        org.springframework.security.core.Authentication auth =
+                org.springframework.security.core.context.SecurityContextHolder
+                        .getContext().getAuthentication();
+        if (auth == null) {
+            return null;
+        }
+        for (org.springframework.security.core.GrantedAuthority authority
+                : auth.getAuthorities()) {
+            String name = authority.getAuthority();
+            if (name != null && name.startsWith("ROLE_")) {
+                return name.substring("ROLE_".length());
+            }
+        }
+        return null;
     }
 
     /**

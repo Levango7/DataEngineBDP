@@ -70,6 +70,11 @@ sql-gateway:
     query-guard-enabled: ${SQL_GATEWAY_ABAC_QUERY_GUARD_ENABLED:false}
     # 表→数据分级映射源（政务 data-classification.yaml 的 table_classification）
     classification-path: ${SQL_GATEWAY_ABAC_CLASSIFICATION_PATH:}
+    # 列级访问守卫（opt-in，默认关）；开启且策略源已配置时
+    # 对成功响应移除当前角色无权访问的整列（列级 DENY）
+    column-access-enabled: ${SQL_GATEWAY_ABAC_COLUMN_ACCESS_ENABLED:false}
+    # 列访问策略源（YAML：column_access 列表，column + allowed_roles）
+    column-access-path: ${SQL_GATEWAY_ABAC_COLUMN_ACCESS_PATH:}
   masking:
     # 查询结果动态脱敏（opt-in，默认关）；开启且规则源已配置时
     # 对成功响应按角色+字段分级做结果集掩码
