@@ -30,5 +30,6 @@
   "infra-provider-cloud": 10,
   "master-data": 100,
   "data-standard": 93,
-  "billing": 99
+  "billing": 99,
+  "mcp-governance": 70
 }
