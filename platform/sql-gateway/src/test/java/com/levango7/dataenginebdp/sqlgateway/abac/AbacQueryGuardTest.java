@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -108,5 +109,27 @@ class AbacQueryGuardTest {
         assertThat(guard.evaluate(
                 "SELECT * FROM government_service", "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.SKIPPED);
+    }
+
+    @Test
+    @DisplayName("部门属性：匹配部门 ALLOWED，不符 DENIED")
+    void departmentMatch() {
+        AbacPolicy.Policy deptPolicy = new AbacPolicy.Policy(
+                "allow_finance_l2", "ALLOW", null,
+                List.of("finance"), List.of("L2"), List.of("READ"),
+                null, 10);
+        AbacPolicy.AccessControl ac = new AbacPolicy.AccessControl(
+                null, List.of(deptPolicy), null);
+        AbacDecisionService svc = new AbacDecisionService(new AbacPolicy(ac));
+        AbacQueryGuard guard = new AbacQueryGuard(svc, true, CLASSIFICATION);
+
+        assertThat(guard.evaluate(
+                "SELECT * FROM population_structure",
+                "dept_user", "finance", "10.0.0.1", LocalTime.of(12, 0)))
+                .isEqualTo(AbacQueryGuard.Outcome.ALLOWED);
+        assertThat(guard.evaluate(
+                "SELECT * FROM population_structure",
+                "dept_user", "hr", "10.0.0.1", LocalTime.of(12, 0)))
+                .isEqualTo(AbacQueryGuard.Outcome.DENIED);
     }
 }
