@@ -93,6 +93,22 @@ public class SqlRoutingService {
     }
 
     /**
+     * 动态脱敏服务（可选注入；未注入时结果集原样返回）。
+     */
+    private com.levango7.dataenginebdp.sqlgateway.masking.DynamicMaskingService dynamicMaskingService;
+
+    /**
+     * 注入动态脱敏服务（Spring 自动装配；可选依赖）。
+     *
+     * @param dynamicMaskingService 动态脱敏服务
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setDynamicMaskingService(
+            com.levango7.dataenginebdp.sqlgateway.masking.DynamicMaskingService dynamicMaskingService) {
+        this.dynamicMaskingService = dynamicMaskingService;
+    }
+
+    /**
      * 执行策略配置（只读门禁/行数上限）。
      * <p>可选注入：未注入（单测直连构造器）时使用默认实例，行为与历史版本一致；
      * Spring 运行时由 application.yml 的 {@code sql-gateway.execute} 提供安全默认。</p>
@@ -244,7 +260,8 @@ public class SqlRoutingService {
                 log.info("queryId={} 命中查询缓存 key={}", queryId, cacheKey);
                 // 返回副本并标记 cached（不污染缓存对象：缓存对象被多请求共享，
                 // 直接 setCached(true) 会让并发请求/首次请求也读到 cached=true）
-                return copyResponse(cached, true);
+                // 缓存存原始结果，脱敏按请求角色在出缓存后做（不同角色掩码不同）
+                return maskIfActive(copyResponse(cached, true));
             }
             try {
                 SqlExecuteResponse response = doExecute(targetEngine, sql, tenantId,
@@ -252,13 +269,27 @@ public class SqlRoutingService {
                 if (response != null && "SUCCESS".equals(response.getStatus()) && cache != null) {
                     cache.put(cacheKey, response);
                 }
-                return response;
+                return maskIfActive(response);
             } finally {
                 // doExecute 内部已记录 metering
             }
         }
-        return doExecute(targetEngine, sql, tenantId, effectiveLimit, queryId, start,
-                request.getParams());
+        return maskIfActive(doExecute(targetEngine, sql, tenantId, effectiveLimit, queryId, start,
+                request.getParams()));
+    }
+
+    /** 动态脱敏（opt-in）：未注入或未激活时原样返回。 */
+    private SqlExecuteResponse maskIfActive(SqlExecuteResponse response) {
+        if (dynamicMaskingService == null || !dynamicMaskingService.isActive()) {
+            return response;
+        }
+        try {
+            return dynamicMaskingService.mask(response);
+        } catch (Exception e) {
+            // 脱敏失败绝不影响查询主链路：返回原始结果并告警
+            log.warn("动态脱敏失败(忽略，返回原始结果): err={}", e.getMessage());
+            return response;
+        }
     }
 
     /**
