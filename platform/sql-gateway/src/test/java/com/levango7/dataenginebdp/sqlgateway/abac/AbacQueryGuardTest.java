@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.time.LocalTime;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,7 +37,7 @@ class AbacQueryGuardTest {
         AbacQueryGuard guard = new AbacQueryGuard(service(), false, CLASSIFICATION);
         assertThat(guard.isActive()).isFalse();
         assertThat(guard.evaluate(
-                "SELECT * FROM government_service", "public_user", "10.0.0.1"))
+                "SELECT * FROM government_service", "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.SKIPPED);
     }
 
@@ -44,7 +45,7 @@ class AbacQueryGuardTest {
     @DisplayName("公众用户读 L1 公开表 → ALLOWED")
     void publicReadL1_shouldAllow() throws IOException {
         assertThat(activeGuard().evaluate(
-                "SELECT * FROM government_service", "public_user", "10.0.0.1"))
+                "SELECT * FROM government_service", "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.ALLOWED);
     }
 
@@ -52,7 +53,7 @@ class AbacQueryGuardTest {
     @DisplayName("公众用户读 L2 内部表 → DENIED")
     void publicReadL2_shouldDeny() throws IOException {
         assertThat(activeGuard().evaluate(
-                "SELECT * FROM population_structure", "public_user", "10.0.0.1"))
+                "SELECT * FROM population_structure", "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.DENIED);
     }
 
@@ -60,7 +61,7 @@ class AbacQueryGuardTest {
     @DisplayName("政务管理员读 L4 审计表 → DENIED")
     void adminReadL4_shouldDeny() throws IOException {
         assertThat(activeGuard().evaluate(
-                "SELECT * FROM audit_log", "gov_admin", "10.0.0.1"))
+                "SELECT * FROM audit_log", "gov_admin", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.DENIED);
     }
 
@@ -68,7 +69,7 @@ class AbacQueryGuardTest {
     @DisplayName("审计员读 L4 审计表 → ALLOWED")
     void auditorReadL4_shouldAllow() throws IOException {
         assertThat(activeGuard().evaluate(
-                "SELECT * FROM audit_log", "auditor", "10.0.0.1"))
+                "SELECT * FROM audit_log", "auditor", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.ALLOWED);
     }
 
@@ -78,7 +79,7 @@ class AbacQueryGuardTest {
         assertThat(activeGuard().evaluate(
                 "SELECT g.name, p.total FROM government_service g "
                         + "JOIN population_structure p ON g.id = p.service_id",
-                "public_user", "10.0.0.1"))
+                "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.DENIED);
     }
 
@@ -86,7 +87,7 @@ class AbacQueryGuardTest {
     @DisplayName("未登记分级的表 → DENIED（fail-closed）")
     void unregisteredTable_shouldDeny() throws IOException {
         assertThat(activeGuard().evaluate(
-                "SELECT * FROM unknown_table", "gov_admin", "10.0.0.1"))
+                "SELECT * FROM unknown_table", "gov_admin", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.DENIED);
     }
 
@@ -94,7 +95,7 @@ class AbacQueryGuardTest {
     @DisplayName("无表 SQL（如 SELECT 1）→ ALLOWED")
     void tablelessSql_shouldAllow() throws IOException {
         assertThat(activeGuard().evaluate(
-                "SELECT 1", "public_user", "10.0.0.1"))
+                "SELECT 1", "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.ALLOWED);
     }
 
@@ -105,7 +106,7 @@ class AbacQueryGuardTest {
         AbacQueryGuard guard = new AbacQueryGuard(unconfigured, true, CLASSIFICATION);
         assertThat(guard.isActive()).isFalse();
         assertThat(guard.evaluate(
-                "SELECT * FROM government_service", "public_user", "10.0.0.1"))
+                "SELECT * FROM government_service", "public_user", "10.0.0.1", LocalTime.of(12, 0)))
                 .isEqualTo(AbacQueryGuard.Outcome.SKIPPED);
     }
 }

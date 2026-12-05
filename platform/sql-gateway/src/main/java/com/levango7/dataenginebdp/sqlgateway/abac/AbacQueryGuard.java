@@ -14,6 +14,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -93,6 +94,7 @@ public class AbacQueryGuard {
 
     private final Map<String, String> tableClassification = new HashMap<>();
 
+    @Autowired
     public AbacQueryGuard(AbacDecisionService abacDecisionService) {
         this.abacDecisionService = abacDecisionService;
     }
@@ -162,13 +164,20 @@ public class AbacQueryGuard {
      * @return 判定结果
      */
     public Outcome evaluate(String sql, String sourceIp) {
-        return evaluate(sql, resolveRole(), sourceIp);
+        return evaluate(sql, resolveRole(), sourceIp, LocalTime.now());
     }
 
     /**
      * 对一条只读 SQL 做 ABAC 决策（显式角色，供测试/直连）。
      */
     public Outcome evaluate(String sql, String role, String sourceIp) {
+        return evaluate(sql, role, sourceIp, LocalTime.now());
+    }
+
+    /**
+     * 对一条只读 SQL 做 ABAC 决策（显式角色与时间，确定性可测）。
+     */
+    public Outcome evaluate(String sql, String role, String sourceIp, LocalTime time) {
         if (!isActive()) {
             return Outcome.SKIPPED;
         }
@@ -195,7 +204,7 @@ public class AbacQueryGuard {
             }
         }
         AbacDecisionResult result = abacDecisionService.decide(
-                role, highest, "READ", LocalTime.now(), sourceIp);
+                role, highest, "READ", time, sourceIp);
         log.info("ABAC 查询守卫：role={} level={} decision={} matched={}",
                 role, highest, result.decision(), result.matchedPolicyId());
         return result.decision() == AbacDecision.ALLOW ? Outcome.ALLOWED : Outcome.DENIED;
