@@ -36,8 +36,5 @@ sqlalchemy>=2.0,<3.0    # pyiceberg SQL catalog 依赖（storage.backend="iceber
 # -----------------------------------------------------------------------------
 # M2 API 服务壳（batch_pipeline/api，对齐平台服务约定与 jwt_auth 镜像副本）
 # -----------------------------------------------------------------------------
-fastapi>=0.115,<0.165.1  # REST 服务（提交批次 / 状态 / 质量报告 / 批次列表）
-starlette<1.6.0          # 钉到 <1.6.0：1.6.0+ 的 get_logger 签名从多参数改为 1 个，
-                          # fastapi telemetry 传 3 个位置参数+1 个关键字参数 ⇒ 不兼容
-                          # （fastapi 0.165.x 的 telemetry 与 starlette 1.6.x 签名不兼容）
+fastapi>=0.115,<1.0     # REST 服务（提交批次 / 状态 / 质量报告 / 批次列表）
 uvicorn>=0.29,<1.0      # ASGI 服务器（python -m batch_pipeline.api.main）
