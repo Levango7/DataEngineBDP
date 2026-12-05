@@ -220,6 +220,23 @@
         "scale": "Scale",
         "stop": "Stop"
       }
+    },
+    "versionRegister": {
+      "title": "Register Model Version - {name}",
+      "actions": {
+        "open": "Register Version",
+        "cancel": "Cancel",
+        "submit": "Register"
+      },
+      "fields": {
+        "version": "Version",
+        "versionPlaceholder": "Auto next if empty",
+        "artifactUri": "Artifact URI",
+        "artifactUriPlaceholder": "https://… (SSRF-checked) or s3://bucket/key",
+        "description": "Description"
+      },
+      "success": "Registered",
+      "failed": "Register failed (artifactUri rejected by SSRF policy or store error)"
     }
   }
 }
