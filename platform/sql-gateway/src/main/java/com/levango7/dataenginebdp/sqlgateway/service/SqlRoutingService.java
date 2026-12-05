@@ -77,6 +77,22 @@ public class SqlRoutingService {
     private final CacheManager cacheManager;
 
     /**
+     * ABAC 查询守卫（可选注入；未注入时查询主链路跳过 ABAC 判定）。
+     */
+    private com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard abacQueryGuard;
+
+    /**
+     * 注入 ABAC 查询守卫（Spring 自动装配；可选依赖）。
+     *
+     * @param abacQueryGuard 查询守卫
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setAbacQueryGuard(
+            com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard abacQueryGuard) {
+        this.abacQueryGuard = abacQueryGuard;
+    }
+
+    /**
      * 执行策略配置（只读门禁/行数上限）。
      * <p>可选注入：未注入（单测直连构造器）时使用默认实例，行为与历史版本一致；
      * Spring 运行时由 application.yml 的 {@code sql-gateway.execute} 提供安全默认。</p>
@@ -191,6 +207,28 @@ public class SqlRoutingService {
                     .message("网关已开启只读模式(read-only-only=true)，"
                             + "仅允许单条 SELECT/WITH/SHOW/DESC/DESCRIBE/EXPLAIN 语句")
                     .build();
+        }
+
+        // ABAC 查询守卫（opt-in）：只读 SQL 下发后端前做属性基访问决策，
+        // DENY 则拒绝下发后端（fail-closed）。守卫未激活时跳过，不影响主链路。
+        if (abacQueryGuard != null) {
+            com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome outcome =
+                    abacQueryGuard.evaluate(sql, request.getSourceIp());
+            if (outcome
+                    == com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome.DENIED) {
+                log.warn("queryId={} ABAC 查询守卫拒绝 tenant={} sql={}",
+                        queryId, tenantId, abbreviate(sql, 80));
+                return SqlExecuteResponse.builder()
+                        .queryId(queryId)
+                        .status("FAILED")
+                        .columns(List.of())
+                        .rows(List.of())
+                        .durationMs(System.currentTimeMillis() - start)
+                        .engine(targetEngine)
+                        .truncated(false)
+                        .message("ABAC 查询守卫拒绝：当前角色无权访问查询涉及的最高分级数据")
+                        .build();
+            }
         }
 
         Integer effectiveLimit = executeProperties.effectiveLimit(request.getLimit());
