@@ -62,6 +62,9 @@ otel:
     exporter: otlp
 
 sql-gateway:
+  abac:
+    # 政务 ABAC 策略源；为空时决策端点 fail-closed（503）
+    policy-path: ${SQL_GATEWAY_ABAC_POLICY_PATH:}
   backends:
     trino:
       url: ${TRINO_URL:http://trino-service:8080}
