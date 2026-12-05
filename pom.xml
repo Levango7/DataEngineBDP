@@ -270,6 +270,7 @@
 
         <module>platform/data-standard</module>
         <module>platform/master-data</module>
+        <module>platform/mcp-governance</module>
         <module>platform/rule-engine</module>
         <module>platform/sql-gateway</module>
         <module>platform/storage-io</module>
