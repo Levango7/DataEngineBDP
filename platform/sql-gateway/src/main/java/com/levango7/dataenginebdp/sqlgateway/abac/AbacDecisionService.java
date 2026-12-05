@@ -34,6 +34,7 @@ public class AbacDecisionService {
 
     private final AbacPolicy policy;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public AbacDecisionService(
             @Value("${sql-gateway.abac.policy-path:}") String policyPath) throws IOException {
         if (policyPath == null || policyPath.isBlank()) {
@@ -47,15 +48,34 @@ public class AbacDecisionService {
         }
     }
 
+    /**
+     * 测试/直连构造（显式注入策略对象）。
+     */
+    public AbacDecisionService(AbacPolicy policy) {
+        this.policy = policy;
+    }
+
     public boolean isConfigured() {
         return policy != null && policy.accessControl() != null
                 && policy.accessControl().policies() != null;
     }
 
     /**
-     * 执行 ABAC 决策。
+     * 执行 ABAC 决策（无部门属性，兼容旧调用）。
      */
     public AbacDecisionResult decide(String role, String objectLevel, String action,
+                                      LocalTime time, String sourceIp) {
+        return decide(role, null, objectLevel, action, time, sourceIp);
+    }
+
+    /**
+     * 执行 ABAC 决策（含部门属性）。
+     *
+     * @param role       主体角色
+     * @param department 主体部门（可空）
+     */
+    public AbacDecisionResult decide(String role, String department,
+                                      String objectLevel, String action,
                                       LocalTime time, String sourceIp) {
         if (!isConfigured()) {
             throw new IllegalStateException("ABAC policy not configured");
@@ -68,7 +88,7 @@ public class AbacDecisionService {
         List<AbacPolicy.Policy> matchedDeny = new ArrayList<>();
         List<AbacPolicy.Policy> matchedAllow = new ArrayList<>();
         for (AbacPolicy.Policy p : sorted) {
-            if (!matches(p, role, objectLevel, action, time, sourceIp)) {
+            if (!matches(p, role, department, objectLevel, action, time, sourceIp)) {
                 continue;
             }
             if ("DENY".equalsIgnoreCase(p.policyType())) {
@@ -89,10 +109,17 @@ public class AbacDecisionService {
         return new AbacDecisionResult(AbacDecision.DENY, null, defaultDecision());
     }
 
-    private boolean matches(AbacPolicy.Policy policy, String role, String objectLevel,
-                             String action, LocalTime time, String sourceIp) {
+    private boolean matches(AbacPolicy.Policy policy, String role, String department,
+                             String objectLevel, String action, LocalTime time,
+                             String sourceIp) {
         if (policy.subjectRole() != null && !policy.subjectRole().isBlank()
                 && !policy.subjectRole().equalsIgnoreCase(role)) {
+            return false;
+        }
+        if (policy.subjectDepartment() != null && !policy.subjectDepartment().isEmpty()
+                && (department == null || department.isBlank()
+                    || policy.subjectDepartment().stream()
+                            .noneMatch(d -> d.equalsIgnoreCase(department)))) {
             return false;
         }
         if (policy.objectLevel() != null && !policy.objectLevel().isEmpty()

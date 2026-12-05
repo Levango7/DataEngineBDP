@@ -10,5 +10,6 @@ public record AbacDecisionRequest(
         @NotBlank String objectLevel,
         @NotBlank String action,
         String time,
-        String sourceIp) {
+        String sourceIp,
+        String department) {
 }

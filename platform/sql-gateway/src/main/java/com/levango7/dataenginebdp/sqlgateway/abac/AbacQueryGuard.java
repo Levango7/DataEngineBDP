@@ -157,27 +157,49 @@ public class AbacQueryGuard {
     }
 
     /**
-     * 对一条只读 SQL 做 ABAC 决策。
+     * 对一条只读 SQL 做 ABAC 决策（角色内部解析，无部门属性）。
      *
      * @param sql      SQL（只读 SELECT）
      * @param sourceIp 请求来源 IP（可空）
      * @return 判定结果
      */
     public Outcome evaluate(String sql, String sourceIp) {
-        return evaluate(sql, resolveRole(), sourceIp, LocalTime.now());
+        return evaluate(sql, resolveRole(), null, sourceIp, LocalTime.now());
+    }
+
+    /**
+     * 对一条只读 SQL 做 ABAC 决策（角色内部解析，显式部门属性）。
+     *
+     * @param sql        SQL（只读 SELECT）
+     * @param department 主体部门（可空）
+     * @param sourceIp   请求来源 IP（可空）
+     * @return 判定结果
+     */
+    public Outcome evaluateWithDepartment(String sql, String department,
+                                            String sourceIp) {
+        return evaluate(sql, resolveRole(), department, sourceIp,
+                LocalTime.now());
     }
 
     /**
      * 对一条只读 SQL 做 ABAC 决策（显式角色，供测试/直连）。
      */
     public Outcome evaluate(String sql, String role, String sourceIp) {
-        return evaluate(sql, role, sourceIp, LocalTime.now());
+        return evaluate(sql, role, null, sourceIp, LocalTime.now());
     }
 
     /**
      * 对一条只读 SQL 做 ABAC 决策（显式角色与时间，确定性可测）。
      */
     public Outcome evaluate(String sql, String role, String sourceIp, LocalTime time) {
+        return evaluate(sql, role, null, sourceIp, time);
+    }
+
+    /**
+     * 对一条只读 SQL 做 ABAC 决策（显式角色/部门/时间，确定性可测）。
+     */
+    public Outcome evaluate(String sql, String role, String department,
+                              String sourceIp, LocalTime time) {
         if (!isActive()) {
             return Outcome.SKIPPED;
         }
@@ -204,9 +226,10 @@ public class AbacQueryGuard {
             }
         }
         AbacDecisionResult result = abacDecisionService.decide(
-                role, highest, "READ", time, sourceIp);
-        log.info("ABAC 查询守卫：role={} level={} decision={} matched={}",
-                role, highest, result.decision(), result.matchedPolicyId());
+                role, department, highest, "READ", time, sourceIp);
+        log.info("ABAC 查询守卫：role={} dept={} level={} decision={} matched={}",
+                role, department, highest, result.decision(),
+                result.matchedPolicyId());
         return result.decision() == AbacDecision.ALLOW ? Outcome.ALLOWED : Outcome.DENIED;
     }
 
