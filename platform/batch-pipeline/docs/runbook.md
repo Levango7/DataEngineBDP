@@ -135,7 +135,7 @@
 |---|---|
 | 找不到模块 batch_pipeline | 必须从项目根目录运行（main.py 会自动把根目录加入 sys.path） |
 | 中文乱码 | CSV 读取兼容 UTF-8-BOM；输出 UTF-8 无 BOM，Excel 打开可用「数据→自文本导入」 |
-| validate 隔离行很多 | 检查 defect_rates 是否调大；隔离行在 quarantine\ 目录，原因码在 _reasons 列 |
+| validate 隔离行很多 | 检查 defect_rates 是否调大；隔离行在 quarantine\ 目录，原因码在 `_reasons` 列 |
 | 想用真实数据 | generator.enabled=false，并把文件放好、配置 source.files 指向真实文件 |
 
 ### 8.1 断点续跑（resume）
