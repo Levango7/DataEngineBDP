@@ -34,6 +34,7 @@ from urllib.parse import unquote, urlparse
 import httpx
 
 from llmops.config.settings import Settings
+from llmops.services.artifact_s3_config import TenantS3DeniedError, resolve_s3_presign_config
 from llmops.services.frontend_store import FrontendContractStore
 from llmops.services.inference_orchestrator import (
     MANAGED_LABEL,
@@ -344,17 +345,16 @@ class KubernetesInferenceOrchestrator:
         status = getattr(exc, "status", None)
         return f"{type(exc).__name__}({status})" if status is not None else type(exc).__name__
 
-    def _s3_cfg(self) -> S3PresignConfig:
-        s = self._settings
-        return S3PresignConfig(
-            endpoint_url=s.artifactS3EndpointUrl.strip(),
-            region=s.artifactS3Region.strip(),
-            access_key_id=s.artifactS3AccessKeyId.strip(),
-            secret_access_key=s.artifactS3SecretAccessKey.strip(),
-            ttl_sec=s.artifactS3PresignTtlSec,
-            path_style=s.artifactS3PathStyle,
-            allowed_buckets=s.artifactS3AllowedBuckets,
-        )
+    def _s3_cfg(self, tenant: str) -> S3PresignConfig:
+        """按当前租户解析 S3 presign 配置（D3，唯一裁决入口）.
+
+        未登记租户（租户模式 fail-closed）⇒ OrchestratorError(403) 显式拒绝，
+        不静默回退全局兜底模型 URL（否则「未授权」会被掩盖成「部署成功但用了别的模型」）。
+        """
+        try:
+            return resolve_s3_presign_config(self._settings, tenant)
+        except TenantS3DeniedError as exc:
+            raise OrchestratorError(str(exc), status_code=403) from exc
 
     def _cleanup(self, name: str, secret_name: Optional[str] = None) -> None:
         """deploy 失败后的残留清理（best-effort，清理失败仅记日志不掩盖原错误）.
@@ -391,7 +391,7 @@ class KubernetesInferenceOrchestrator:
         # host 里反解是猜）或 host 与配置端点不一致 ⇒ reconcile 重签机制对该服务
         # 失效 ⇒ TTL 后静默断链。部署期暴露配置与形态不匹配，而不是运行期坏掉。
         if "X-Amz-Signature=" in url_to_use:
-            cfg = self._s3_cfg()
+            cfg = self._s3_cfg(tenant)
             url_host = urlparse(url_to_use).netloc
             host_ok = cfg.is_configured() and url_host == urlparse(cfg.endpoint_url).netloc
             if not host_ok or not stable_ref.startswith("s3://"):
@@ -526,7 +526,7 @@ class KubernetesInferenceOrchestrator:
         ref = str(svc.get("modelArtifactUrl") or "")
         if not ref.startswith("s3://"):
             return
-        cfg = self._s3_cfg()
+        cfg = self._s3_cfg(tenant)
         if not cfg.is_configured():
             return
         now = datetime.now(timezone.utc)

@@ -34,8 +34,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from llmops.api.jwt_auth import AuthContext, getAuthContext
 from llmops.api.routers.deps import get_registry
 from llmops.models.model import ModelFilter, ModelInfo, ModelStatus, ModelType, ModelVersion
+from llmops.services.artifact_s3_config import TenantS3DeniedError, resolve_s3_presign_config
 from llmops.services.inference_orchestrator import OrchestratorError
-from llmops.services.model_artifact import S3PresignConfig, resolve_model_artifact_url
+from llmops.services.model_artifact import resolve_model_artifact_url
 from llmops.services.registry import ServiceRegistry
 from llmops.services.url_security import SsrfBlockedError, validate_url_security
 
@@ -305,15 +306,12 @@ async def frontend_deploy_inference_service(
     # G 线：S3 presign 配置从 settings 构造传入（端点/凭据齐备才可签 s3://，
     # 缺失保持回退兜底契约）；凭据只来自 Secret env，不落日志不进视图。
     settings = request.app.state.settings
-    s3_cfg = S3PresignConfig(
-        endpoint_url=settings.artifactS3EndpointUrl.strip(),
-        region=settings.artifactS3Region.strip(),
-        access_key_id=settings.artifactS3AccessKeyId.strip(),
-        secret_access_key=settings.artifactS3SecretAccessKey.strip(),
-        ttl_sec=settings.artifactS3PresignTtlSec,
-        path_style=settings.artifactS3PathStyle,
-        allowed_buckets=settings.artifactS3AllowedBuckets,
-    )
+    # D3：S3 配置按当前租户解析（唯一裁决入口，含 fail-closed 拒绝）；租户取认证上下文
+    # ctx.tenantId（不取 payload，防伪造）；未登记租户显式 403，不静默回退全局兜底模型。
+    try:
+        s3_cfg = resolve_s3_presign_config(settings, ctx.tenantId)
+    except TenantS3DeniedError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
     model_url = await resolve_model_artifact_url(
         request.app.state.registry,
         payload.get("modelName"),

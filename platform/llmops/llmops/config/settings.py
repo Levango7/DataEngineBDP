@@ -184,6 +184,12 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("LLMOPS_ARTIFACT_S3_ALLOWED_BUCKETS", "artifactS3AllowedBuckets"),
         description="bucket 白名单（逗号分隔；空=不限制。凭据有宽权限时是应用层最小化补充）",
     )
+    artifactS3Tenants: str = Field(
+        default="",
+        validation_alias=AliasChoices("LLMOPS_ARTIFACT_S3_TENANTS", "artifactS3Tenants"),
+        description="每租户 S3 配置（JSON：tenant→{endpoint_url,region,access_key_id,secret_access_key,"
+        "ttl_sec,path_style,allowed_buckets}；空=回退全局单值。凭据只从 Secret env 注入，无默认字面量）",
+    )
 
     # ---- mlflow ----
     mlflowUri: str = Field(
@@ -268,6 +274,38 @@ class Settings(BaseSettings):
                 raise ValueError("LLMOPS_ARTIFACT_S3_ACCESS_KEY_ID 与 SECRET_ACCESS_KEY 必须成对配置")
             if not self.artifactS3Region.strip():
                 raise ValueError("LLMOPS_ARTIFACT_S3_REGION 不能为空（须与对象存储实际 region 一致）")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_artifact_s3_tenants(self) -> "Settings":
+        """每租户 S3 配置（D3）启动结构校验：非法 JSON/非法 entry 启动 fail-fast，
+        错误消息不回显原始 JSON 或凭据值（tenant id 为配置 key，仅用于定位 entry）。"""
+        raw = self.artifactS3Tenants.strip()
+        if not raw:
+            return self  # 未配置 = legacy 全局单值（渐进兼容）
+        import json
+
+        try:
+            parsed = json.loads(raw)
+        except Exception:
+            raise ValueError("LLMOPS_ARTIFACT_S3_TENANTS 不是合法 JSON（不回显原文）") from None
+        if not isinstance(parsed, dict):
+            raise ValueError("LLMOPS_ARTIFACT_S3_TENANTS 必须是 tenant→配置 的 JSON 对象") from None
+        for tenant, entry in parsed.items():
+            if not isinstance(entry, dict):
+                raise ValueError(f"LLMOPS_ARTIFACT_S3_TENANTS 的租户 {tenant!r} 配置必须是对象") from None
+            ep = str(entry.get("endpoint_url", "")).strip()
+            if not ep.lower().startswith(("http://", "https://")):
+                raise ValueError(f"租户 {tenant!r} 的 endpoint_url 仅允许 http/https") from None
+            p = urlparse(ep)
+            if p.path not in ("", "/") or p.query or p.fragment or ep.endswith("/"):
+                raise ValueError(f"租户 {tenant!r} 的 endpoint_url 不允许路径后缀/query/fragment/尾斜杠") from None
+            has_ak = bool(str(entry.get("access_key_id", "")).strip())
+            has_sk = bool(str(entry.get("secret_access_key", "")).strip())
+            if has_ak != has_sk:
+                raise ValueError(f"租户 {tenant!r} 的 access_key_id 与 secret_access_key 必须成对配置") from None
+            if not str(entry.get("region", "")).strip():
+                raise ValueError(f"租户 {tenant!r} 的 region 不能为空") from None
         return self
 
     @property
