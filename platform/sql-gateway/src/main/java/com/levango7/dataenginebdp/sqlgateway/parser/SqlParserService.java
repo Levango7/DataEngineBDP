@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -102,6 +104,24 @@ public class SqlParserService {
             return parseAuto(sql).extractColumns();
         } catch (SqlParseException e) {
             return Collections.emptyList();
+        }
+    }
+
+    /**
+     * 提取 SQL SELECT 子句的列别名 → 源列名映射。
+     *
+     * <p>遍历 SELECT 的 COLUMN 节点，凡带 {@code alias} 属性的
+     * （{@code SELECT src_col AS alias} 或 {@code SELECT src_col alias}）
+     * 都登记 alias → name。仅返回显式别名的列，无别名列不登记。</p>
+     *
+     * @param sql SQL 文本
+     * @return 别名 → 源列名映射（小写键）；解析失败返回空 map
+     */
+    public Map<String, String> extractColumnAliases(String sql) {
+        try {
+            return parseAuto(sql).extractColumnAliases();
+        } catch (SqlParseException e) {
+            return new LinkedHashMap<>();
         }
     }
 

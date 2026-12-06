@@ -125,6 +125,22 @@ public class SqlRoutingService {
     }
 
     /**
+     * 行级访问守卫（可选注入；未注入时结果集原样返回）。
+     */
+    private com.levango7.dataenginebdp.sqlgateway.abac.RowAccessGuard rowAccessGuard;
+
+    /**
+     * 注入行级访问守卫（Spring 自动装配；可选依赖）。
+     *
+     * @param rowAccessGuard 行级访问守卫
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRowAccessGuard(
+            com.levango7.dataenginebdp.sqlgateway.abac.RowAccessGuard rowAccessGuard) {
+        this.rowAccessGuard = rowAccessGuard;
+    }
+
+    /**
      * 执行策略配置（只读门禁/行数上限）。
      * <p>可选注入：未注入（单测直连构造器）时使用默认实例，行为与历史版本一致；
      * Spring 运行时由 application.yml 的 {@code sql-gateway.execute} 提供安全默认。</p>
@@ -244,9 +260,12 @@ public class SqlRoutingService {
         // ABAC 查询守卫（opt-in）：只读 SQL 下发后端前做属性基访问决策，
         // DENY 则拒绝下发后端（fail-closed）。守卫未激活时跳过，不影响主链路。
         if (abacQueryGuard != null) {
+            // 部门属性源：JWT department claim 优先（TenantContext），
+            // request body 仅作无鉴权调用回退。
+            String department = resolveDepartment(request);
             com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome outcome =
                     abacQueryGuard.evaluateWithDepartment(sql,
-                            request.getDepartment(), request.getSourceIp());
+                            department, request.getSourceIp());
             if (outcome
                     == com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome.DENIED) {
                 log.warn("queryId={} ABAC 查询守卫拒绝 tenant={} sql={}",
@@ -278,7 +297,7 @@ public class SqlRoutingService {
                 // 返回副本并标记 cached（不污染缓存对象：缓存对象被多请求共享，
                 // 直接 setCached(true) 会让并发请求/首次请求也读到 cached=true）
                 // 缓存存原始结果，脱敏与列级过滤均按请求角色在出缓存后做
-                return filterColumns(maskIfActive(copyResponse(cached, true)));
+                return filterRows(filterColumns(maskIfActive(copyResponse(cached, true), sql)));
             }
             try {
                 SqlExecuteResponse response = doExecute(targetEngine, sql, tenantId,
@@ -286,25 +305,45 @@ public class SqlRoutingService {
                 if (response != null && "SUCCESS".equals(response.getStatus()) && cache != null) {
                     cache.put(cacheKey, response);
                 }
-                return filterColumns(maskIfActive(response));
+                return filterRows(filterColumns(maskIfActive(response, sql)));
             } finally {
                 // doExecute 内部已记录 metering
             }
         }
-        return filterColumns(maskIfActive(doExecute(targetEngine, sql, tenantId,
-                effectiveLimit, queryId, start, request.getParams())));
+        return filterRows(filterColumns(maskIfActive(doExecute(targetEngine, sql, tenantId,
+                effectiveLimit, queryId, start, request.getParams()), sql)));
     }
 
     /** 动态脱敏（opt-in）：未注入或未激活时原样返回。 */
-    private SqlExecuteResponse maskIfActive(SqlExecuteResponse response) {
+    private SqlExecuteResponse maskIfActive(SqlExecuteResponse response,
+                                              String sql) {
         if (dynamicMaskingService == null || !dynamicMaskingService.isActive()) {
             return response;
         }
         try {
-            return dynamicMaskingService.mask(response);
+            // 列别名解析：SELECT 源列 AS 别名 的结果列名是别名，
+            // 脱敏规则按源列名登记，需先解析别名到源列再匹配。
+            java.util.Map<String, String> aliasMap =
+                    sqlParser.extractColumnAliases(sql);
+            return dynamicMaskingService.mask(response, resolveRole(),
+                    aliasMap);
         } catch (Exception e) {
             // 脱敏失败绝不影响查询主链路：返回原始结果并告警
             log.warn("动态脱敏失败(忽略，返回原始结果): err={}", e.getMessage());
+            return response;
+        }
+    }
+
+    /** 行级访问过滤（opt-in）：未注入或未激活时原样返回。 */
+    private SqlExecuteResponse filterRows(SqlExecuteResponse response) {
+        if (rowAccessGuard == null || !rowAccessGuard.isActive()) {
+            return response;
+        }
+        try {
+            return rowAccessGuard.filter(response, resolveRole());
+        } catch (Exception e) {
+            // 行级过滤失败绝不影响查询主链路：返回原始结果并告警
+            log.warn("行级访问过滤失败(忽略，返回原始结果): err={}", e.getMessage());
             return response;
         }
     }
@@ -321,6 +360,16 @@ public class SqlRoutingService {
             log.warn("列级访问过滤失败(忽略，返回原始结果): err={}", e.getMessage());
             return response;
         }
+    }
+
+    /** 解析生效部门：JWT department claim（TenantContext）优先，body 回退。 */
+    private String resolveDepartment(SqlExecuteRequest request) {
+        String jwtDepartment =
+                com.levango7.dataenginebdp.common.security.TenantContext.getDepartment();
+        if (jwtDepartment != null && !jwtDepartment.isBlank()) {
+            return jwtDepartment;
+        }
+        return request.getDepartment();
     }
 
     /** 从 Spring Security 上下文解析角色（去 ROLE_ 前缀）。 */

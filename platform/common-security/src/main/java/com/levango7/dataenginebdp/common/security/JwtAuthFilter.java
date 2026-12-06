@@ -73,6 +73,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     /** header 解析用（只读 alg/kid，不涉密） */
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private static final String CLAIM_TENANT_ID = "tenantId";
+    private static final String CLAIM_DEPARTMENT = "department";
     private static final String TENANT_HEADER = "X-Tenant-Id";
 
     private final SecretKey signingKey;
@@ -216,6 +217,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             // 从 JWT 提取的租户ID（用户所属租户）
             String jwtTenantId = claims.get(CLAIM_TENANT_ID, String.class);
             String userId = claims.getSubject();
+            // 从 JWT 提取的主体部门（ABAC 部门属性源）
+            String department = claims.get(CLAIM_DEPARTMENT, String.class);
 
             // 多租户隔离校验：X-Tenant-Id header 必须与 JWT claim 一致（若提供）
             String effectiveTenantId = resolveTenantWithHeaderCheck(request, response, jwtTenantId, userId);
@@ -228,7 +231,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 }
                 return;
             }
-            setAuthentication(userId, effectiveTenantId, extractAuthorities(claims));
+            setAuthentication(userId, effectiveTenantId, department, extractAuthorities(claims));
 
             filterChain.doFilter(request, response);
         } catch (JwksPublicKeyProvider.JwtKeyException e) {
@@ -250,9 +253,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     /**
      * 写入租户上下文与 Spring Security 上下文。
      */
-    private void setAuthentication(String userId, String tenantId, List<SimpleGrantedAuthority> authorities) {
+    private void setAuthentication(String userId, String tenantId, String department,
+                                      List<SimpleGrantedAuthority> authorities) {
         TenantContext.setTenantId(tenantId);
         TenantContext.setUserId(userId);
+        TenantContext.setDepartment(department);
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(userId, null, authorities);

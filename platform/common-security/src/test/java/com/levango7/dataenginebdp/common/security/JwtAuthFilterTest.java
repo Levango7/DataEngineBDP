@@ -115,6 +115,48 @@ class JwtAuthFilterTest {
     }
 
     @Test
+    @DisplayName("有效 token 含 department claim → 链内 TenantContext 注入部门，请求后清理")
+    void validTokenWithDepartment_populatesAndClears() throws Exception {
+        String[] seen = new String[1];
+        FilterChain chain = new MockFilterChain() {
+            @Override
+            public void doFilter(jakarta.servlet.ServletRequest request,
+                                  jakarta.servlet.ServletResponse response) {
+                seen[0] = TenantContext.getDepartment();
+            }
+        };
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        String token = Jwts.builder()
+                .issuer(ISSUER).subject("u-1")
+                .claim("tenantId", "t-1").claim("department", "finance")
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 600_000))
+                .signWith(KEY).compact();
+        filter.doFilterInternal(req("Bearer " + token, null), resp, chain);
+        assertThat(resp.getStatus()).isEqualTo(200);
+        assertThat(seen[0]).isEqualTo("finance");
+        // 请求结束后 finally 清理
+        assertThat(TenantContext.getDepartment()).isNull();
+    }
+
+    @Test
+    @DisplayName("token 无 department claim → 链内部门为 null")
+    void noDepartmentClaim_departmentNull() throws Exception {
+        String[] seen = new String[1];
+        FilterChain chain = new MockFilterChain() {
+            @Override
+            public void doFilter(jakarta.servlet.ServletRequest request,
+                                  jakarta.servlet.ServletResponse response) {
+                seen[0] = TenantContext.getDepartment();
+            }
+        };
+        MockHttpServletResponse resp = new MockHttpServletResponse();
+        filter.doFilterInternal(req("Bearer " + token("t-1", "u-1"), null), resp, chain);
+        assertThat(resp.getStatus()).isEqualTo(200);
+        assertThat(seen[0]).isNull();
+    }
+
+    @Test
     @DisplayName("X-Tenant-Id 与 JWT tenantId 一致 → 放行")
     void matchingTenantHeader_passes() throws Exception {
         MockHttpServletResponse resp = new MockHttpServletResponse();

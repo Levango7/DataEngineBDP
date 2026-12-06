@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,6 +22,31 @@ import static org.junit.jupiter.api.Assertions.*;
 class SqlParserServiceTest {
 
     private final SqlParserService parser = new SqlParserService();
+
+    @Test
+    @DisplayName("extractColumnAliases：显式别名登记，无别名不登记")
+    void extractColumnAliases() {
+        Map<String, String> aliases = parser.extractColumnAliases(
+                "SELECT name_masked AS nm, id_card_masked FROM population_base");
+        assertEquals("name_masked", aliases.get("nm"));
+        assertFalse(aliases.containsKey("id_card_masked"));
+    }
+
+    @Test
+    @DisplayName("extractColumnAliases：无 AS 关键字的位置别名也登记")
+    void extractColumnAliases_positional() {
+        Map<String, String> aliases = parser.extractColumnAliases(
+                "SELECT name_masked nm FROM population_base");
+        assertEquals("name_masked", aliases.get("nm"));
+    }
+
+    @Test
+    @DisplayName("extractColumnAliases：解析失败返回空 map")
+    void extractColumnAliases_parseFailure() {
+        Map<String, String> aliases = parser.extractColumnAliases(
+                "SELECT FROM WHERE");
+        assertTrue(aliases.isEmpty());
+    }
 
     // ===================== 1. 基本 SELECT =====================
 

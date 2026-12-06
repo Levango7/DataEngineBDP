@@ -75,6 +75,11 @@ sql-gateway:
     column-access-enabled: ${SQL_GATEWAY_ABAC_COLUMN_ACCESS_ENABLED:false}
     # 列访问策略源（YAML：column_access 列表，column + allowed_roles）
     column-access-path: ${SQL_GATEWAY_ABAC_COLUMN_ACCESS_PATH:}
+    # 行级访问守卫（opt-in，默认关）；开启且策略源已配置时
+    # 对成功响应移除当前角色无权访问的行（行级 DENY）
+    row-access-enabled: ${SQL_GATEWAY_ABAC_ROW_ACCESS_ENABLED:false}
+    # 行访问策略源（YAML：row_access 列表，table+column+role+allowed_values）
+    row-access-path: ${SQL_GATEWAY_ABAC_ROW_ACCESS_PATH:}
   masking:
     # 查询结果动态脱敏（opt-in，默认关）；开启且规则源已配置时
     # 对成功响应按角色+字段分级做结果集掩码
