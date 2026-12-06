@@ -150,6 +150,9 @@ vulnerabilities:
     statement: "perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核"
     expired_at: 2027-01-15
 
+  - id: CVE-2026-140229
+    statement: "同上，tar 7.5.22 → 8.0.0（PR #935 run 47601314361 sarif 实证：node-tar 解压炸弹内存耗尽，< 8.0.0）"
+    expired_at: 2027-01-15
   - id: CVE-2026-140230
     statement: "同上，tar 7.5.22 → 8.0.0（第三轮 DB 分批收录，PR #924 run 47022672208 sarif 实证）"
     expired_at: 2027-01-15
