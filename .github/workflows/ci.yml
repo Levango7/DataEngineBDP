@@ -3136,6 +3136,36 @@ jobs:
             echo "::warning::platform/encaps-data/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 platform/llm-gateway/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第四批逐目录扩门禁：llm-gateway/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 3 处违规（2 个 .md：
+        # README.md 与 evaluation/README.md），再整目录纳入 markdown-lint；
+        # 判空显式开启 globstar（`**` 只匹配一层时实测只命中 1 个，
+        # 漏掉 evaluation/README.md ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/llm-gateway/**/*.md" > /dev/null; then
+            markdownlint 'platform/llm-gateway/**/*.md'
+            echo "platform/llm-gateway/ 文档 lint 通过（$(compgen -G 'platform/llm-gateway/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/llm-gateway/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/observability/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第四批逐目录扩门禁：observability/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 3 处违规（3 个 .md：
+        # README.md、query-api/README.md、rules/README.md），再整目录纳入
+        # markdown-lint；判空显式开启 globstar（`**` 只匹配一层时实测只命中 2 个，
+        # 漏掉顶层 README.md ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/observability/**/*.md" > /dev/null; then
+            markdownlint 'platform/observability/**/*.md'
+            echo "platform/observability/ 文档 lint 通过（$(compgen -G 'platform/observability/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/observability/ 下无 .md 文件，跳过"
+          fi
+
   # ============================================================
   # Trivy 文件系统漏洞扫描（不是镜像扫描）：扫仓库里的依赖清单/jar，
   # 报 CRITICAL/HIGH；镜像基座扫描在 security.yml 的 Trivy Image Scan。
