@@ -227,6 +227,39 @@ class DynamicMaskingServiceTest {
     }
 
     @Test
+    @DisplayName("列别名解析：SELECT name_masked AS nm → 别名列被掩码")
+    void aliasResolved_shouldMask() {
+        DynamicMaskingService svc = new DynamicMaskingService(true, List.of(
+                rule("name_mask", "keep_first_char", "role != 'auditor' AND role != 'gov_admin'",
+                        List.of("population_base.name_masked"), 20,
+                        null, null, "*", null, null, null)));
+        // 结果列名是别名 nm，规则登记的是源列 name_masked
+        SqlExecuteResponse r = SqlExecuteResponse.builder()
+                .status("SUCCESS").columns(List.of("nm"))
+                .rows(List.of(new ArrayList<>(List.of((Object) "张三"))))
+                .build();
+        java.util.Map<String, String> aliasMap = Map.of("nm", "name_masked");
+        SqlExecuteResponse out = svc.mask(r, "public_user", aliasMap);
+        assertThat(out.getRows().get(0).get(0)).isEqualTo("张*");
+    }
+
+    @Test
+    @DisplayName("无别名映射时别名列不命中（保持原值，如实登记边界）")
+    void aliasWithoutMap_unmatched() {
+        DynamicMaskingService svc = new DynamicMaskingService(true, List.of(
+                rule("name_mask", "keep_first_char", "role != 'auditor'",
+                        List.of("population_base.name_masked"), 20,
+                        null, null, "*", null, null, null)));
+        SqlExecuteResponse r = SqlExecuteResponse.builder()
+                .status("SUCCESS").columns(List.of("nm"))
+                .rows(List.of(new ArrayList<>(List.of((Object) "张三"))))
+                .build();
+        // 未传别名映射 → 别名列不命中规则，原值返回
+        SqlExecuteResponse out = svc.mask(r, "public_user");
+        assertThat(out.getRows().get(0).get(0)).isEqualTo("张三");
+    }
+
+    @Test
     @DisplayName("无规则命中列 → 原样返回")
     void noRuleMatch_untouched() {
         DynamicMaskingService svc = new DynamicMaskingService(true, List.of(

@@ -151,7 +151,7 @@ public class DynamicMaskingService {
      * @return 脱敏后的响应（同一对象）
      */
     public SqlExecuteResponse mask(SqlExecuteResponse response) {
-        return mask(response, resolveRole());
+        return mask(response, resolveRole(), null);
     }
 
     /**
@@ -162,6 +162,19 @@ public class DynamicMaskingService {
      * @return 脱敏后的响应（同一对象）
      */
     public SqlExecuteResponse mask(SqlExecuteResponse response, String role) {
+        return mask(response, role, null);
+    }
+
+    /**
+     * 对成功响应按角色做结果集掩码（显式别名映射）。
+     *
+     * @param response  查询响应（原地修改 rows）
+     * @param role      当前角色
+     * @param aliasMap  SELECT 别名 → 源列名映射（小写键，可空）
+     * @return 脱敏后的响应（同一对象）
+     */
+    public SqlExecuteResponse mask(SqlExecuteResponse response, String role,
+                                     Map<String, String> aliasMap) {
         if (!isActive() || response == null || !"SUCCESS".equals(response.getStatus())
                 || response.getRows() == null || response.getRows().isEmpty()
                 || response.getColumns() == null || response.getColumns().isEmpty()) {
@@ -184,7 +197,9 @@ public class DynamicMaskingService {
                 String colPart = field.substring(field.lastIndexOf('.') + 1)
                         .toLowerCase(Locale.ROOT);
                 for (int i = 0; i < columns.size(); i++) {
-                    String col = columns.get(i).toLowerCase(Locale.ROOT);
+                    // 别名解析：结果列若是别名，先解析到源列再匹配
+                    String col = resolveColumn(columns.get(i), aliasMap)
+                            .toLowerCase(Locale.ROOT);
                     if (col.equals(colPart) || col.endsWith("." + colPart)) {
                         // 同列多规则：优先级高（数值小）者已先占位
                         columnRule.putIfAbsent(i, rule);
@@ -362,6 +377,16 @@ public class DynamicMaskingService {
             return s.substring(1, s.length() - 1);
         }
         return s;
+    }
+
+    /** 别名解析：结果列若是 SELECT 别名，解析到源列名；否则原样返回。 */
+    private static String resolveColumn(String column,
+                                            Map<String, String> aliasMap) {
+        if (aliasMap == null || aliasMap.isEmpty() || column == null) {
+            return column;
+        }
+        String source = aliasMap.get(column.toLowerCase(Locale.ROOT));
+        return source == null ? column : source;
     }
 
     /** 从 Spring Security 上下文解析角色（去 {@code ROLE_} 前缀）。 */

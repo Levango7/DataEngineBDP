@@ -281,7 +281,7 @@ public class SqlRoutingService {
                 // 返回副本并标记 cached（不污染缓存对象：缓存对象被多请求共享，
                 // 直接 setCached(true) 会让并发请求/首次请求也读到 cached=true）
                 // 缓存存原始结果，脱敏与列级过滤均按请求角色在出缓存后做
-                return filterColumns(maskIfActive(copyResponse(cached, true)));
+                return filterColumns(maskIfActive(copyResponse(cached, true), sql));
             }
             try {
                 SqlExecuteResponse response = doExecute(targetEngine, sql, tenantId,
@@ -289,22 +289,28 @@ public class SqlRoutingService {
                 if (response != null && "SUCCESS".equals(response.getStatus()) && cache != null) {
                     cache.put(cacheKey, response);
                 }
-                return filterColumns(maskIfActive(response));
+                return filterColumns(maskIfActive(response, sql));
             } finally {
                 // doExecute 内部已记录 metering
             }
         }
         return filterColumns(maskIfActive(doExecute(targetEngine, sql, tenantId,
-                effectiveLimit, queryId, start, request.getParams())));
+                effectiveLimit, queryId, start, request.getParams()), sql));
     }
 
     /** 动态脱敏（opt-in）：未注入或未激活时原样返回。 */
-    private SqlExecuteResponse maskIfActive(SqlExecuteResponse response) {
+    private SqlExecuteResponse maskIfActive(SqlExecuteResponse response,
+                                              String sql) {
         if (dynamicMaskingService == null || !dynamicMaskingService.isActive()) {
             return response;
         }
         try {
-            return dynamicMaskingService.mask(response);
+            // 列别名解析：SELECT 源列 AS 别名 的结果列名是别名，
+            // 脱敏规则按源列名登记，需先解析别名到源列再匹配。
+            java.util.Map<String, String> aliasMap =
+                    sqlParser.extractColumnAliases(sql);
+            return dynamicMaskingService.mask(response, resolveRole(),
+                    aliasMap);
         } catch (Exception e) {
             // 脱敏失败绝不影响查询主链路：返回原始结果并告警
             log.warn("动态脱敏失败(忽略，返回原始结果): err={}", e.getMessage());
