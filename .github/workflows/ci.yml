@@ -3027,10 +3027,15 @@ jobs:
           fi
 
       - name: 校验 docs/ 下所有 Markdown（阻断文档格式回归，Sprint 1.3 扩面）
+        # 判空显式开启 globstar：`docs/**/*.md` 在 globstar 关闭时只匹配一层子目录
+        # （实测 18 个），开启后递归匹配全量（实测 89 个，与 find 一致）。
+        # 判空结果两者皆为「有文件」，lint 覆盖面本就完整；此处只是让 echo 的文件数
+        # 计数与实际扫描范围一致，避免读日志时误判覆盖面。
         run: |
+          shopt -s globstar
           if compgen -G "docs/**/*.md" > /dev/null; then
             markdownlint 'docs/**/*.md'
-            echo "docs/ 文档 lint 通过"
+            echo "docs/ 文档 lint 通过（$(compgen -G 'docs/**/*.md' | wc -l) 个文件）"
           else
             echo "::warning::docs/ 下无 .md 文件，跳过"
           fi
@@ -3040,12 +3045,38 @@ jobs:
         # platform/ 各组件自带的 docs/ 从不被任何门禁校验 —— 改坏了也不会红。
         # 本步只纳入 batch-pipeline 的 docs/（当前该目录 markdownlint 0.49.1 实测 0 错误）；
         # platform/ 其余组件的 docs/ 仍有历史欠账（见台账登记），待各自收敛后再逐目录扩面。
+        #
+        # ⚠️ 2026-12-06 修正（实测空转）：原判空写作 `compgen -G "…/**/*.md"`，而 bash
+        # 的 globstar 默认关闭，此时 `**` 等价于 `*`（只匹配一层），该目录实测命中
+        # 0 个文件 ⇒ 恒走 else 分支「跳过」，markdownlint 从未被调用（PR #949 的
+        # runner 日志逐字可见 `::warning::…下无 .md 文件，跳过`）。改为显式开启
+        # globstar，使 `**` 递归匹配，与 markdownlint 自身的 glob 语义一致。
         run: |
+          shopt -s globstar
           if compgen -G "platform/batch-pipeline/docs/**/*.md" > /dev/null; then
             markdownlint 'platform/batch-pipeline/docs/**/*.md'
-            echo "platform/batch-pipeline/docs/ 文档 lint 通过"
+            echo "platform/batch-pipeline/docs/ 文档 lint 通过（$(compgen -G 'platform/batch-pipeline/docs/**/*.md' | wc -l) 个文件）"
           else
             echo "::warning::platform/batch-pipeline/docs/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/industry-templates/ 下所有 Markdown（逐目录扩门禁，2026-12-06）
+        # 门禁盲区（实测）：platform/ 各组件文档此前无任何门禁覆盖，改坏了不红。
+        # 本步把首批 industry-templates/（实测 13 个 .md）整目录纳入 markdown-lint。
+        # 判空显式开启 globstar：`platform/industry-templates/**/*.md` 在 globstar
+        # 关闭时 `**` 等价于 `*`（只匹配一层），实测命中 0 个 ⇒ 恒走 else 分支空转
+        # （与 PR #949 的 batch-pipeline 步同型缺陷）；开启后递归匹配全量（实测 13）。
+        # 本目录内含 T018 冻结存档 templates/finance/helm/：其 README 的 31 处
+        # markdownlint 违规已在本批按裁决修掉，并同步更新
+        # scripts/check-chart-ownership.py 的冻结快照 sha256（见台账 #104 续段），
+        # 故本步可整目录覆盖，无需 --ignore 豁免。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/industry-templates/**/*.md" > /dev/null; then
+            markdownlint 'platform/industry-templates/**/*.md'
+            echo "platform/industry-templates/ 文档 lint 通过（$(compgen -G 'platform/industry-templates/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/industry-templates/ 下无 .md 文件，跳过"
           fi
 
   # ============================================================
