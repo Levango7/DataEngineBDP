@@ -6,7 +6,7 @@
 >
 > 撰写依据：`readme.md`、`docs/runbook.md` 第 12 节、`docs/design.html` 第 6/8 章、`batch_pipeline/pipeline.py`、`batch_pipeline/helpers.py`、`batch_pipeline/state.py`、`batch_pipeline/stages/*.py`、`tests/test_storage_parquet.py`、`config/pipeline.json` 实际代码与配置。
 >
-> **时点说明（2026-08-24，用例数 2026-08-27 更新）**：① 本文档按演进日志体例保留各 Phase 完成时的历史快照，文中测试数量（如"112 个测试全部通过"）为**撰写时点**的套件规模，当前全套件为 **437 个用例**（26 个测试模块 + conftest.py；全量回归 419 passed + 18 skipped + 0 failed，18 个 skip 为 `test_engine_spark.py` 本地模式用例缺 `hadoop.dll` 的环境跳过）；② 历史章节中的多机模式 Master 地址 `spark://localhost:7077` 为当时的宿主机端口映射，2026-08 起因 Windows 动态端口范围冲突已改为 **宿主机 15077 → 容器内 7077**（commit 55f17d9），当前配置请以 `docker/spark-cluster/docker-compose.yml` 与 `readme.md` 为准。
+> **时点说明（2026-08-24，用例数 2026-08-27 更新）**：① 本文档按演进日志体例保留各 Phase 完成时的历史快照，文中测试数量（如"112 个测试全部通过"）为**撰写时点**的套件规模，当前全套件为 **437 个用例**（26 个测试模块 + conftest.py；全量回归 419 passed + 18 skipped + 0 failed，18 个 skip 为 `test_engine_spark.py` 本地模式用例缺 `hadoop.dll` 的环境跳过）；② 历史章节中的多机模式 Master 地址 `spark://localhost:7077` 为当时的宿主机端口映射，2026-08 起因 Windows 动态端口范围冲突已改为 **宿主机 15077 → 容器内 7077**（commit 55f17d9），当前配置请以 `docker/spark-cluster/docker-compose.yml` 与 `readme.md` 为准。；③ **pyiceberg 版本（2026-12-06 更新）**：本文 §5.1 / §5.6 的 Phase 4 历史快照写的是当时的 `pyiceberg==0.12.0rc1` 预发布版 pin（2026-08-16 决策，理由是当时 0.12.0 正式版未发布）。该前提已失效——PyPI 实测 0.12.0 正式版已于 2026-09-01 发布（未 yank，`requires_python` 与 rc1 同为 `<4.0.0,>=3.10.0`，`requires_dist` 44 项与 rc1 双向差集为空，wheel 覆盖 cp310-cp314），仓内 pin 已改为 `pyiceberg>=0.12.0,<0.13`（requirements.txt 与 pyproject.toml 的 iceberg/all 分组同步）。两处历史决策的**其余内容**（SQL catalog + SQLite、snapshot diff API 用 `Table.incremental_append_scan(...)`、表名解析差异、Iceberg JAR 不支持 Spark 4.2）均不受影响。
 
 ---
 

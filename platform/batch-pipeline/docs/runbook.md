@@ -7,7 +7,7 @@
 - 可选：Polars>=1.0,<2.0（`pip install polars`，启用 `engine.backend="polars"` 列式加速路径）
 - 可选：PySpark 4.x + JDK 11+ 或 17（`pip install pyspark`，启用 `engine.backend="spark"` 分布式加速路径；Windows 额外需 `winutils.exe` + `hadoop.dll` 并设 `HADOOP_HOME`，详见第 21 节；多机模式需 Docker Desktop + 对象存储容器（RustFS），详见第 21.3 节）
 - 可选：pyarrow>=23.0.1,<25.0 + minio 7+（`pip install pyarrow minio`，启用 `storage.backend="parquet"` 湖存储路径，详见第 22 节）
-- 可选：pyiceberg 0.12.0rc1+（`pip install pyiceberg>=0.12.0rc1`，启用 `storage.backend="iceberg"` 湖表路径，详见第 23 节）
+- 可选：pyiceberg>=0.12.0,<0.13（`pip install "pyiceberg>=0.12.0,<0.13"`，启用 `storage.backend="iceberg"` 湖表路径，详见第 23 节）
 - 可选：Docker 20+（容器化运行）
 - 磁盘：每批 2 万行订单约占用 15~20 MB（含全部中间产物；`storage.backend="parquet"` 时因列式压缩降至 3~6 MB）
 
@@ -79,7 +79,7 @@
 | engine.spark.adaptive_query_execution | AQE 开关（自动合并小分区、处理倾斜） | true（缺省）/ false |
 | engine.spark.write_single_file | 写出时合并为单文件（coalesce(1)） | false（缺省）/ true |
 | engine.spark.read_options | 传给 `spark.read.csv` 的参数 | `{}`（缺省） |
-| storage.backend | 存储介质后端 | `local_csv`（缺省，本地 CSV，向后兼容）/ `parquet`（Parquet 列式存储，本地或 S3/RustFS，需 `pip install pyarrow minio`，详见第 22 节）/ `iceberg`（Iceberg 湖表，ACID + time travel + snapshot diff，需 `pip install pyiceberg>=0.12.0rc1`，详见第 23 节） |
+| storage.backend | 存储介质后端 | `local_csv`（缺省，本地 CSV，向后兼容）/ `parquet`（Parquet 列式存储，本地或 S3/RustFS，需 `pip install pyarrow minio`，详见第 22 节）/ `iceberg`（Iceberg 湖表，ACID + time travel + snapshot diff，需 `pip install "pyiceberg>=0.12.0,<0.13"`，详见第 23 节） |
 | storage.bucket | S3/RustFS bucket 名 | `batch-pipeline`（缺省） |
 | storage.endpoint | S3/RustFS endpoint（host:port） | `localhost:9000`（缺省，本地 RustFS） |
 | storage.access_key / secret_key | S3 凭证 | 缺省空串，无内置回退——`config/pipeline.json` / `pipeline_small.json` 默认省略这两个字段（见其中 `_s3_creds_note`）。解析优先级（`batch_pipeline/io/_s3_parquet.py` `s3_credentials`）：配置显式值 > 环境变量 `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` > 环境变量 `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`（兼容名）> 环境变量 `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`。连接缺省启动的本地 RustFS 时可显式配 `minioadmin` / `minioadmin` 或 export `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`（`MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` 为兼容名） |
@@ -135,7 +135,7 @@
 |---|---|
 | 找不到模块 batch_pipeline | 必须从项目根目录运行（main.py 会自动把根目录加入 sys.path） |
 | 中文乱码 | CSV 读取兼容 UTF-8-BOM；输出 UTF-8 无 BOM，Excel 打开可用「数据→自文本导入」 |
-| validate 隔离行很多 | 检查 defect_rates 是否调大；隔离行在 quarantine\ 目录，原因码在 _reasons 列 |
+| validate 隔离行很多 | 检查 defect_rates 是否调大；隔离行在 quarantine\ 目录，原因码在 `_reasons` 列 |
 | 想用真实数据 | generator.enabled=false，并把文件放好、配置 source.files 指向真实文件 |
 
 ### 8.1 断点续跑（resume）
@@ -1040,7 +1040,7 @@ Phase 4 引入 Apache Iceberg 湖表格式，通过 `config/pipeline.json` 的 `
 
 Phase 4 关键实现事实：
 
-- **pyiceberg 0.12.0rc1**：Python 3.14 兼容（稳定版 0.11.1 仅支持 Python 3.10-3.13，因此 Phase 4 必须用 rc1+）
+- **pyiceberg>=0.12.0,<0.13**：Python 3.14 兼容（0.11.1 稳定版仅支持 Python 3.10-3.13，0.12 系列起支持 3.14；2026-12-06 起仓内 pin 由预发布版 rc1 改为该区间）
 - **SQL catalog + SQLite**：开发/测试用，`uri="sqlite:///state/iceberg_catalog.db"`，零额外 Docker 服务
 - **REST catalog**：生产部署用，`docker/iceberg/docker-compose.yml` 编排
 - **snapshot diff API**：`Table.incremental_append_scan(from_snapshot_id_exclusive=..., to_snapshot_id_inclusive=...)`
@@ -1261,7 +1261,7 @@ rows = list(new_scan.to_arrow().to_pylist())
 | 捕获 update | ❌（只看水位列 > 旧值） | ✅（snapshot diff 含 update 的 before/after data file） |
 | 捕获 delete | ❌ | ✅（snapshot diff 含 deleted data file） |
 | 水位污染风险 | 脏值（如 `bad_date`）可能污染水位 | 无业务列水位，snapshot_id 由 Iceberg 保证单调 |
-| 依赖 | 零（标准库） | pyiceberg 0.12.0rc1+ + Iceberg catalog |
+| 依赖 | 零（标准库） | pyiceberg>=0.12.0,<0.13 + Iceberg catalog |
 | 适用 | 源数据只 append、无 update/delete | 源数据有 update/delete、需精确增量 |
 
 #### 23.4.4 从 high_watermark 切换到 iceberg_snapshot_diff
@@ -1370,8 +1370,8 @@ WHEN NOT MATCHED THEN INSERT *
 
 | 现象 | 原因与处理 |
 |---|---|
-| `ModuleNotFoundError: No module named 'pyiceberg'` | 未安装 pyiceberg。处理：`pip install pyiceberg>=0.12.0rc1`。`storage.backend="local_csv"` / `"parquet"` 路径不受影响，无需安装 |
-| `ValueError: Unsupported Python version` 或 pyiceberg 安装失败 | pyiceberg 0.11.1 稳定版仅支持 Python 3.10-3.13。Python 3.14 需装 rc1+：`pip install pyiceberg>=0.12.0rc1`。确认 `python --version` 后选对应版本 |
+| `ModuleNotFoundError: No module named 'pyiceberg'` | 未安装 pyiceberg。处理：`pip install "pyiceberg>=0.12.0,<0.13"`。`storage.backend="local_csv"` / `"parquet"` 路径不受影响，无需安装 |
+| `ValueError: Unsupported Python version` 或 pyiceberg 安装失败 | pyiceberg 0.11.1 稳定版仅支持 Python 3.10-3.13。Python 3.14 需装 0.12 系列：`pip install "pyiceberg>=0.12.0,<0.13"`。确认 `python --version` 后选对应版本 |
 | catalog 连接失败（`ConnectionRefusedError` / `CatalogNotFound`） | catalog 服务未启动或 uri 配置错误。处理：① SQL catalog：确认 `uri` 路径可写（`sqlite:///state/iceberg_catalog.db` 在 `state/` 目录生成）；② REST catalog：`docker ps` 确认 iceberg-rest 容器运行，`curl http://localhost:8181` 确认可达；③ 确认 `storage.iceberg.catalog_type` 与 `uri` 匹配（sql→sqlite，rest→http） |
 | `NoSuchTableError: warehouse.orders` | 表不存在。处理：① 首次写入会自动建表，确认 `storage.backend="iceberg"` 已生效；② 若手工删过 catalog 元数据，用 `tools/parquet_to_iceberg_migrate.py` 重新注册；③ 确认表名 namespace 正确（pyiceberg 用 `warehouse.orders`，Spark 用 `batch_pipeline.warehouse.orders`） |
 | `NoSuchSnapshotError` 或 snapshot id 无效 | `read_history_snapshot(table_name, snapshot_id)` 的 snapshot_id 不存在。处理：先用 `list_snapshots(table_name)` 查有效 snapshot_id 列表，确认传入的 id 在列表中。snapshot id 是 long 型，注意不要传成字符串 |
@@ -1379,9 +1379,9 @@ WHEN NOT MATCHED THEN INSERT *
 | Spark + Iceberg `NoSuchMethodError` / 版本不匹配 | Iceberg JAR 与 Spark 版本不兼容。Iceberg JAR 最高支持 Spark 4.1，当前 Docker 用 Spark 4.2。处理：把 Spark 降级到 4.1（`--build-arg SPARK_VERSION=4.1.0` + `pip install pyspark==4.1.0`），详见第 24.5.2 节 |
 | Spark 表名 `batch_pipeline.warehouse.orders` 找不到但 pyiceberg `warehouse.orders` 能读 | Spark 与 pyiceberg 表名解析差异。Spark 表名格式 `<catalog>.<namespace>.<table>`，pyiceberg 是 `<namespace>.<table>`。处理：Spark 调用加 catalog 前缀 `batch_pipeline.warehouse.orders`，pyiceberg 调用用 `warehouse.orders` |
 | `incremental.mode="iceberg_snapshot_diff"` 不生效 | 检查：① `incremental.enabled` 是否为 `true`；② `storage.backend` 是否为 `"iceberg"`（snapshot diff 依赖 Iceberg 表）；③ `state/state.json` 是否还残留旧 `watermark_value`（从 `high_watermark` 切换时需删除 `state/` 重建） |
-| Iceberg 路径产物与 local_csv / parquet 路径不一致 | 不应发生。`tests/test_storage_iceberg.py` 覆盖等价性。若观察到差异，检查：① pyiceberg 版本是否 0.12.0rc1+；② catalog 元数据是否被污染（删除 `state/iceberg_catalog.db` 重建）；③ config 是否还残留其他改动 |
+| Iceberg 路径产物与 local_csv / parquet 路径不一致 | 不应发生。`tests/test_storage_iceberg.py` 覆盖等价性。若观察到差异，检查：① pyiceberg 版本是否落在 0.12 区间（`pyiceberg>=0.12.0,<0.13`）；② catalog 元数据是否被污染（删除 `state/iceberg_catalog.db` 重建）；③ config 是否还残留其他改动 |
 | snapshot diff 漏处理 update / delete | 不应发生。`incremental_append_scan` 捕获 append，update/delete 用 `incremental_changelog_scan`（如需 CDC 语义）。当前 Phase 4 ingest 用 `incremental_append_scan`，若源数据有 update/delete 需切到 changelog scan（后续扩展） |
-| `pyiceberg.catalog.load_catalog` 报 `TypeError` 参数不匹配 | pyiceberg API 在 0.11 → 0.12 有 breaking change。处理：确认用 0.12.0rc1+ 的 API（`load_catalog(name, **kwargs)`），参考 `batch_pipeline/storage_iceberg.py` 的调用方式 |
+| `pyiceberg.catalog.load_catalog` 报 `TypeError` 参数不匹配 | pyiceberg API 在 0.11 → 0.12 有 breaking change。处理：确认用 0.12 系列的 API（`load_catalog(name, **kwargs)`），参考 `batch_pipeline/storage_iceberg.py` 的调用方式 |
 
 ## 24. 路径选择指南
 

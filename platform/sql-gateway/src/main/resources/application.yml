@@ -62,6 +62,25 @@ otel:
     exporter: otlp
 
 sql-gateway:
+  abac:
+    # 政务 ABAC 策略源；为空时决策端点 fail-closed（503）
+    policy-path: ${SQL_GATEWAY_ABAC_POLICY_PATH:}
+    # 查询路径 ABAC 守卫（opt-in，默认关）；开启且策略源已配置时
+    # 对只读 SQL 下发后端前做属性基访问决策，DENY 拒绝下发
+    query-guard-enabled: ${SQL_GATEWAY_ABAC_QUERY_GUARD_ENABLED:false}
+    # 表→数据分级映射源（政务 data-classification.yaml 的 table_classification）
+    classification-path: ${SQL_GATEWAY_ABAC_CLASSIFICATION_PATH:}
+    # 列级访问守卫（opt-in，默认关）；开启且策略源已配置时
+    # 对成功响应移除当前角色无权访问的整列（列级 DENY）
+    column-access-enabled: ${SQL_GATEWAY_ABAC_COLUMN_ACCESS_ENABLED:false}
+    # 列访问策略源（YAML：column_access 列表，column + allowed_roles）
+    column-access-path: ${SQL_GATEWAY_ABAC_COLUMN_ACCESS_PATH:}
+  masking:
+    # 查询结果动态脱敏（opt-in，默认关）；开启且规则源已配置时
+    # 对成功响应按角色+字段分级做结果集掩码
+    enabled: ${SQL_GATEWAY_MASKING_ENABLED:false}
+    # 脱敏规则源（政务 desensitize-rules.yaml 的 desensitize_rules）
+    rules-path: ${SQL_GATEWAY_MASKING_RULES_PATH:}
   backends:
     trino:
       url: ${TRINO_URL:http://trino-service:8080}

@@ -32,6 +32,24 @@ data:
           }
         },
         {
+          "uri": "/api/v1/abac",
+          "upstream": {
+            "type": "roundrobin",
+            "nodes": {
+              "sql-gateway:8081": 1
+            }
+          }
+        },
+        {
+          "uri": "/api/v1/abac/**",
+          "upstream": {
+            "type": "roundrobin",
+            "nodes": {
+              "sql-gateway:8081": 1
+            }
+          }
+        },
+        {
           "uri": "/api/v1/account",
           "upstream": {
             "type": "roundrobin",

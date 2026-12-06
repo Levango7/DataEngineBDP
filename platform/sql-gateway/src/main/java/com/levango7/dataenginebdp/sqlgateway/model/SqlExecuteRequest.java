@@ -44,4 +44,20 @@ public class SqlExecuteRequest {
      * Trino 侧当前仅做 AST 只读校验后透传文本（Trino Statement API 不接绑定参数）。</p>
      */
     private java.util.List<Object> params;
+
+    /**
+     * 请求来源 IP（ABAC 查询守卫 source_ip 条件用；可空）。
+     *
+     * <p>由 Controller 从 HTTP 请求 remote addr 填充；为空时 ABAC 策略中
+     * 带 {@code source_ip NOT IN} 条件的规则按「条件不满足需 IP」处理。</p>
+     */
+    private String sourceIp;
+
+    /**
+     * 主体部门（ABAC 部门属性源用；可空）。
+     *
+     * <p>当前由调用方显式传入；Keycloak {@code department} claim 的
+     * 自动解析属后续刀（如实登记未接）。</p>
+     */
+    private String department;
 }

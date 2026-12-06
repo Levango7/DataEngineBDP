@@ -56,4 +56,3 @@ Windows 下 spawn batch 文件时的命令注入。`overrides` 强制 `^7.1.2`�
 - mlflow 3.18.0 官方 breaking change 涉及 `search_logged_models` 过滤排序、`registered_model_meta`、MCP 版本大小写敏感 —— **均不涉及本仓用到的 API**（只用到 `MlflowClient` / `create_experiment` / `create_run` / `log_metric` 等核心稳定接口）；本仓只做外部 tracking server 客户端，**无需 `mlflow db upgrade`**
 - `postcss-selector-parser` 的 eslint 链升级路径若上游后续发 eslint-plugin-vue 兼容版，可解除 ignore
 - 其它活跃告警见 `docs/security-vuln-triage.md` 与 `docs/dependency-vuln-exemptions.yaml`
-

@@ -33,6 +33,36 @@ def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
 
 
+def _resolve_public_ip(host: str) -> str:
+    """校验目标主机地址，并返回钉 IP 用的公网 IP（与 validate_host 同语义，供钉 IP 用）。
+
+    IP 字面量直接检查网段并返回其本身；域名解析所有 A/AAAA 记录，
+    任一落入禁止段即拒，全部通过后返回第一个公网 IP。
+
+    Raises:
+        SsrfBlockedError: host 为 null/空、无法解析、或落入禁止段。
+    """
+    if not host or not host.strip():
+        raise SsrfBlockedError("host 不可为空")
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None:
+        if _is_blocked_ip(ip):
+            raise SsrfBlockedError("目标地址位于禁止访问的网段")
+        return host
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror as exc:
+        raise SsrfBlockedError("无法解析主机名") from exc
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0])
+        if _is_blocked_ip(ip):
+            raise SsrfBlockedError("主机名解析到禁止访问的地址")
+    return infos[0][4][0]
+
+
 def validate_host(host: str) -> None:
     """校验目标主机地址（IP 字面量直查；域名全 A/AAAA 解析任一落入即拒）。
 
@@ -61,12 +91,20 @@ def validate_host(host: str) -> None:
             raise SsrfBlockedError("主机名解析到禁止访问的地址")
 
 
-def validate_url_security(url: str) -> None:
-    """校验服务端即将请求的 URL。
+def validate_url_security(url: str) -> str:
+    """校验服务端即将请求的 URL，并返回钉 IP 用的公网 IP（DNS rebinding 钉 IP）。
+
+    校验语义不变（仅 http/https + 拒 userinfo + 发请求前 host 校验）。
+    返回值用于钉 IP：HTTP client 连接时直接用该 IP（不再自己解析域名），
+    消除「校验时公网、连接时内网」的 TOCTOU 窗口；SNI/证书校验仍按原域名。
+
+    Returns:
+        钉 IP 用的公网 IP 字面量（host 为 IP 字面量时返回其本身；
+        域名时返回全 A/AAAA 解析通过后的第一个公网 IP）。
 
     Raises:
-        ValueError: 语法不合法、scheme 非 http/https、携带 userinfo、
-                    缺 host、或 host 落入禁止段。
+        SsrfBlockedError: 语法不合法、scheme 非 http/https、携带 userinfo、
+                          缺 host、或 host 落入禁止段。
     """
     if not url or not url.strip():
         raise SsrfBlockedError("url 不可为空")
@@ -78,4 +116,4 @@ def validate_url_security(url: str) -> None:
     host = parsed.hostname
     if not host:
         raise SsrfBlockedError("URL 缺少 host")
-    validate_host(host)
+    return _resolve_public_ip(host)

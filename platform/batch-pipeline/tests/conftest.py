@@ -1046,7 +1046,7 @@ def iceberg_env(_same_drive_tmp_root, request):
         "catalog_uri": catalog_uri,
         "warehouse": warehouse_uri,
         "default_partition_spec": [],
-        "properties": {"pyiceberg": "0.12.0rc1"},
+        "properties": {"pyiceberg": "0.12.0"},
     }
     # 清空 S3 配置（iceberg 模式不用 S3）
     cfg["storage"]["endpoint"] = ""
@@ -1264,7 +1264,7 @@ def spark_iceberg_env(_same_drive_tmp_root, request):
         "spark_extensions": "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions",
         "spark_catalog_class": "org.apache.iceberg.spark.SparkCatalog",
         "properties": {
-            "pyiceberg": "0.12.0rc1",
+            "pyiceberg": "0.12.0",
             "iceberg_spark_runtime": "iceberg-spark-runtime-4.1_2.13-1.11.0.jar",
             "iceberg_aws_bundle": "iceberg-aws-bundle-1.11.0.jar",
             "sqlite_jdbc": "sqlite-jdbc-3.50.3.0.jar",

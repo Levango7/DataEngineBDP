@@ -82,8 +82,13 @@ public class SqlGatewayController {
      */
     @Operation(summary = "执行 SQL")
     @PostMapping("/execute")
-    public ResponseEntity<SqlExecuteResponse> execute(@Valid @RequestBody SqlExecuteRequest request) {
+    public ResponseEntity<SqlExecuteResponse> execute(
+            @Valid @RequestBody SqlExecuteRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
         requireTenant();
+        if (request.getSourceIp() == null || request.getSourceIp().isBlank()) {
+            request.setSourceIp(httpRequest.getRemoteAddr());
+        }
         SqlExecuteResponse response = routingService.execute(request);
         return ResponseEntity.ok(response);
     }
