@@ -20,6 +20,7 @@ OpenAI 兼容协议，便于存量应用接入。**网关只做治理，不直�
 实现 OpenAI Chat Completions 标准端点，可被标准 OpenAI SDK 直接调用。
 
 **多模态扩展**：
+
 - 输入：`messages[].content` 可为字符串（纯文本）或数组（多模态片段）
 - 输出：`choices[].message.content` 同上
 - 自研扩展字段：`scene`（路由场景）、`modality_out`（期望输出模态）
