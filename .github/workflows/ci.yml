@@ -3079,6 +3079,20 @@ jobs:
             echo "::warning::platform/industry-templates/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 platform/knowledge-engine/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第二批逐目录扩门禁：knowledge-engine/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 10 处违规（当前仅 README.md
+        # 一个 .md），再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/knowledge-engine/**/*.md" > /dev/null; then
+            markdownlint 'platform/knowledge-engine/**/*.md'
+            echo "platform/knowledge-engine/ 文档 lint 通过（$(compgen -G 'platform/knowledge-engine/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/knowledge-engine/ 下无 .md 文件，跳过"
+          fi
+
   # ============================================================
   # Trivy 文件系统漏洞扫描（不是镜像扫描）：扫仓库里的依赖清单/jar，
   # 报 CRITICAL/HIGH；镜像基座扫描在 security.yml 的 Trivy Image Scan。
