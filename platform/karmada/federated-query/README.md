@@ -73,6 +73,7 @@
 | `TableLocationService` | 用 Calcite SqlParser 解析 SQL AST 提取表名，定位表所在集群 |
 
 表与集群映射规则：
+
 1. 表元数据 `properties.cluster` 字段优先
 2. 否则按 database 名匹配集群（约定 database 名包含集群标识）
 3. 否则默认落到本地集群
@@ -108,6 +109,7 @@ federated:
 | `AlertNotifier` | 告警事件收集与推送（日志 + Webhook） |
 
 降级流程：
+
 1. 对每个目标集群，先用 `NetworkFailureDetector` 判断是否已降级
 2. 若已降级，跳过该集群，仅查询本地集群的本地表
 3. 若查询中发生网络失败，记录失败，触发告警，回退到本地集群
