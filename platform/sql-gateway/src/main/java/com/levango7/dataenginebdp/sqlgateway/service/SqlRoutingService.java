@@ -125,6 +125,22 @@ public class SqlRoutingService {
     }
 
     /**
+     * 行级访问守卫（可选注入；未注入时结果集原样返回）。
+     */
+    private com.levango7.dataenginebdp.sqlgateway.abac.RowAccessGuard rowAccessGuard;
+
+    /**
+     * 注入行级访问守卫（Spring 自动装配；可选依赖）。
+     *
+     * @param rowAccessGuard 行级访问守卫
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setRowAccessGuard(
+            com.levango7.dataenginebdp.sqlgateway.abac.RowAccessGuard rowAccessGuard) {
+        this.rowAccessGuard = rowAccessGuard;
+    }
+
+    /**
      * 执行策略配置（只读门禁/行数上限）。
      * <p>可选注入：未注入（单测直连构造器）时使用默认实例，行为与历史版本一致；
      * Spring 运行时由 application.yml 的 {@code sql-gateway.execute} 提供安全默认。</p>
@@ -281,7 +297,7 @@ public class SqlRoutingService {
                 // 返回副本并标记 cached（不污染缓存对象：缓存对象被多请求共享，
                 // 直接 setCached(true) 会让并发请求/首次请求也读到 cached=true）
                 // 缓存存原始结果，脱敏与列级过滤均按请求角色在出缓存后做
-                return filterColumns(maskIfActive(copyResponse(cached, true), sql));
+                return filterRows(filterColumns(maskIfActive(copyResponse(cached, true), sql)));
             }
             try {
                 SqlExecuteResponse response = doExecute(targetEngine, sql, tenantId,
@@ -289,13 +305,13 @@ public class SqlRoutingService {
                 if (response != null && "SUCCESS".equals(response.getStatus()) && cache != null) {
                     cache.put(cacheKey, response);
                 }
-                return filterColumns(maskIfActive(response, sql));
+                return filterRows(filterColumns(maskIfActive(response, sql)));
             } finally {
                 // doExecute 内部已记录 metering
             }
         }
-        return filterColumns(maskIfActive(doExecute(targetEngine, sql, tenantId,
-                effectiveLimit, queryId, start, request.getParams()), sql));
+        return filterRows(filterColumns(maskIfActive(doExecute(targetEngine, sql, tenantId,
+                effectiveLimit, queryId, start, request.getParams()), sql)));
     }
 
     /** 动态脱敏（opt-in）：未注入或未激活时原样返回。 */
@@ -314,6 +330,20 @@ public class SqlRoutingService {
         } catch (Exception e) {
             // 脱敏失败绝不影响查询主链路：返回原始结果并告警
             log.warn("动态脱敏失败(忽略，返回原始结果): err={}", e.getMessage());
+            return response;
+        }
+    }
+
+    /** 行级访问过滤（opt-in）：未注入或未激活时原样返回。 */
+    private SqlExecuteResponse filterRows(SqlExecuteResponse response) {
+        if (rowAccessGuard == null || !rowAccessGuard.isActive()) {
+            return response;
+        }
+        try {
+            return rowAccessGuard.filter(response, resolveRole());
+        } catch (Exception e) {
+            // 行级过滤失败绝不影响查询主链路：返回原始结果并告警
+            log.warn("行级访问过滤失败(忽略，返回原始结果): err={}", e.getMessage());
             return response;
         }
     }
