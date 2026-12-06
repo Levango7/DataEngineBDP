@@ -5,6 +5,7 @@
 本目录包含 Karmada 多集群控制面的部署配置、控制台 API、Docker 模拟环境与纳管验证文档。
 
 Karmada 是 CNCF 孵化的 Kubernetes 多集群管理方案，本方案使用 Karmada 1.10+ 实现：
+
 - 控制面部署到主集群（通过 Helm Chart + ArgoCD GitOps）
 - 纳管 3 个成员集群：信创集群（麒麟 OS + 鲲鹏）、本地集群（标准 K8s）、公有云集群（华为云 CCE）
 - PropagationPolicy CRD 封装多集群调度语义，暴露给租户通过控制台 API 管理
@@ -226,6 +227,7 @@ spec:
 ```
 
 部署 6 副本的 Deployment 时，Karmada 调度器将按 3:2:1 分配：
+
 - 信创集群：3 副本
 - 本地集群：2 副本
 - 公有云集群：1 副本
