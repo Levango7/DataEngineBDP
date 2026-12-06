@@ -384,6 +384,7 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 | 前端调用 | 首段 | 后端模块 | 状态 |
 |---|---|---|---|
 | `/llmops/models`  | `/llmops` | llmops/llmops | ✅ |
+| `/llmops/models/${encodeURIComponent(modelId)}/versions` （1 变量） | `/llmops` | llmops/llmops | ✅ |
 | `/llmops/eval-metrics`  | `/llmops` | llmops/llmops | ✅ |
 | `/llmops/finetune`  | `/llmops` | llmops/llmops | ✅ |
 | `/llmops/finetune/${encodeURIComponent(taskId)}` （1 变量） | `/llmops` | llmops/llmops | ✅ |
@@ -533,5 +534,5 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 ## 汇总
 
-- 匹配：298
+- 匹配：299
 - 未匹配：0

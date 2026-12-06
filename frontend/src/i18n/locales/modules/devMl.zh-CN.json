@@ -220,6 +220,23 @@
         "scale": "扩缩容",
         "stop": "停止"
       }
+    },
+    "versionRegister": {
+      "title": "注册模型版本 - {name}",
+      "actions": {
+        "open": "注册新版本",
+        "cancel": "取消",
+        "submit": "注册"
+      },
+      "fields": {
+        "version": "版本号",
+        "versionPlaceholder": "留空自动取下一个",
+        "artifactUri": "模型地址",
+        "artifactUriPlaceholder": "https://…（SSRF 校验）或 s3://bucket/key",
+        "description": "描述"
+      },
+      "success": "注册成功",
+      "failed": "注册失败（artifactUri 未通过 SSRF 校验或仓储异常）"
     }
   }
 }
