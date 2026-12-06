@@ -54,4 +54,15 @@ class TenantContextTest {
         assertNull(seen[0]);
         assertEquals("main-tenant", TenantContext.getTenantId());
     }
+
+    @Test
+    void department_roundTripsAndClears() {
+        assertNull(TenantContext.getDepartment());
+
+        TenantContext.setDepartment("finance");
+        assertEquals("finance", TenantContext.getDepartment());
+
+        TenantContext.clear();
+        assertNull(TenantContext.getDepartment());
+    }
 }
