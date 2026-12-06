@@ -50,7 +50,7 @@ ARCHIVE_CHART = ROOT / "platform" / "industry-templates" / "templates" / "financ
 ARCHIVE_SNAPSHOT = {
     ".helmignore": "844f972cdcb3caa2a4c5fdbd44f23e6f9e6feb5fa4728e6f073efa7dd65bafb6",
     "Chart.yaml": "9024065c70fe727461771ac505337d623a301ba8b9b81f3999fa188e20addd38",
-    "README.md": "60c546363ddc549cd64001ad92ada5dbc0aa6e5683cf2cda24f805304e94c389",
+    "README.md": "f32a3206eee2e9ebe2ba48d2baf6cdc20da4b5a89ea1a5a36ebfd1f8e403b686",
     "templates/configmap-assets.tpl": "e39d74c0972da7804dd9d79340787dffb3feb448b8471fd9db3f346abcd22439",
     "templates/import-job.tpl": "41bcca4124aef7c255e69da1a9dedf82ae34223f1df4a09239effdf59c1e388d",
     "values.yaml": "a464ee5ba78cd8c4b2335c670f2d8d93fa932a8828b345af1f2937ce1a3f7f70",
