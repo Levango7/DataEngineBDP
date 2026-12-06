@@ -3093,6 +3093,49 @@ jobs:
             echo "::warning::platform/knowledge-engine/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 platform/governance/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第三批逐目录扩门禁：governance/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 9 处违规（2 个 .md：
+        # real-time-pipeline/README.md 与 real-time-pipeline/VERIFICATION.md），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/governance/**/*.md" > /dev/null; then
+            markdownlint 'platform/governance/**/*.md'
+            echo "platform/governance/ 文档 lint 通过（$(compgen -G 'platform/governance/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/governance/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/karmada/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第三批逐目录扩门禁：karmada/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 9 处违规（5 个 .md），
+        # 再整目录纳入 markdown-lint；本目录的 README.md 在顶层，globstar
+        # 关闭时实测只命中 4 个（漏掉顶层 README）⇒ 必须显式开启 globstar。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/karmada/**/*.md" > /dev/null; then
+            markdownlint 'platform/karmada/**/*.md'
+            echo "platform/karmada/ 文档 lint 通过（$(compgen -G 'platform/karmada/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/karmada/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/encaps-data/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第三批逐目录扩门禁：encaps-data/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 4 处违规
+        # （docs/doris-engine-fix-design.md；docs/search-portal-fix-design.md 本就 0 违规），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/encaps-data/**/*.md" > /dev/null; then
+            markdownlint 'platform/encaps-data/**/*.md'
+            echo "platform/encaps-data/ 文档 lint 通过（$(compgen -G 'platform/encaps-data/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/encaps-data/ 下无 .md 文件，跳过"
+          fi
+
   # ============================================================
   # Trivy 文件系统漏洞扫描（不是镜像扫描）：扫仓库里的依赖清单/jar，
   # 报 CRITICAL/HIGH；镜像基座扫描在 security.yml 的 Trivy Image Scan。
