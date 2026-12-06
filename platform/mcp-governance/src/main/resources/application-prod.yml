@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  # 建表由 Flyway 负责（db/migration/mcp-governance/V1__baseline.sql），
+  # Hibernate 只校验不改表
+  flyway:
+    enabled: true
+    schemas: ${FLYWAY_SCHEMA:mcp_governance}
+    create-schemas: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration/mcp-governance
+  jpa:
+    hibernate:
+      ddl-auto: validate

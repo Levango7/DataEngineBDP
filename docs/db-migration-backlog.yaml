@@ -27,8 +27,4 @@
 #   4. 把该模块从本清单删除，跑 python scripts/check-db-migration-coverage.py
 #
 # 说明：type 标注该模块是否真的会独立部署（无 chart 的模块暂不建表也没意义）。
-awaiting_migration:
-  - module: platform/mcp-governance
-    entities: 1
-    priority: medium
-    note: 2026-12-06 新增 MCP 治理层模块（McpServer @Entity）；无 Helm chart，建表前需先确认可部署，迁移基线随部署批补（gen-db-baseline + Flyway 接线）
+awaiting_migration: []
