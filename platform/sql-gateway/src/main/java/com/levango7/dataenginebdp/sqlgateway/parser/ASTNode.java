@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -209,6 +210,40 @@ public class ASTNode {
         Set<String> columns = new LinkedHashSet<>();
         collectColumns(this, columns);
         return new ArrayList<>(columns);
+    }
+
+    /**
+     * 提取 SELECT 子句的列别名 → 源列名映射。
+     *
+     * <p>遍历整棵 AST，收集带 {@code alias} 属性的
+     * {@link NodeType#COLUMN} 节点的 alias → name。
+     * 仅返回显式别名的列，无别名列不登记。</p>
+     *
+     * @return 别名 → 源列名映射（小写键）
+     */
+    public Map<String, String> extractColumnAliases() {
+        Map<String, String> aliases = new LinkedHashMap<>();
+        collectAliases(this, aliases);
+        return aliases;
+    }
+
+    private static void collectAliases(ASTNode node,
+                                            Map<String, String> aliases) {
+        if (node == null) {
+            return;
+        }
+        if (node.type == NodeType.COLUMN) {
+            String alias = node.getString("alias");
+            String name = node.getString("name");
+            if (alias != null && !alias.isBlank()
+                    && name != null && !name.isBlank() && !"*".equals(name)) {
+                aliases.put(alias.toLowerCase(Locale.ROOT),
+                        name.toLowerCase(Locale.ROOT));
+            }
+        }
+        for (ASTNode child : node.children) {
+            collectAliases(child, aliases);
+        }
     }
 
     private static void collectColumns(ASTNode node, Set<String> columns) {
