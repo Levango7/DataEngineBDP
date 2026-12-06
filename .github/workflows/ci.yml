@@ -3060,6 +3060,25 @@ jobs:
             echo "::warning::platform/batch-pipeline/docs/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 platform/industry-templates/ 下所有 Markdown（逐目录扩门禁，2026-12-06）
+        # 门禁盲区（实测）：platform/ 各组件文档此前无任何门禁覆盖，改坏了不红。
+        # 本步把首批 industry-templates/（实测 13 个 .md）整目录纳入 markdown-lint。
+        # 判空显式开启 globstar：`platform/industry-templates/**/*.md` 在 globstar
+        # 关闭时 `**` 等价于 `*`（只匹配一层），实测命中 0 个 ⇒ 恒走 else 分支空转
+        # （与 PR #949 的 batch-pipeline 步同型缺陷）；开启后递归匹配全量（实测 13）。
+        # 本目录内含 T018 冻结存档 templates/finance/helm/：其 README 的 31 处
+        # markdownlint 违规已在本批按裁决修掉，并同步更新
+        # scripts/check-chart-ownership.py 的冻结快照 sha256（见台账 #104 续段），
+        # 故本步可整目录覆盖，无需 --ignore 豁免。
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/industry-templates/**/*.md" > /dev/null; then
+            markdownlint 'platform/industry-templates/**/*.md'
+            echo "platform/industry-templates/ 文档 lint 通过（$(compgen -G 'platform/industry-templates/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/industry-templates/ 下无 .md 文件，跳过"
+          fi
+
   # ============================================================
   # Trivy 文件系统漏洞扫描（不是镜像扫描）：扫仓库里的依赖清单/jar，
   # 报 CRITICAL/HIGH；镜像基座扫描在 security.yml 的 Trivy Image Scan。
