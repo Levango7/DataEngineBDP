@@ -21,8 +21,12 @@ public class McpGovernanceService {
 
     private final McpServerRepository repository;
 
-    public McpGovernanceService(McpServerRepository repository) {
+    private final com.levango7.dataenginebdp.mcpgov.service.PgRateLimiter pgRateLimiter;
+
+    public McpGovernanceService(McpServerRepository repository,
+                                  com.levango7.dataenginebdp.mcpgov.service.PgRateLimiter pgRateLimiter) {
         this.repository = repository;
+        this.pgRateLimiter = pgRateLimiter;
     }
 
     /** 注册一个 MCP 服务器。 */
@@ -72,21 +76,32 @@ public class McpGovernanceService {
         // 计量：累计调用次数
         server.setCallCount(server.getCallCount() + 1L);
 
-        // 限流：60 秒滑动窗口
+        // 限流：分布式 PG 行级 CAS 优先，未激活时回退内存滑动窗口
         Integer limit = server.getRateLimitPerMinute();
         if (limit != null && limit > 0) {
-            long now = System.currentTimeMillis();
-            long windowStart = server.getWindowStart() == null ? 0L
-                    : server.getWindowStart();
-            if (now - windowStart > 60_000L) {
-                server.setWindowStart(now);
-                server.setWindowCalls(1L);
-            } else {
-                long calls = (server.getWindowCalls() == null ? 0L
-                        : server.getWindowCalls()) + 1L;
-                server.setWindowCalls(calls);
-                if (calls > limit) {
+            if (pgRateLimiter.isActive()) {
+                boolean allowed = pgRateLimiter.tryAcquire(id, limit);
+                if (!allowed) {
+                    // 分布式限流拒绝：仍累计计量，但不更新窗口计数
+                    repository.save(server);
                     return CallOutcome.RATE_LIMITED;
+                }
+            } else {
+                // 内存滑动窗口（单副本）
+                long now = System.currentTimeMillis();
+                long windowStart = server.getWindowStart() == null ? 0L
+                        : server.getWindowStart();
+                if (now - windowStart > 60_000L) {
+                    server.setWindowStart(now);
+                    server.setWindowCalls(1L);
+                } else {
+                    long calls = (server.getWindowCalls() == null ? 0L
+                            : server.getWindowCalls()) + 1L;
+                    server.setWindowCalls(calls);
+                    if (calls > limit) {
+                        repository.save(server);
+                        return CallOutcome.RATE_LIMITED;
+                    }
                 }
             }
         }

@@ -2,6 +2,7 @@ package com.levango7.dataenginebdp.mcpgov.service;
 
 import com.levango7.dataenginebdp.mcpgov.model.McpServer;
 import com.levango7.dataenginebdp.mcpgov.repository.McpServerRepository;
+import com.levango7.dataenginebdp.mcpgov.service.PgRateLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,9 @@ class McpGovernanceServiceTest {
             }
             return s;
         });
-        service = new McpGovernanceService(repository);
+        // PgRateLimiter 未激活（无 JdbcTemplate），回退内存窗口
+        PgRateLimiter inactive = new PgRateLimiter(null, false);
+        service = new McpGovernanceService(repository, inactive);
     }
 
     private McpServer registered(String name, Integer rateLimit) {
@@ -118,5 +121,32 @@ class McpGovernanceServiceTest {
         });
         assertThatThrownBy(() -> service.disable(s.getId(), "t2"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("PG 限流激活时走行级 CAS，拒绝时返回 RATE_LIMITED")
+    void pgRateLimit_active() {
+        org.springframework.jdbc.core.JdbcTemplate jt =
+                org.mockito.Mockito.mock(
+                        org.springframework.jdbc.core.JdbcTemplate.class);
+        // insert ignore 返回 1，CAS update 返回 0（已达上限）
+        when(jt.update(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyLong()))
+                .thenReturn(1);
+        when(jt.update(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(0);
+        PgRateLimiter active = new PgRateLimiter(jt, true);
+        McpGovernanceService pgService =
+                new McpGovernanceService(repository, active);
+
+        McpServer s = pgService.register("strict", "http://strict:8080/mcp",
+                null, 2, "t1");
+        when(repository.findById(s.getId())).thenReturn(Optional.of(s));
+        assertThat(pgService.recordCall(s.getId(), "t1"))
+                .isEqualTo(McpGovernanceService.CallOutcome.RATE_LIMITED);
     }
 }

@@ -33,3 +33,9 @@ management:
 logging:
   level:
     com.levango7.dataenginebdp.mcpgov: INFO
+
+mcp:
+  rate-limit:
+    # 分布式限流（opt-in，默认关）；开启且 PG 数据源已配置时
+    # recordCall 走 PostgreSQL 行级 CAS，跨副本一致
+    pg-enabled: ${MCP_RATE_LIMIT_PG_ENABLED:false}
