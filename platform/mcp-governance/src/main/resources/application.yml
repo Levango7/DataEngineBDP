@@ -13,6 +13,13 @@ spring:
   h2:
     console:
       enabled: false
+  # dev 默认关闭：H2 + ddl-auto=update 零配置本地起库；
+  # 基线脚本是 PostgreSQL 方言，不能在 H2 上执行。
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+    locations: classpath:db/migration/mcp-governance
+    validate-on-migrate: true
+    clean-disabled: true
 
 management:
   endpoints:
