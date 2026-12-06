@@ -167,6 +167,7 @@ erDiagram
 ```
 
 关系说明：
+
 - `risk_model 1 -- N risk_rule`：一个模型包含多条规则。
 - `risk_model 1 -- N risk_feature`：一个模型使用多个特征。
 - `risk_evaluation N -- 1 risk_model`：一次评估由一个模型执行。
@@ -219,6 +220,7 @@ erDiagram
 ```
 
 关系说明：
+
 - `customer 1 -- N customer_tag`：一个客户可打多个标签。
 - `customer 1 -- 1 customer_profile`：一个客户对应一份画像快照。
 - `customer 1 -- N customer_relation`：客户作为主体或客体参与多组关系。
@@ -268,6 +270,7 @@ erDiagram
 ```
 
 关系说明：
+
 - `account 1 -- N account_balance`：一个账户存在多日/多类型余额快照。
 - `account 1 -- N account_transaction`：一个账户产生多条入账明细。
 - `account 1 -- N account_status_log`：一个账户的状态变更全程留痕。
@@ -315,6 +318,7 @@ erDiagram
 ```
 
 关系说明：
+
 - `transaction 1 -- N transaction_detail`：一笔交易可包含多行明细。
 - `transaction 1 -- 0..1 aml_alert`：一笔交易最多命中一条 AML 告警。
 - `transaction 1 -- 1 transaction_monitor`：每笔交易均经监控规则校验。
@@ -370,6 +374,7 @@ erDiagram
 ```
 
 关系说明：
+
 - `loan_application 1 -- 0..1 loan_contract`：申请通过后签约一份合同。
 - `loan_contract 1 -- 1..N repayment_plan`：一份合同生成至少一期还款计划。
 - `loan_application N -- 1 credit_score`：一次申请依据一份评分。
