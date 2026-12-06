@@ -244,9 +244,12 @@ public class SqlRoutingService {
         // ABAC 查询守卫（opt-in）：只读 SQL 下发后端前做属性基访问决策，
         // DENY 则拒绝下发后端（fail-closed）。守卫未激活时跳过，不影响主链路。
         if (abacQueryGuard != null) {
+            // 部门属性源：JWT department claim 优先（TenantContext），
+            // request body 仅作无鉴权调用回退。
+            String department = resolveDepartment(request);
             com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome outcome =
                     abacQueryGuard.evaluateWithDepartment(sql,
-                            request.getDepartment(), request.getSourceIp());
+                            department, request.getSourceIp());
             if (outcome
                     == com.levango7.dataenginebdp.sqlgateway.abac.AbacQueryGuard.Outcome.DENIED) {
                 log.warn("queryId={} ABAC 查询守卫拒绝 tenant={} sql={}",
@@ -321,6 +324,16 @@ public class SqlRoutingService {
             log.warn("列级访问过滤失败(忽略，返回原始结果): err={}", e.getMessage());
             return response;
         }
+    }
+
+    /** 解析生效部门：JWT department claim（TenantContext）优先，body 回退。 */
+    private String resolveDepartment(SqlExecuteRequest request) {
+        String jwtDepartment =
+                com.levango7.dataenginebdp.common.security.TenantContext.getDepartment();
+        if (jwtDepartment != null && !jwtDepartment.isBlank()) {
+            return jwtDepartment;
+        }
+        return request.getDepartment();
     }
 
     /** 从 Spring Security 上下文解析角色（去 ROLE_ 前缀）。 */
