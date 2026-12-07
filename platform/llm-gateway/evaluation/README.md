@@ -266,6 +266,7 @@ pytest tests/integration/docker/test_model_evaluation.py -v
 ```
 
 测试覆盖：
+
 - 评测任务场景（提交/查询/日志/终止）
 - 指标计算场景（六指标计算正确）
 - 三模式场景（规则/模型/人工全部可用）
