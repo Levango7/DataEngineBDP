@@ -3040,24 +3040,22 @@ jobs:
             echo "::warning::docs/ 下无 .md 文件，跳过"
           fi
 
-      - name: 校验 platform/batch-pipeline/docs/ 下所有 Markdown（补门禁盲区，2026-12-06）
-        # 门禁盲区（实测）：此前 markdown-lint 只覆盖根目录 *.md 与 docs/**/*.md，
-        # platform/ 各组件自带的 docs/ 从不被任何门禁校验 —— 改坏了也不会红。
-        # 本步只纳入 batch-pipeline 的 docs/（当前该目录 markdownlint 0.49.1 实测 0 错误）；
-        # platform/ 其余组件的 docs/ 仍有历史欠账（见台账登记），待各自收敛后再逐目录扩面。
-        #
-        # ⚠️ 2026-12-06 修正（实测空转）：原判空写作 `compgen -G "…/**/*.md"`，而 bash
-        # 的 globstar 默认关闭，此时 `**` 等价于 `*`（只匹配一层），该目录实测命中
-        # 0 个文件 ⇒ 恒走 else 分支「跳过」，markdownlint 从未被调用（PR #949 的
-        # runner 日志逐字可见 `::warning::…下无 .md 文件，跳过`）。改为显式开启
-        # globstar，使 `**` 递归匹配，与 markdownlint 自身的 glob 语义一致。
+      - name: 校验 platform/batch-pipeline/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批覆盖扩面：原步只校验 platform/batch-pipeline/docs/（子集），
+        # 该目录根级的 README.md、benchmarks/README.md、
+        # docker/spark-cluster/CHECKSUMS.md 此前不在任何门禁 glob 内（实测 0 违规，
+        # 属「没被校验过」而非「干净」）。本批把 glob 扩为整目录
+        # platform/batch-pipeline/**/*.md —— 严格超集，覆盖面只增不减，
+        # 故原 docs/ 子集步并入本步（每目录一条校验步）。
+        # 判空显式开启 globstar（`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，
+        # 同 PR #949 缺陷）。
         run: |
           shopt -s globstar
-          if compgen -G "platform/batch-pipeline/docs/**/*.md" > /dev/null; then
-            markdownlint 'platform/batch-pipeline/docs/**/*.md'
-            echo "platform/batch-pipeline/docs/ 文档 lint 通过（$(compgen -G 'platform/batch-pipeline/docs/**/*.md' | wc -l) 个文件）"
+          if compgen -G "platform/batch-pipeline/**/*.md" > /dev/null; then
+            markdownlint 'platform/batch-pipeline/**/*.md'
+            echo "platform/batch-pipeline/ 文档 lint 通过（$(compgen -G 'platform/batch-pipeline/**/*.md' | wc -l) 个文件）"
           else
-            echo "::warning::platform/batch-pipeline/docs/ 下无 .md 文件，跳过"
+            echo "::warning::platform/batch-pipeline/ 下无 .md 文件，跳过"
           fi
 
       - name: 校验 platform/industry-templates/ 下所有 Markdown（逐目录扩门禁，2026-12-06）
@@ -3164,6 +3162,290 @@ jobs:
             echo "platform/observability/ 文档 lint 通过（$(compgen -G 'platform/observability/**/*.md' | wc -l) 个文件）"
           else
             echo "::warning::platform/observability/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/business-portal/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/business-portal/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/business-portal/**/*.md" > /dev/null; then
+            markdownlint 'platform/business-portal/**/*.md'
+            echo "platform/business-portal/ 文档 lint 通过（$(compgen -G 'platform/business-portal/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/business-portal/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/catalog/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/catalog/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/catalog/**/*.md" > /dev/null; then
+            markdownlint 'platform/catalog/**/*.md'
+            echo "platform/catalog/ 文档 lint 通过（$(compgen -G 'platform/catalog/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/catalog/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/common-security/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/common-security/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/common-security/**/*.md" > /dev/null; then
+            markdownlint 'platform/common-security/**/*.md'
+            echo "platform/common-security/ 文档 lint 通过（$(compgen -G 'platform/common-security/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/common-security/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/data-standard/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/data-standard/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/data-standard/**/*.md" > /dev/null; then
+            markdownlint 'platform/data-standard/**/*.md'
+            echo "platform/data-standard/ 文档 lint 通过（$(compgen -G 'platform/data-standard/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/data-standard/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/dqctl/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/dqctl/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/dqctl/**/*.md" > /dev/null; then
+            markdownlint 'platform/dqctl/**/*.md'
+            echo "platform/dqctl/ 文档 lint 通过（$(compgen -G 'platform/dqctl/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/dqctl/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/encaps-layer/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/encaps-layer/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/encaps-layer/**/*.md" > /dev/null; then
+            markdownlint 'platform/encaps-layer/**/*.md'
+            echo "platform/encaps-layer/ 文档 lint 通过（$(compgen -G 'platform/encaps-layer/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/encaps-layer/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/finops/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/finops/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 2 处违规（当前 2 个 .md，规则 MD047×2：两个 README 末尾各补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/finops/**/*.md" > /dev/null; then
+            markdownlint 'platform/finops/**/*.md'
+            echo "platform/finops/ 文档 lint 通过（$(compgen -G 'platform/finops/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/finops/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/infra-provider-baremetal/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/infra-provider-baremetal/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/infra-provider-baremetal/**/*.md" > /dev/null; then
+            markdownlint 'platform/infra-provider-baremetal/**/*.md'
+            echo "platform/infra-provider-baremetal/ 文档 lint 通过（$(compgen -G 'platform/infra-provider-baremetal/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/infra-provider-baremetal/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/llmops/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/llmops/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 2 处违规（当前 1 个 .md，规则 MD004：列表标记 '+' 改为 '-'；MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/llmops/**/*.md" > /dev/null; then
+            markdownlint 'platform/llmops/**/*.md'
+            echo "platform/llmops/ 文档 lint 通过（$(compgen -G 'platform/llmops/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/llmops/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/master-data/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/master-data/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/master-data/**/*.md" > /dev/null; then
+            markdownlint 'platform/master-data/**/*.md'
+            echo "platform/master-data/ 文档 lint 通过（$(compgen -G 'platform/master-data/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/master-data/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/ml-platform/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/ml-platform/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/ml-platform/**/*.md" > /dev/null; then
+            markdownlint 'platform/ml-platform/**/*.md'
+            echo "platform/ml-platform/ 文档 lint 通过（$(compgen -G 'platform/ml-platform/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/ml-platform/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/nl2sql/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/nl2sql/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 2 处违规（当前 1 个 .md，规则 MD032：列表前补 1 个空行；MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/nl2sql/**/*.md" > /dev/null; then
+            markdownlint 'platform/nl2sql/**/*.md'
+            echo "platform/nl2sql/ 文档 lint 通过（$(compgen -G 'platform/nl2sql/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/nl2sql/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/open-api-catalog/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/open-api-catalog/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/open-api-catalog/**/*.md" > /dev/null; then
+            markdownlint 'platform/open-api-catalog/**/*.md'
+            echo "platform/open-api-catalog/ 文档 lint 通过（$(compgen -G 'platform/open-api-catalog/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/open-api-catalog/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/operations-api/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/operations-api/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 2 处违规（当前 1 个 .md，规则 MD028：块引用内空行改为 '>'；MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/operations-api/**/*.md" > /dev/null; then
+            markdownlint 'platform/operations-api/**/*.md'
+            echo "platform/operations-api/ 文档 lint 通过（$(compgen -G 'platform/operations-api/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/operations-api/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/rule-engine/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/rule-engine/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/rule-engine/**/*.md" > /dev/null; then
+            markdownlint 'platform/rule-engine/**/*.md'
+            echo "platform/rule-engine/ 文档 lint 通过（$(compgen -G 'platform/rule-engine/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/rule-engine/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/sql-gateway/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/sql-gateway/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/sql-gateway/**/*.md" > /dev/null; then
+            markdownlint 'platform/sql-gateway/**/*.md'
+            echo "platform/sql-gateway/ 文档 lint 通过（$(compgen -G 'platform/sql-gateway/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/sql-gateway/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/stream-batch-scheduler/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/stream-batch-scheduler/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 2 处违规（当前 2 个 .md，规则 MD047×2：README 与 docs/iceberg-snapshot-isolation.md 各补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/stream-batch-scheduler/**/*.md" > /dev/null; then
+            markdownlint 'platform/stream-batch-scheduler/**/*.md'
+            echo "platform/stream-batch-scheduler/ 文档 lint 通过（$(compgen -G 'platform/stream-batch-scheduler/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/stream-batch-scheduler/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/vector-engine/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/vector-engine/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/vector-engine/**/*.md" > /dev/null; then
+            markdownlint 'platform/vector-engine/**/*.md'
+            echo "platform/vector-engine/ 文档 lint 通过（$(compgen -G 'platform/vector-engine/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/vector-engine/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 platform/asset-exchange/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批补覆盖盲区：此前不在任何门禁 glob 内（实测 0 违规，属「没被校验过」而非「干净」），本批随剩余组件一并整目录纳入 markdown-lint。
+        # 判空显式开启 globstar（`**` 只匹配一层时实测命中 0 ⇒ 恒走 else
+        # 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/asset-exchange/**/*.md" > /dev/null; then
+            markdownlint 'platform/asset-exchange/**/*.md'
+            echo "platform/asset-exchange/ 文档 lint 通过（$(compgen -G 'platform/asset-exchange/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/asset-exchange/ 下无 .md 文件，跳过"
           fi
 
   # ============================================================
