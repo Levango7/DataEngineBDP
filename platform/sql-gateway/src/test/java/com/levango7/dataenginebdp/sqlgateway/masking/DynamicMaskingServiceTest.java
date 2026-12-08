@@ -227,6 +227,52 @@ class DynamicMaskingServiceTest {
     }
 
     @Test
+    @DisplayName("condition 求值器：括号嵌套（括号 > AND > OR）")
+    void conditionEvaluator_parentheses() {
+        DynamicMaskingService svc = new DynamicMaskingService(false, List.of());
+        // (a OR b) AND c
+        assertThat(svc.conditionHolds(
+                "(role == 'a' OR role == 'b') AND role != 'c'", "a")).isTrue();
+        assertThat(svc.conditionHolds(
+                "(role == 'a' OR role == 'b') AND role != 'c'", "c")).isFalse();
+        // a OR (b AND c)：AND 在括号内先结合，与无括号时 a OR b AND c 等价
+        assertThat(svc.conditionHolds(
+                "role == 'x' OR (role == 'b' AND role != 'c')", "b")).isTrue();
+        assertThat(svc.conditionHolds(
+                "role == 'x' OR (role == 'b' AND role != 'c')", "c")).isFalse();
+        assertThat(svc.conditionHolds(
+                "role == 'x' OR (role == 'b' AND role != 'c')", "x")).isTrue();
+        // 多层嵌套
+        assertThat(svc.conditionHolds(
+                "((role == 'a' OR role == 'b') AND role != 'c') OR role == 'd'",
+                "d")).isTrue();
+        assertThat(svc.conditionHolds(
+                "((role == 'a' OR role == 'b') AND role != 'c') OR role == 'd'",
+                "a")).isTrue();
+        assertThat(svc.conditionHolds(
+                "((role == 'a' OR role == 'b') AND role != 'c') OR role == 'd'",
+                "c")).isFalse();
+        // 括号内仍可含 AND/OR 混合
+        assertThat(svc.conditionHolds(
+                "(role == 'a' AND role != 'b') OR (role == 'c' AND role != 'd')",
+                "c")).isTrue();
+        assertThat(svc.conditionHolds(
+                "(role == 'a' AND role != 'b') OR (role == 'c' AND role != 'd')",
+                "d")).isFalse();
+    }
+
+    @Test
+    @DisplayName("condition 求值器：括号不配对 / 尾部残留 → 按不满足处理")
+    void conditionEvaluator_malformed_false() {
+        DynamicMaskingService svc = new DynamicMaskingService(false, List.of());
+        assertThat(svc.conditionHolds("(role == 'a' AND role != 'b'", "a")).isFalse();
+        assertThat(svc.conditionHolds("role == 'a' AND role != 'b')", "a")).isFalse();
+        assertThat(svc.conditionHolds("(role == 'a'))", "a")).isFalse();
+        assertThat(svc.conditionHolds("role == 'a' AND", "a")).isFalse();
+        assertThat(svc.conditionHolds("role == 'a' OR", "a")).isFalse();
+    }
+
+    @Test
     @DisplayName("列别名解析：SELECT name_masked AS nm → 别名列被掩码")
     void aliasResolved_shouldMask() {
         DynamicMaskingService svc = new DynamicMaskingService(true, List.of(

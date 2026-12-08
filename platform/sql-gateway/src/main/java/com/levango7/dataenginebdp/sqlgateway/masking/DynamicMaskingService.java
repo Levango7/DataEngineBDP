@@ -47,8 +47,9 @@ import java.util.regex.Pattern;
  *   <li>opt-in：仅当 {@code sql-gateway.masking.enabled=true}
  *       且规则源已配置时激活；未激活时结果集原样返回；</li>
  *   <li>列名后缀匹配（不解析 SQL 语义级表别名），别名/表达式列可能漏匹配；</li>
- *   <li>condition 求值器只支持 {@code role == 'x'} / {@code role != 'x'}
- *       与 {@code AND}/{@code OR} 组合，不支持括号嵌套与其他属性；</li>
+ *   <li>condition 求值器支持 {@code role == 'x'} / {@code role != 'x'}
+ *       与 {@code AND}/{@code OR}/括号组合（优先级：括号 &gt; AND &gt; OR），
+ *       不支持其他属性与比较运算；</li>
  *   <li>不宣称生产脱敏合规——规则源的权威维护仍在行业模板。</li>
  * </ul>
  */
@@ -329,54 +330,138 @@ public class DynamicMaskingService {
     }
 
     /**
-     * 对 {@code role == 'x'} / {@code role != 'x'} 与 AND/OR 组合求值。
-     * AND 优先于 OR，不支持括号。
+     * 对 {@code role == 'x'} / {@code role != 'x'} 与 AND/OR/括号组合求值。
+     * 优先级：括号 &gt; AND &gt; OR。任一原子无法解析 ⇒ 整体按不满足处理。
      */
     boolean conditionHolds(String condition, String role) {
         if (condition == null || condition.isBlank()) {
             return true;
         }
-        String text = condition.trim();
-        // 按 OR 切分（OR 优先级低于 AND）
-        String[] orParts = text.split("\\s+OR\\s+");
-        for (String orPart : orParts) {
-            if (evalAnd(orPart, role)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean evalAnd(String expr, String role) {
-        String[] andParts = expr.split("\\s+AND\\s+");
-        for (String part : andParts) {
-            if (!evalAtom(part.trim(), role)) {
+        try {
+            CondParser p = new CondParser(condition);
+            boolean result = p.parseOr(role);
+            p.skipWs();
+            if (p.pos < p.text.length()) {
+                log.warn("动态脱敏：条件存在无法解析的尾部，按不满足处理 condition={}", condition);
                 return false;
             }
+            return result;
+        } catch (RuntimeException e) {
+            log.warn("动态脱敏：条件解析失败，按不满足处理 condition={} err={}",
+                    condition, e.getMessage());
+            return false;
         }
-        return true;
     }
 
-    private boolean evalAtom(String atom, String role) {
-        String trimmed = atom.trim();
-        if (trimmed.startsWith("role")) {
-            String rhs = trimmed.substring("role".length()).trim();
-            if (rhs.startsWith("==")) {
-                return role != null && role.equalsIgnoreCase(unquote(rhs.substring(2).trim()));
-            }
-            if (rhs.startsWith("!=")) {
-                return role == null || !role.equalsIgnoreCase(unquote(rhs.substring(2).trim()));
-            }
-        }
-        log.warn("动态脱敏：条件原子无法解析，按不满足处理 atom={}", atom);
-        return false;
-    }
+    /** 条件表达式递归下降求值器（括号 &gt; AND &gt; OR）。 */
+    private static final class CondParser {
+        private final String text;
+        private int pos;
 
-    private static String unquote(String s) {
-        if (s.length() >= 2 && s.startsWith("'") && s.endsWith("'")) {
-            return s.substring(1, s.length() - 1);
+        CondParser(String text) {
+            this.text = text;
         }
-        return s;
+
+        boolean parseOr(String role) {
+            boolean value = parseAnd(role);
+            while (true) {
+                skipWs();
+                if (matchKeyword("OR")) {
+                    skipWs();
+                    boolean rhs = parseAnd(role);
+                    value = value || rhs;
+                } else {
+                    return value;
+                }
+            }
+        }
+
+        boolean parseAnd(String role) {
+            boolean value = parseAtom(role);
+            while (true) {
+                skipWs();
+                if (matchKeyword("AND")) {
+                    skipWs();
+                    boolean rhs = parseAtom(role);
+                    value = value && rhs;
+                } else {
+                    return value;
+                }
+            }
+        }
+
+        boolean parseAtom(String role) {
+            skipWs();
+            if (pos < text.length() && text.charAt(pos) == '(') {
+                pos++;
+                boolean value = parseOr(role);
+                skipWs();
+                if (pos >= text.length() || text.charAt(pos) != ')') {
+                    throw new IllegalArgumentException("missing ')'");
+                }
+                pos++;
+                return value;
+            }
+            return parseRoleComp(role);
+        }
+
+        boolean parseRoleComp(String role) {
+            skipWs();
+            if (!text.startsWith("role", pos)) {
+                throw new IllegalArgumentException("expected 'role' at " + pos);
+            }
+            pos += "role".length();
+            skipWs();
+            boolean equals;
+            if (pos + 1 < text.length() && text.charAt(pos) == '='
+                    && text.charAt(pos + 1) == '=') {
+                equals = true;
+                pos += 2;
+            } else if (pos + 1 < text.length() && text.charAt(pos) == '!'
+                    && text.charAt(pos + 1) == '=') {
+                equals = false;
+                pos += 2;
+            } else {
+                throw new IllegalArgumentException("expected '==' or '!=' at " + pos);
+            }
+            skipWs();
+            if (pos >= text.length() || text.charAt(pos) != '\'') {
+                throw new IllegalArgumentException("expected quoted value at " + pos);
+            }
+            pos++;
+            int end = text.indexOf('\'', pos);
+            if (end < 0) {
+                throw new IllegalArgumentException("unterminated quoted value");
+            }
+            String value = text.substring(pos, end);
+            pos = end + 1;
+            if (equals) {
+                return role != null && role.equalsIgnoreCase(value);
+            }
+            return role == null || !role.equalsIgnoreCase(value);
+        }
+
+        void skipWs() {
+            while (pos < text.length() && Character.isWhitespace(text.charAt(pos))) {
+                pos++;
+            }
+        }
+
+        boolean matchKeyword(String keyword) {
+            int save = pos;
+            skipWs();
+            if (text.regionMatches(false, pos, keyword, 0, keyword.length())) {
+                int after = pos + keyword.length();
+                if (after >= text.length()
+                        || Character.isWhitespace(text.charAt(after))
+                        || text.charAt(after) == ')') {
+                    pos = after;
+                    return true;
+                }
+            }
+            pos = save;
+            return false;
+        }
     }
 
     /** 别名解析：结果列若是 SELECT 别名，解析到源列名；否则原样返回。 */
