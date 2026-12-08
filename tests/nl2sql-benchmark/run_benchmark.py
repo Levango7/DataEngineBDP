@@ -449,7 +449,9 @@ def renderReport(
                 for iss in r.validationIssues:
                     lines.append(f"  - {iss}")
             if r.error:
-                lines.append(f"- **错误**: {r.error}")
+                # 渲染层去行尾空白：HTTP 失败回退时错误串可能以空格结尾
+                # （如 "HTTP 失败，回退 direct: "），直接写入会触发 MD009。
+                lines.append(f"- **错误**: {r.error}".rstrip())
             lines.append("")
     else:
         lines.append("## 5. 失败用例详情")

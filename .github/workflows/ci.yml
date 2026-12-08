@@ -3548,6 +3548,26 @@ jobs:
             echo "::warning::frontend/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 tests/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第七批逐目录扩门禁：tests/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 37 处违规（规则 MD047×17 / MD032×13 / MD031×6 / MD009×1；
+        # 分布：18 个文件含违规，17 个文件缺末尾换行、6 处围栏缺空行、13 处列表缺空行、1 处行尾空格），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+        # 生成物口径（契约 §五 第 7 条）：本目录含 2 个脚本生成物，
+        # 生成器输出已同步改为 lint 干净（tests/nl2sql-benchmark/run_benchmark.py 渲染层去行尾空白、
+        # tests/performance/run_benchmark.py 块引用说明段去行尾空格并补引用空行），
+        # 重跑生成器不会重新引入违规；未新增任何 markdownlint 豁免项。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "tests/**/*.md" > /dev/null; then
+            markdownlint 'tests/**/*.md'
+            echo "tests/ 文档 lint 通过（$(compgen -G 'tests/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::tests/ 下无 .md 文件，跳过"
+          fi
+
   # ============================================================
   # Trivy 文件系统漏洞扫描（不是镜像扫描）：扫仓库里的依赖清单/jar，
   # 报 CRITICAL/HIGH；镜像基座扫描在 security.yml 的 Trivy Image Scan。

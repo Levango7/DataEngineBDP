@@ -13,15 +13,6 @@
       "next": "第九批 design/详细设计/（52 md：BOM 归一已完成，余 450 处机械清零 + 纳入门禁）、第十批 design/deploy/（131 md / 37 处）、第十一批 design/v2.0/（32 md / 198 处，含 MD056×49）、第十二批 design/ 其余子目录 + 根级（63 md / 180 处）"
     },
     {
-      "path": "tests",
-      "tier": "T2",
-      "md_count": 22,
-      "violations": 37,
-      "reason": "测试区文档：22 个 .md，其中 20 个是手写文档（README / 场景验证报告 / 安全测试报告），2 个是脚本生成物（tests/performance/benchmark_report.md 由 run_benchmark.py、run_docker_benchmark.py 生成；tests/nl2sql-benchmark/accuracy_report.md 由本地脚本生成）。",
-      "blocker": "违规本身全是机械项（MD047×17 / MD032×13 / MD031×6 / MD009×1）；但 2 个生成物若直接纳入，重跑生成器会重新引入违规 —— 需同步把生成器输出改成 lint 干净（触及 .py，超出 markdown-only 批次边界，单独立项）。",
-      "next": "第七批 tests/（20 个手写 .md / 35 处清零 + 纳入门禁）；2 个生成物待生成器输出修复后单独纳入"
-    },
-    {
       "path": "releases",
       "tier": "T2",
       "md_count": 7,

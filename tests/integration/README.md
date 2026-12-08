@@ -384,6 +384,7 @@ pytest tests/integration/ -n auto --html=report.html
 ## 服务不可用时的行为
 
 `conftest.py` 中的 `pytest_collection_modifyitems` 钩子会在收集阶段探测各服务健康检查：
+
 - **Java/Go 组件**：若某服务不可用，对应测试文件的所有用例自动 **跳过**（而非失败）；
 - **Python 组件**：默认由 fixture 自动启动，**不会因端口未占用而跳过**；
   若设置 `SQ_IT_SKIP_PYTHON_START=1` 且组件未外部启动，则跳过对应测试。
