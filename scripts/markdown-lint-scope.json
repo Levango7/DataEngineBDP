@@ -7,10 +7,10 @@
       "path": "design",
       "tier": "T3",
       "md_count": 278,
-      "violations": 1176,
-      "reason": "设计文档区：1 个子目录 design/deploy 就有 131 个 .md、design/详细设计 52 个、design/v2.0 32 个；其中 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 design/详细设计/ 下 8 个文件头部有 2 个 BOM（ef bb bf ef bb bf）导致的 linter 解析错位，剥掉多余的 1 个 BOM 即归零（目录级因果实测：1176 → 865）。",
-      "blocker": "剩余 865 处里 MD056×52 属表格列数语义不一致（表头声明列数与数据行不一致），需逐表判断是补表头列还是拆数据行；另有 40 个 .md 位于 design/deploy/（发布权威副本），改动面大且需与 chart 目录同步核对。",
-      "next": "第九批 design/详细设计/（52 md：BOM 归一 + 450 处机械清零 + 纳入门禁）、第十批 design/deploy/（131 md / 37 处）、第十一批 design/v2.0/（32 md / 198 处，含 MD056×49）、第十二批 design/ 其余子目录 + 根级（62 md / 578 处）"
+      "violations": 865,
+      "reason": "设计文档区：1 个子目录 design/deploy 就有 131 个 .md、design/详细设计 52 个、design/v2.0 32 个；其中原 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 design/详细设计/ 下 8 个文件头部有 2 个 BOM（ef bb bf ef bb bf）导致的 linter 解析错位 —— 2026-12-08 已字节级剥掉多余的 1 个 BOM（2 → 1，正文逐字未动），该 311 处随之归零（目录级因果实测：1176 → 865）。",
+      "blocker": "当前 865 处里 MD056×52 属表格列数语义不一致（表头声明列数与数据行不一致），需逐表判断是补表头列还是拆数据行；另有 40 个 .md 位于 design/deploy/（发布权威副本），改动面大且需与 chart 目录同步核对。",
+      "next": "第九批 design/详细设计/（52 md：BOM 归一已完成，余 450 处机械清零 + 纳入门禁）、第十批 design/deploy/（131 md / 37 处）、第十一批 design/v2.0/（32 md / 198 处，含 MD056×49）、第十二批 design/ 其余子目录 + 根级（63 md / 180 处）"
     },
     {
       "path": "tests",
