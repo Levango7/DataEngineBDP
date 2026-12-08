@@ -40,35 +40,42 @@
 ```
 
 ### 2.1 内核调优（支柱①）
+
 - **大页**：预留 2MB/1GB HugePages 给 etcd、Doris BE、Spark executor 堆外；关闭 THP（避免抖动），显式挂载大页。
 - **NUMA 绑核**：控制面组件与数据引擎绑定独立 NUMA node，避免跨片内存访问。
 - **CPU 隔离**：`isolcpus` + `kubelet --cpu-manager-policy=static` + `topology-manager=single-numa-node`，保障低延迟任务独占核。
 - **网络栈**：`net.core.somaxconn`、`net.ipv4.tcp_tw_reuse`、socket 缓冲调大；`irqbalance` 亲和到数据网卡。
 
 ### 2.2 网络 eBPF（支柱②）
+
 - **Cilium 取代 kube-proxy**：eBPF HostRouting + BPF 伪装，绕过 iptables/netfilter 慢路径，Pod 网络直连，延迟下降一个数量级。
 - 启用 `kubeProxyReplacement=true`、`bpf.masquerade=true`、`endpointRoutes=true`。
 - 网络策略（NetworkPolicy）由 eBPF 强制，支撑租户隔离。
 
 ### 2.3 存储 IO（支柱③）
+
 - **NVMe 直通 + IO_uring**：本地盘以 Local PV 暴露，引擎写路径走 IO_uring（减少 syscall 与上下文切换）。
 - **etcd 专属 NVMe**：etcd 数据目录独占一块 NVMe，禁用写入合并、开启 `noatime`。
 - 对象存储（湖仓底座）走 S3 兼容协议，由 `StorageDriver` 适配（信创国产对象存储/Ceph/MinIO/云 S3），与引擎分离。
 
 ### 2.4 拓扑感知调度（支柱④）
+
 - `topologyKey: kubernetes.io/numa` + `topology-manager=single-numa-node`：同任务 CPU/内存落在同一 NUMA。
 - **自定义调度扩展器（SKE Scheduler Extender）**：感知数据本地性——将 Spark/Flink 计算尽量调度到持有其 Iceberg 分片/缓存的节点或 zone，降低跨网络 shuffle。
 
 ### 2.5 控制面隔离（支柱⑤）
+
 - etcd 独立部署，独占 NVMe 与 CPU 核；`--max-requests-inflight=3000`、`--max-mutating-requests-inflight=2000`、watch 缓存调大。
 - kube-apiserver / controller-manager / scheduler 绑定独立 CPU 核，与数据面互不干扰。
 
 ### 2.6 组件精简（支柱⑥）
+
 - 移除 cloud-provider 集成、移除非必要 addon、关闭未用特性门。
 - kubelet 关闭 `--cloud-provider`、收紧 `--protect-kernel-defaults`、仅启用必要 cgroup 驱动（systemd）。
 - 单发行版打包：SKE 以一组静态 Pod + 自研 installer 交付，升级原子化。
 
 ### 2.7 封装收敛（支柱⑦）
+
 - SKE 不直接暴露给客户；由**封装层（L1.6）**翻译成「工作空间/数据项目/计算任务/套餐配额」。
 - 客户不持有 kubeconfig、无 K8s API 权限；运维台也仅平台方可见（见控制台 v0.3「运营后台」）。
 
@@ -133,6 +140,7 @@ SKE 有两种本地拉起方式，底层都落在 WSL2：
 - **方式二 · 独立 WSL2 Ubuntu 真 kubeadm（最忠实）**：在一个独立 WSL2 Ubuntu 发行版（开 systemd）里跑真实 kubeadm，完整验证 SKE 的 kubeadm/kubelet/scheduler/Cilium 深度定制。详见 **`ske/WSL2-QUICKSTART.md`**。
 
 ### 方式一：kind（Docker Desktop WSL2 后端）
+
 > 前置：安装并启动 **Docker Desktop**（你已具备）；本机有 `kubectl`（你已具备）。
 
 ```bash
@@ -146,6 +154,7 @@ bash ske/ske.sh down
 ```
 
 ### 方式二：独立 WSL2 Ubuntu 真 kubeadm
+
 ```bash
 # 在 Windows 侧：wsl --install -d Ubuntu；并在 Ubuntu 内开 systemd（见 WSL2-QUICKSTART.md）
 # 进入 WSL2 Ubuntu 后：

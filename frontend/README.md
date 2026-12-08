@@ -71,7 +71,7 @@ npm run preview  # 预览构建产物
 | ops | /ops | Ops.vue | 运维中心（不在导航） |
 | account | /account | Account.vue | 账户与配额（不在导航） |
 | admin | /admin | Admin.vue | 运营后台 |
-| roadmap | /infra-* /eng-* /... | Roadmap.vue | 20 个占位路由 |
+| roadmap | /infra-\* /eng-\* /... | Roadmap.vue | 20 个占位路由 |
 
 ### 交互迁移
 
