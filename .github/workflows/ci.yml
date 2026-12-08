@@ -3448,6 +3448,96 @@ jobs:
             echo "::warning::platform/asset-exchange/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 scripts/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第六批逐目录扩门禁：scripts/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 4 处违规（规则 MD047×4；脚本与运维文档目录：4 个 .md 各有 1 处末尾缺换行），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "scripts/**/*.md" > /dev/null; then
+            markdownlint 'scripts/**/*.md'
+            echo "scripts/ 文档 lint 通过（$(compgen -G 'scripts/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::scripts/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 docker/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第六批逐目录扩门禁：docker/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（规则 MD047×1；容器化部署文档目录：1 个 .md 末尾缺换行），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "docker/**/*.md" > /dev/null; then
+            markdownlint 'docker/**/*.md'
+            echo "docker/ 文档 lint 通过（$(compgen -G 'docker/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::docker/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 deploy/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第六批逐目录扩门禁：deploy/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（规则 MD047×1；部署验证报告目录：1 个 .md 末尾缺换行），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "deploy/**/*.md" > /dev/null; then
+            markdownlint 'deploy/**/*.md'
+            echo "deploy/ 文档 lint 通过（$(compgen -G 'deploy/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::deploy/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 examples/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第六批逐目录扩门禁：examples/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 0 处违规（规则 无；示例目录：实测 0 违规但从未被任何门禁校验，属覆盖盲区，一并纳入），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "examples/**/*.md" > /dev/null; then
+            markdownlint 'examples/**/*.md'
+            echo "examples/ 文档 lint 通过（$(compgen -G 'examples/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::examples/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 ske/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第六批逐目录扩门禁：ske/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 18 处违规（规则 MD022×9 / MD032×7 / MD047×1 / MD031×1；SKE 发行说明：标题与列表间缺空行、围栏缺空行、末尾缺换行），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "ske/**/*.md" > /dev/null; then
+            markdownlint 'ske/**/*.md'
+            echo "ske/ 文档 lint 通过（$(compgen -G 'ske/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::ske/ 下无 .md 文件，跳过"
+          fi
+
+      - name: 校验 frontend/ 下所有 Markdown（逐目录扩门禁，2026-12-08）
+        # 第六批逐目录扩门禁：frontend/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 19 处违规（规则 MD022×7 / MD032×7 / MD047×4 / MD037×1；前端工程文档：标题与列表间缺空行、末尾缺换行、1 处强调分隔符内含空格），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "frontend/**/*.md" > /dev/null; then
+            markdownlint 'frontend/**/*.md'
+            echo "frontend/ 文档 lint 通过（$(compgen -G 'frontend/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::frontend/ 下无 .md 文件，跳过"
+          fi
+
   # ============================================================
   # Trivy 文件系统漏洞扫描（不是镜像扫描）：扫仓库里的依赖清单/jar，
   # 报 CRITICAL/HIGH；镜像基座扫描在 security.yml 的 Trivy Image Scan。
