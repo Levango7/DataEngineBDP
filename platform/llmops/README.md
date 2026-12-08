@@ -138,7 +138,7 @@ python main.py
 - `LLMOPS_ENV=production` 且 `LLMOPS_INFERENCE_ORCHESTRATOR != kubernetes` 时**启动即失败**
   （禁止契约级假编排）；`kubernetes` 模式缺 `INFERENCE_IMAGE` / `INFERENCE_MODEL_URL` 同样 fail-fast；
 - **deploy**：在 `LLMOPS_INFERENCE_NAMESPACE` 创建 Deployment（initContainer 下载模型
-  + 推理运行时主容器）与 Service，视图先落 `DEPLOYING`；创建失败落 `FAILED + errorMessage`
+  - 推理运行时主容器）与 Service，视图先落 `DEPLOYING`；创建失败落 `FAILED + errorMessage`
   并 best-effort 清理残留；
 - **scale / stop**：走 scale subresource；`desiredReplicas` 立即写、`replicas` 与 `status`
   由 reconcile 按集群实况对账改写（STOPPED / DEPLOYING / RUNNING）；

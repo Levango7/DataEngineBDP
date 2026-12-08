@@ -97,6 +97,7 @@ python app.py
 ```
 
 行为说明：
+
 - `NL2SQL_LLM_MODE` 与 `AI_MODE` 均未设置时，配置了 `LLM_API_BASE_URL` 或
   `LLM_API_KEY` 之一即自动进入 http 模式（也可显式 `NL2SQL_LLM_MODE=http`）。
 - **未配置 `LLM_API_KEY`**：服务正常启动，生成端点返回

@@ -1,7 +1,7 @@
 # 合同管理服务 · operations-api
 
 > P-04 合同交付实体（代码骨架）
-
+>
 > **双实现并存（2026-11-06 审计标注）：本目录之外另有一份同域实现**
 > `design/deploy/services/operations/main.py`（239 行，FastAPI 单文件，路由
 > `/api/v1/admin/*`：租户/套餐/计量/账单/看板，内存态 TENANTS + 硬编码 PACKAGES），
