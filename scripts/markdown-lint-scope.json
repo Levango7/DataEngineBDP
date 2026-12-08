@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "updated": "2026-12-08",
+  "note": "Markdown lint 门禁范围账本。已纳入范围的事实源是 .github/workflows/ci.yml 的 Markdown Lint 作业里每条 markdownlint '<glob>' 调用；本文件只登记「延期」与「排除」两类不在册范围内的路径，含理由、账量与下一批。md_count 由 scripts/check-markdown-lint-scope.py 强制与实测一致；violations 是批次实测快照，CI 不校验该字段。",
+  "deferred": [
+    {
+      "path": "design",
+      "tier": "T3",
+      "md_count": 278,
+      "violations": 1176,
+      "reason": "设计文档区：1 个子目录 design/deploy 就有 131 个 .md、design/详细设计 52 个、design/v2.0 32 个；其中 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 design/详细设计/ 下 8 个文件头部有 2 个 BOM（ef bb bf ef bb bf）导致的 linter 解析错位，剥掉多余的 1 个 BOM 即归零（目录级因果实测：1176 → 865）。",
+      "blocker": "剩余 865 处里 MD056×52 属表格列数语义不一致（表头声明列数与数据行不一致），需逐表判断是补表头列还是拆数据行；另有 40 个 .md 位于 design/deploy/（发布权威副本），改动面大且需与 chart 目录同步核对。",
+      "next": "第九批 design/详细设计/（52 md：BOM 归一 + 450 处机械清零 + 纳入门禁）、第十批 design/deploy/（131 md / 37 处）、第十一批 design/v2.0/（32 md / 198 处，含 MD056×49）、第十二批 design/ 其余子目录 + 根级（62 md / 578 处）"
+    },
+    {
+      "path": "tests",
+      "tier": "T2",
+      "md_count": 22,
+      "violations": 37,
+      "reason": "测试区文档：22 个 .md，其中 20 个是手写文档（README / 场景验证报告 / 安全测试报告），2 个是脚本生成物（tests/performance/benchmark_report.md 由 run_benchmark.py、run_docker_benchmark.py 生成；tests/nl2sql-benchmark/accuracy_report.md 由本地脚本生成）。",
+      "blocker": "违规本身全是机械项（MD047×17 / MD032×13 / MD031×6 / MD009×1）；但 2 个生成物若直接纳入，重跑生成器会重新引入违规 —— 需同步把生成器输出改成 lint 干净（触及 .py，超出 markdown-only 批次边界，单独立项）。",
+      "next": "第七批 tests/（20 个手写 .md / 35 处清零 + 纳入门禁）；2 个生成物待生成器输出修复后单独纳入"
+    },
+    {
+      "path": "releases",
+      "tier": "T2",
+      "md_count": 7,
+      "violations": 94,
+      "reason": "发布归档区（v2.0.0 / v2.1.0 / v2.1.0-RC）。",
+      "blocker": "94 处里 65 处是表格语义问题：releases/v2.0.0/ga-checklist.md 的 55 处 MD056 是「表头声明 5 列、数据行 6 列」（第 6 列证据/备注未在表头声明）；releases/v2.1.0-RC/RELEASE-NOTES.md 的 10 行表格被拆行（行尾 \\ + 次行首，连带 MD055×11 / MD056×10）。修复要动表头声明与行合并，属内容边界动作，须按「不改数据单元格、不改状态/日期/结论文字」的边界执行。",
+      "next": "第八批 releases/（7 md / 94 处：补表头列声明 + 合并被拆行 + 机械项清零 + 纳入门禁）"
+    }
+  ],
+  "excluded": [
+    {
+      "path": ".github/pull_request_template.md",
+      "md_count": 1,
+      "violations": 2,
+      "reason": "GitHub PR 模板的刻意结构：首行是 BOM + HTML 注释块（.github/pull_request_template.md:1-5）、第一个标题是 ## 变更描述（:7）、末尾无 LF（:125）。MD041 要求首行是顶层标题，而加 H1 会破坏仓内「PR body 保留全部 15 个标题（13 个 ## + 2 个 ###）」的既有契约；MD047 修掉后 MD041 仍在，故整文件排除并挂机器守卫。",
+      "guard": {
+        "heading_counts": {
+          "##": 13,
+          "###": 2
+        }
+      }
+    },
+    {
+      "path": ".zcode/plans",
+      "md_count": 1,
+      "violations": 41,
+      "reason": "本地 agent 会话计划产物（唯一提交 9a43d9fd，2026-09-12），不是仓库交付文档；是否解除跟踪另行裁决，不在 markdown 门禁口径内。",
+      "guard": {}
+    }
+  ]
+}
