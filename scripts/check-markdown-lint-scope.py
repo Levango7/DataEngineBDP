@@ -14,6 +14,9 @@
 - R3 账本漂移：条目 md_count 与实测不一致；排除项未命中任何 tracked .md
 - R4 守卫失守：排除项的机器守卫（PR 模板 15 标题）不成立
 - R5 空 glob：ci.yml 的某条 glob 未命中任何 tracked .md（拼错即静默空转）
+- R6 globstar 缺失：Markdown Lint 作业里含 ``**`` 的判空守卫，其所在 step 的 shell 块内
+  未先 ``shopt -s globstar``（globstar 关闭时 ``**`` 只匹配一层 ⇒ 判空可能命中 0 ⇒ 静默空转，
+  PR #949 同型；此前这条只写在文档里，机器不查）
 
 用法：
 
@@ -38,6 +41,10 @@ LEDGER = os.path.join(REPO_ROOT, "scripts", "markdown-lint-scope.json")
 GLOB_RE = re.compile(r"markdownlint '([^']+)'")
 JOB_KEY_RE = re.compile(r"^  [A-Za-z0-9_-]+:\s*$")
 HEADING_RE = re.compile(r"^(#{1,6})\s")
+STEP_KEY_RE = re.compile(r"^      - ")
+GLOBSTAR_RE = re.compile(r"^\s*shopt\s+-s\s+globstar\b")
+RUN_KEY_RE = re.compile(r"^\s*run:")
+GUARD_RE = re.compile(r"if\s+compgen\s+-G\s+\"([^\"]+)\"")
 
 
 def list_tracked_md(repo_root: str) -> list[str]:
@@ -106,12 +113,96 @@ def heading_counts(text: str) -> dict[str, int]:
     return counts
 
 
+def find_globstar_violations(ci_text: str) -> list[tuple[str, str, str]]:
+    """R6：Markdown Lint 作业内含 ``**`` 的判空守卫，其所在 shell 块必须先开 globstar。
+
+    GitHub Actions 的每个 ``run:`` 都是独立 shell 进程 ⇒ 上一 ``run:`` 块（或上一 step）
+    的 ``shopt -s globstar`` 不会传递 ⇒ globstar 必须与守卫同属一个 ``run:`` 块、
+    且出现在守卫之前。缺任一条件 ⇒ ``**`` 只匹配一层 ⇒ 判空可能命中 0
+    ⇒ 恒走 else 分支空转（PR #949 同型失效）。
+
+    根目录守卫 ``*.md`` 不含 ``**`` ⇒ 不在本红线范围内（单层匹配本就是它的语义）。
+    """
+    violations: list[tuple[str, str, str]] = []
+    lines = ci_text.split("\n")
+    job_lines: list[tuple[int, str]] = []
+    in_job = False
+    for index, line in enumerate(lines):
+        if JOB_KEY_RE.match(line):
+            in_job = line.strip() == "markdown-lint:"
+            continue
+        if in_job:
+            job_lines.append((index + 1, line))
+
+    steps: list[list[tuple[int, str]]] = []
+    current: list[tuple[int, str]] | None = None
+    for item in job_lines:
+        if STEP_KEY_RE.match(item[1]):
+            current = [item]
+            steps.append(current)
+        elif current is not None:
+            current.append(item)
+
+    for step in steps:
+        for block in _shell_blocks(step):
+            globstar_at: int | None = None
+            for line_no, line in block:
+                if GLOBSTAR_RE.match(line):
+                    if globstar_at is None:
+                        globstar_at = line_no
+                    continue
+                matched = GUARD_RE.search(line)
+                if not matched:
+                    continue
+                glob = matched.group(1)
+                if "**" not in glob:
+                    continue
+                # globstar_at 只记录本块内、守卫之前出现过的 shopt 行 ⇒
+                # 为 None 即表示守卫之前没开 globstar（写在守卫之后同样无效）。
+                if globstar_at is None:
+                    violations.append(
+                        (
+                            "R6_GLOBSTAR_MISSING",
+                            "ci.yml:%d" % line_no,
+                            "判空守卫 glob=%s 所在 shell 块未先执行 shopt -s globstar"
+                            "（globstar 关闭时 ** 只匹配一层 ⇒ 判空可能命中 0 ⇒ 静默空转）" % glob,
+                        )
+                    )
+    return violations
+
+
+def _shell_blocks(step: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
+    """把一个 step 切成若干 shell 块（每个 ``run:`` 键 + 其缩进正文各算一块）。
+
+    GitHub Actions 每个 ``run:`` 都是独立 shell ⇒ globstar 不跨块传递。
+    """
+    blocks: list[list[tuple[int, str]]] = []
+    attr_indent: int | None = None
+    for line_no, line in step[1:]:
+        stripped = line.strip()
+        if not stripped:
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if attr_indent is None:
+            attr_indent = indent
+        if indent < attr_indent:
+            continue
+        if indent == attr_indent:
+            if RUN_KEY_RE.match(line):
+                blocks.append([(line_no, line)])
+            continue
+        if blocks:
+            blocks[-1].append((line_no, line))
+    return blocks
+
+
 def evaluate(
-    md_paths: list[str], scopes: list[tuple[str, str]], ledger: dict, text_reader
+    md_paths: list[str], scopes: list[tuple[str, str]], ledger: dict, text_reader, ci_text: str
 ) -> list[tuple[str, str, str]]:
-    """纯函数：给定 .md 清单 / glob 范围 / 账本，返回问题清单。
+    """纯函数：给定 .md 清单 / glob 范围 / 账本 / ci.yml 文本，返回问题清单。
 
     text_reader(path) -> str | None，供守卫读文件内容（自测时注入假内容）。
+    ci_text 为 ci.yml 全文，供 R6 解析判空守卫（自测时注入假内容）。
     """
     problems: list[tuple[str, str, str]] = []
 
@@ -193,6 +284,8 @@ def evaluate(
                     problems.append(
                         ("R4_GUARD_FAIL", md, "守卫 heading_counts[%s] 期望 %s，实测 %s" % (prefix, expect, got))
                     )
+
+    problems.extend(find_globstar_violations(ci_text))
     return problems
 
 
@@ -224,7 +317,7 @@ def check_real(repo_root: str, report: bool) -> int:
     def text_reader(path: str) -> str | None:
         return read_text(os.path.join(repo_root, path.replace("/", os.sep)))
 
-    problems.extend(evaluate(md_paths, scopes, ledger, text_reader))
+    problems.extend(evaluate(md_paths, scopes, ledger, text_reader, ci_text))
 
     covered = sum(1 for p in md_paths if any(under(p, scope) for _, scope in scopes))
     deferred_paths = [e.get("path") or "" for e in (ledger.get("deferred") or [])]
@@ -287,10 +380,30 @@ def run_self_test() -> int:
         "deferred": [_ledger(1, path="design", next="下一批")],
         "excluded": [],
     }
+    # R6 夹具：ci.yml 片段。base 版每个含 ** 的判空守卫所在 step 都先开了 globstar
+    # ⇒ R6 绿；broken 版把 docs/ 那步的 shopt -s globstar 删掉 ⇒ 必须报 R6。
+    # 根目录那步的守卫 glob 是 *.md（不含 **）⇒ 按口径不需要 globstar ⇒ 不该报。
+    ci_base = (
+        "jobs:\n"
+        "  markdown-lint:\n"
+        "    steps:\n"
+        "      - name: 校验 docs/ 下所有 Markdown\n"
+        "        run: |\n"
+        "          shopt -s globstar\n"
+        '          if compgen -G "docs/**/*.md" > /dev/null; then\n'
+        "            markdownlint 'docs/**/*.md'\n"
+        "          fi\n"
+        "      - name: 校验仓库根目录全部 Markdown\n"
+        "        run: |\n"
+        '          if compgen -G "*.md" > /dev/null; then\n'
+        "            markdownlint '*.md'\n"
+        "          fi\n"
+    )
+    ci_broken = ci_base.replace("          shopt -s globstar\n", "")
     cases: list[tuple[str, set[str], list[tuple[str, str, str]]]] = []
 
-    def run(md_paths, scopes, ledger):
-        return evaluate(md_paths, scopes, ledger, lambda p: files.get(p))
+    def run(md_paths, scopes, ledger, ci_text=ci_base):
+        return evaluate(md_paths, scopes, ledger, lambda p: files.get(p), ci_text)
 
     def codes(problems):
         return {p[0] for p in problems}
@@ -337,6 +450,10 @@ def run_self_test() -> int:
     scopes = base_scopes + [("empty/**/*.md", "empty")]
     problems = run(["README.md", "docs/a.md", "design/c.md"], scopes, base_ledger)
     cases.append(("反例 R5：空 glob", {"R5_SCOPE_EMPTY"}, problems))
+
+    # 删掉判空守卫所在 step 的 shopt -s globstar ⇒ R6
+    problems = run(["README.md", "docs/a.md", "design/c.md"], base_scopes, base_ledger, ci_broken)
+    cases.append(("反例 R6：判空守卫缺 globstar", {"R6_GLOBSTAR_MISSING"}, problems))
 
     failures = 0
     for name, expected, got in cases:

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 覆盖事实源 | `.github/workflows/ci.yml` 的 `Markdown Lint` 作业 | 每条 `markdownlint '<glob>'` 调用 = 一个已纳入范围 |
 | 账本 | `scripts/markdown-lint-scope.json` | 延期 / 排除两类路径，以及理由、账量、下一批 |
-| 机器校验 | `scripts/check-markdown-lint-scope.py` | 红线 R1–R5，CI 必跑（`bash-check` 作业） |
+| 机器校验 | `scripts/check-markdown-lint-scope.py` | 红线 R1–R6，CI 必跑（`bash-check` 作业） |
 
 改口径的顺序：先改本文件，再改账本与 `ci.yml`，三者必须同 PR 落地。
 
@@ -18,7 +18,7 @@
 
 1. **覆盖面账目靠人工数，而且数错过**。2026-12-08 实测：`git ls-tree -r --name-only HEAD`（文本模式）在 `core.quotePath` 下把中文路径转义并加引号，`endswith('.md')` 失配，全仓 `.md` 被数成 **311**（实为 **475**），漏算 **164** 个中文路径文件。清单口径从此固定为 `git ls-tree -r --name-only -z HEAD`（NUL 分隔）。
 2. **违规统计口径也会错**。markdownlint 逐文件路径调用会假绿（单文件不加载目录上下文），早期探针因此报「零违规」。所有统计必须按**目录 glob** 调用后再按文件归组。
-3. **glob 拼错等于静默空转**。PR #949 的 `compgen -G "platform/batch-pipeline/docs/**/*.md"` 在 globstar 默认关闭时命中 0 个 ⇒ 恒走 else 分支空转，runner 日志只留下 `::warning::…跳过`。全仓 34 处含 `**` 的判空现已显式 `shopt -s globstar`（口径：Markdown Lint 作业内 `if compgen -G "<含 ** 的 glob>"` 的守卫行数；实测守卫 34、`shopt -s globstar` 34、守卫缺 globstar 0 处）。
+3. **glob 拼错等于静默空转**。PR #949 的 `compgen -G "platform/batch-pipeline/docs/**/*.md"` 在 globstar 默认关闭时命中 0 个 ⇒ 恒走 else 分支空转，runner 日志只留下 `::warning::…跳过`。现役 34 处含 `**` 的判空守卫（全部在 `Markdown Lint` 作业内，2026-12-08 实测）均已显式 `shopt -s globstar`，且由 R6 机器强制。
 4. **新增 `.md` 默认落在盲区**。此前没有任何机制阻止在未纳入目录里新增文档、改坏了不红。R1 就是堵这个洞。
 
 ## 二、三分类口径
@@ -61,7 +61,7 @@ T1–T4 全部是「在册」，T5 是「在册但明确不纳入」。两者的
 ## 五、纳入规则（体例）
 
 1. **每目录一条校验步**，glob 形如 `<目录>/**/*.md`；仓库根目录用 `*.md`。
-2. **判空必须显式 `shopt -s globstar`**：`globstar` 默认关闭时 `**` 只匹配一层，会让「有文件」被判成「无文件」而空转。
+2. **判空必须显式 `shopt -s globstar`**：`globstar` 默认关闭时 `**` 只匹配一层，会让「有文件」被判成「无文件」而空转。**由 R6 机器强制**——含 `**` 的判空守卫所在 shell 块内若没有先于守卫的 `shopt -s globstar`，门禁判红。
 3. **不设 `--ignore`，不在 `.markdownlint.json` 增豁免项**：违规要么修掉，要么走第六节的排除登记。
 4. **统计口径**：目录 glob 调用 markdownlint 后按文件归组；清单口径用 `git ls-tree -r --name-only -z HEAD`。
 5. **修法边界**：只改 Markdown 格式与 `ci.yml`，不改可执行代码逻辑、依赖 pin、config 内容；Markdown 改动不得改变文档语义。表格列数与断行属**内容边界动作**，须单独裁决后执行。
@@ -84,7 +84,7 @@ T1–T4 全部是「在册」，T5 是「在册但明确不纳入」。两者的
 
 ## 七、机器校验红线
 
-`scripts/check-markdown-lint-scope.py` 在 `ci.yml` 的 `bash-check` 作业里跑两遍：先 `--self-test`（8 例合成正反例），再真跑。任一红线命中即 exit 1。
+`scripts/check-markdown-lint-scope.py` 在 `ci.yml` 的 `bash-check` 作业里跑两遍：先 `--self-test`（9 例合成正反例），再真跑。任一红线命中即 exit 1。
 
 | 编号 | 红线 | 堵住的坑 |
 | --- | --- | --- |
@@ -93,6 +93,9 @@ T1–T4 全部是「在册」，T5 是「在册但明确不纳入」。两者的
 | R3 | 账本漂移：条目 `md_count` 与实测不一致；排除项未命中任何 tracked `.md` | 欠账账目与实际脱节 |
 | R4 | 守卫失守：排除项的机器守卫不成立 | 排除变成无人看管的洞 |
 | R5 | 空 glob / 不认得的 glob 形态：某条 glob 未命中任何 tracked `.md`，或形态不在契约口径内 | glob 拼错 ⇒ 静默空转（PR #949 同型） |
+| R6 | globstar 缺失：`Markdown Lint` 作业里含 `**` 的判空守卫，其所在 shell 块内没有先于守卫的 `shopt -s globstar` | 删掉 `shopt` ⇒ `**` 只匹配一层 ⇒ 判空命中 0 ⇒ 静默空转（PR #949 同型，此前只写在文档里、机器不查） |
+
+R6 的判定粒度是 **shell 块**（每个 `run:` 键 + 其缩进正文各算一块），不是 step：GitHub Actions 的每个 `run:` 都是独立 shell 进程，`shopt` 不跨块传递；写在守卫之后同样无效。根目录守卫 `*.md` 不含 `**`，单层匹配本就是它的语义，不在 R6 范围内。R6 报红时给出守卫所在行号与缺失事实。
 
 ## 八、批次顺序
 
