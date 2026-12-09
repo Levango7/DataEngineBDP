@@ -33,30 +33,29 @@
 
 **未登记 = 红（R1）**：既没被任何 glob 覆盖、也没登记在账本里 ⇒ 门禁红。新增 `.md` 必须落在已纳入范围内，或先在账本登记延期，这是本契约的核心约束。
 
-## 三、账目基线（2026-12-08 实测，origin/main `f2febead`）
+## 三、账目基线（2026-12-08 实测，origin/main `3057294f` + 第七批改动）
 
 | 项 | 数 | 口径 |
 | --- | --- | --- |
-| tracked `.md` | 475 | `git ls-tree -r --name-only -z HEAD`（本契约文档落地后 476） |
-| `ci.yml` glob | 35 | `Markdown Lint` 作业内的 `markdownlint` 调用数 |
-| 已纳入 | 166（落地后 167） | 根 7 / `docs` 89 / `platform` 54 / `scripts` 5 / `docker` 1 / `deploy` 1 / `examples` 1 / `ske` 3 / `frontend` 5 |
-| 延期 | 307 个 `.md` / 996 处违规 | `design` 278/865、`tests` 22/37、`releases` 7/94 |
+| tracked `.md` | 476 | `git ls-tree -r --name-only -z HEAD` |
+| `ci.yml` glob | 36 | `Markdown Lint` 作业内的 `markdownlint` 调用数 |
+| 已纳入 | 189 | 根 7 / `docs` 90 / `platform` 54 / `scripts` 5 / `docker` 1 / `deploy` 1 / `examples` 1 / `ske` 3 / `frontend` 5 / `tests` 22 |
+| 延期 | 285 个 `.md` / 959 处违规 | `design` 278/865、`releases` 7/94 |
 | 排除 | 2 个 `.md` / 43 处违规 | `.github/pull_request_template.md` 1/2、`.zcode/plans` 1/41 |
 | 未登记 | 0 | R1 实测通过 |
 
-未纳入集合（延期 996 + 排除 43 = **1039 处**）的规则分布：MD032×397、MD022×214、MD047×177、MD056×117、MD031×98、MD055×11、MD058×8、MD028×6、MD012×5、MD037×4、MD009×1、MD041×1。
+未纳入集合（延期 959 + 排除 43 = **1002 处**）的规则分布：MD032×384、MD022×214、MD047×160、MD056×117、MD031×92、MD055×11、MD058×8、MD028×6、MD012×5、MD037×4、MD041×1。
 
 ## 四、分层裁决（每目录一档）
 
 | 档 | 范围 | `.md` | 违规 | 判定 | 理由与证据 |
 | --- | --- | --- | --- | --- | --- |
-| T1 | 根 / `docs` / `platform` / `scripts` / `docker` / `deploy` / `examples` / `ske` / `frontend` | 166 | 0 | 已纳入且已绿 | 35 条 glob 覆盖，第六批后各 glob 实测 rc=0 |
-| T2 | `tests` | 22 | 37 | 延期·机械 | 18 个文件含违规，全是机械项（MD047×17 / MD032×13 / MD031×6 / MD009×1）；其中 2 个是脚本生成物，见第五节生成物口径 |
-| T3 | `releases` | 7 | 94 | 延期·含表格语义 | 65 处是表格问题：`ga-checklist.md` 55 处 MD056 为「表头声明 5 列、数据行 6 列」；`RELEASE-NOTES.md` 10 行表格被拆行（行尾 `\` 接次行首）连带 MD055×11 / MD056×10 |
-| T4 | `design` | 278 | 865 | 延期·大工程 | 原 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 `design/详细设计/` 下 8 个文件头部有 **2 个 BOM**（`ef bb bf ef bb bf`）导致的 linter 解析错位；**2026-12-08 已字节级剥掉多余的 1 个 BOM**（2 → 1，正文逐字未动），该 311 处随之归零（目录级因果实测 1176 → 865）。余下 865 处里 MD056×52 仍需逐表判断 |
-| T5 | `.github/pull_request_template.md`、`.zcode/plans` | 2 | 43 | 排除 | 见第六节 |
+| T1 | 根 / `docs` / `platform` / `scripts` / `docker` / `deploy` / `examples` / `ske` / `frontend` / `tests` | 189 | 0 | 已纳入且已绿 | 36 条 glob 覆盖，第七批后各 glob 实测 rc=0；`tests` 于 2026-12-08 由 T2 升入 T1（原 T2 档 37 处违规已清零，见第八节第七批行） |
+| T2 | `releases` | 7 | 94 | 延期·含表格语义 | 65 处是表格问题：`ga-checklist.md` 55 处 MD056 为「表头声明 5 列、数据行 6 列」；`RELEASE-NOTES.md` 10 行表格被拆行（行尾 `\` 接次行首）连带 MD055×11 / MD056×10 |
+| T3 | `design` | 278 | 865 | 延期·大工程 | 原 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 `design/详细设计/` 下 8 个文件头部有 **2 个 BOM**（`ef bb bf ef bb bf`）导致的 linter 解析错位；**2026-12-08 已字节级剥掉多余的 1 个 BOM**（2 → 1，正文逐字未动），该 311 处随之归零（目录级因果实测 1176 → 865）。余下 865 处里 MD056×52 仍需逐表判断 |
+| T4 | `.github/pull_request_template.md`、`.zcode/plans` | 2 | 43 | 排除 | 见第六节 |
 
-T1–T4 全部是「在册」，T5 是「在册但明确不纳入」。两者的区别是：T5 必须带守卫或后续裁决入口，不能只是「暂时不管」。
+T1–T3 全部是「在册」，T4 是「在册但明确不纳入」。两者的区别是：T4 必须带守卫或后续裁决入口，不能只是「暂时不管」。
 
 ## 五、纳入规则（体例）
 
@@ -66,7 +65,7 @@ T1–T4 全部是「在册」，T5 是「在册但明确不纳入」。两者的
 4. **统计口径**：目录 glob 调用 markdownlint 后按文件归组；清单口径用 `git ls-tree -r --name-only -z HEAD`。
 5. **修法边界**：只改 Markdown 格式与 `ci.yml`，不改可执行代码逻辑、依赖 pin、config 内容；Markdown 改动不得改变文档语义。表格列数与断行属**内容边界动作**，须单独裁决后执行。
 6. **留痕**：台账 `docs/KNOWN-FAILURES.md` §六 #104 续段（不新增编号）+ 变更日志追加 1 行 + 板面 `docs/messageboard/board.md` 置顶 1 行，作者 `zcode`。
-7. **生成物口径**：脚本产出的 Markdown **不豁免、也不单独排除** —— 先把生成器的输出改 lint 干净，再随所在目录一并纳入。理由：门禁管的是会被评审与合并的仓库内容，生成物的格式责任在代码侧。实例：`tests/nl2sql-benchmark/accuracy_report.md:109` 的行尾空格来自生成器在 HTTP 失败时拼出空错误串（`tests/nl2sql-benchmark/run_benchmark.py` 渲染报告的分支），改生成器即可根治；`tests/performance/benchmark_report.md` 当前 0 违规，但生成器每次重跑都会覆盖它（`ci.yml:3782` 运行、`:3784-3791` 上传 artifact）。
+7. **生成物口径**：脚本产出的 Markdown **不豁免、也不单独排除** —— 先把生成器的输出改 lint 干净，再随所在目录一并纳入。理由：门禁管的是会被评审与合并的仓库内容，生成物的格式责任在代码侧。实例：`tests/nl2sql-benchmark/accuracy_report.md:109` 的行尾空格来自生成器在 HTTP 失败时拼出空错误串（`tests/nl2sql-benchmark/run_benchmark.py` 渲染报告的分支），改生成器即可根治；`tests/performance/benchmark_report.md` 当前 0 违规，但生成器每次重跑都会覆盖它（`ci.yml:3812` 运行、`:3814-3821` 上传 artifact）。
 
 ## 六、排除规则
 
@@ -101,7 +100,7 @@ R6 的判定粒度是 **shell 块**（每个 `run:` 键 + 其缩进正文各算�
 
 | 批次 | 范围 | `.md` | 违规 | 性质 | 前置与边界 |
 | --- | --- | --- | --- | --- | --- |
-| 第七批 | `tests` 整目录 | 22 | 37 | 机械 + 1 处生成器格式 | 生成物改源头（第五节第 7 条）；不改测试逻辑 |
+| 第七批 | `tests` 整目录 | 22 | 37 | 机械 + 1 处生成器格式 | **已完成（2026-12-08）**：37 处清零（MD047×17 / MD032×13 / MD031×6 / MD009×1，18 个文件含违规），2 个生成器的输出格式改源头（`tests/nl2sql-benchmark/run_benchmark.py` 渲染层 `.rstrip()`、`tests/performance/run_benchmark.py` 块引用说明段），`tests/**/*.md` 已纳入门禁（glob 35 → 36）；不改测试逻辑 |
 | 第八批 | `releases` 整目录 | 7 | 94 | 内容边界（表格） | 补表头列声明、合并被拆行；不改数据单元格、状态、日期与结论文字 |
 | 第九批 | `design/详细设计` | 52 | 450 | 机械 | **BOM 归一已完成（2026-12-08）**：8 个双 BOM 文件剥掉多余的 1 个 BOM（2 → 1，与仓内单 BOM 文件形态一致），一次消掉 311 处误判（1176 → 865）；余 450 处待机械清零 |
 | 第十批 | `design/deploy` | 131 | 37 | 机械 | 发布权威副本，改动后与 chart 目录同步核对 |

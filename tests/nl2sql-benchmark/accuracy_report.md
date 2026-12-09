@@ -106,7 +106,7 @@
 - **缺失关键词**: COUNT(*)
 - **校验问题**:
   - [warning] 表 'default' 未在 schema 上下文中找到
-- **错误**: HTTP 失败，回退 direct: 
+- **错误**: HTTP 失败，回退 direct:
 
 ## 6. Spider 基准说明
 

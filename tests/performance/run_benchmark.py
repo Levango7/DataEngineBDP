@@ -460,12 +460,14 @@ def generate_report(
         ok = "✅ 达标" if p95 <= baseline else "❌ 未达标"
         a(f"| {scenario} | ≤ {baseline} ms | {endpoint_desc} | {p95:.1f} ms ({source}) | {ok} |")
     a("")
-    a("> 说明: ")
+    a("> 说明:")
+    a(">")
     a("> - RAG 检索基准 2s 对应封装层健康检查(轻量代理),实际 RAG 链路含向量检索+LLM 生成,"
       "需 knowledge-engine + llm-gateway 配合(本次未部署)。")
     a("> - 数据入仓/联邦查询基准对应 SQL 网关执行端点,后端 Trino/Doris 未部署时走降级路径,"
       "实测延迟为降级响应耗时,非真实查询延迟。")
     a("> - 物化视图基准 100ms 对应规则引擎执行(内存级规则匹配),MVP 阶段执行器返回模拟结果。")
+    a(">")
     a("")
     a("---")
     a("")

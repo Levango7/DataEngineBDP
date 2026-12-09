@@ -87,6 +87,7 @@
 | 普通用户创建管理员 | ✅ PASS | /admin/* 端点不可达或拒绝 |
 
 **覆盖控制**：
+
 - `SecurityConfig` 配置 `anyRequest().authenticated()`
 - `JwtAuthFilter` 验证 JWT 签名 + issuer + 过期
 - `TenantContext` ThreadLocal 隔离租户上下文
@@ -105,6 +106,7 @@
 | HTTPS/TLS | ⚠️ WARN | 开发环境 HTTP，生产环境需 HTTPS + HSTS |
 
 **覆盖控制**：
+
 - `SmCryptoUtil` 提供 SM2/SM3/SM4 国密算法（GB/T 32918/32905/32907）
 - `FieldEncryptAspect` 自动加解密 @Encrypt 标注字段
 - JWT 使用 HMAC-SHA384 签名
@@ -129,6 +131,7 @@
 | 堆栈泄露 | ✅ PASS | 错误响应不含堆栈信息 |
 
 **覆盖控制**：
+
 - Spring Data JPA 参数化查询，无字符串拼接 SQL
 - Spring Boot 全局异常处理，错误响应不泄露堆栈
 - JSON API，Content-Type: application/json，浏览器不执行嵌入脚本
@@ -311,8 +314,10 @@
 **风险**：HTTPS 环境下未设置 HSTS，用户可能被中间人降级到 HTTP。
 
 **修复方案**：
+
 - 生产环境在 nginx/网关层添加：`Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
 - 或在 Spring Security 配置中添加：
+
 ```java
 http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts
     .includeSubDomains(true).maxAgeInSeconds(31536000).preload(true)));
@@ -325,6 +330,7 @@ http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts
 **风险**：缺失 CSP 头，XSS 攻击无浏览器层防护。
 
 **修复方案**：
+
 - 前端服务设置：`Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'`
 - 后端 API 服务可设置：`Content-Security-Policy: default-src 'none'`（API 无需加载资源）
 
@@ -335,6 +341,7 @@ http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts
 **风险**：缺失 Referrer-Policy，Referer 头可能泄露敏感 URL 参数（如 token）。
 
 **修复方案**：
+
 - 添加响应头：`Referrer-Policy: no-referrer` 或 `strict-origin-when-cross-origin`
 - Spring Security：`http.headers(h -> h.referrerPolicy(rp -> rp.policy(ReferrerPolicy.NO_REFERRER)));`
 
@@ -345,12 +352,15 @@ http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts
 **风险**：后端接受任意字符串作为租户名，若前端使用 `v-html` 或 `innerHTML` 渲染，会触发存储型 XSS。
 
 **修复方案**（纵深防御，三层都做）：
+
 1. **后端输入校验**：在 `Tenant` 模型的 `name` 字段添加 `@Pattern` 校验，拒绝包含 `<` `>` 的输入
+
    ```java
    @Pattern(regexp = "[^<>]*", message = "名称不能包含尖括号")
    @Size(max = 100)
    private String name;
    ```
+
 2. **前端输出转义**：使用 `v-text` 或 `{{ }}` 而非 `v-html` 渲染用户输入
 3. **CSP 头**：设置 `Content-Security-Policy: script-src 'self'` 阻断内联脚本
 
@@ -361,10 +371,13 @@ http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts
 **风险**：同一秒内多次登录返回相同 JWT（iat 精度为秒），理论上可被重放。
 
 **修复方案**：
+
 - JWT 添加 `jti`（JWT ID）claim，每次登录生成唯一 ID：
+
   ```java
   .id(UUID.randomUUID().toString())
   ```
+
 - 或使用毫秒级 iat（自定义 claim `iatMs`）
 
 **优先级**：低（token 有效期 1 小时，重放窗口已存在；jti 主要用于撤销场景）
@@ -396,6 +409,7 @@ http.headers(h -> h.httpStrictTransportSecurity(hsts -> hsts
 **总体符合等保 2.0 三级要求**，1 项部分符合（登录失败锁定），建议补充：
 
 1. **登录失败锁定**：连续 5 次失败锁定账户 15 分钟
+
    ```java
    // 在 AuthController.login 中添加
    if (loginFailCount(username) >= 5) {
