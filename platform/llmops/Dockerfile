@@ -36,9 +36,13 @@ LABEL org.opencontainers.image.title="sq-llmops" \
 # 门禁扫 FROM 基座引用看不见构建期升级 ⇒ 出货镜像自升，基座那一面由限期豁免覆盖）
 # 同族补包（2026-11-26：基座 libzstd1 1.5.7+dfsg-1 漂入 CVE-2026-124851（HIGH），修复版
 # 1.5.7+dfsg-1+deb13u1 在 trixie-security 仓）⇒ 与 zlib1g 并列进同一条 --only-upgrade。
+# glibc 定向升级（2026-12-09，CVE-2026-136270，HIGH）：基座 libc-bin/libc6 2.41-12+deb13u5，
+#    修复版 2.41-12+deb13u6 在 trixie-security 仓（基座 apt 候选实测）；门禁扫 FROM 基座引用
+#    看不见构建期升级 ⇒ 出货镜像自升，基座引用那一面由同一豁免账按 CVE id 限期覆盖。
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 \
+    libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/*
 
 # 拷贝虚拟环境

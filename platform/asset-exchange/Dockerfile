@@ -25,6 +25,9 @@ WORKDIR /app
 #    （去重 14 id）HIGH 于 util-linux/acl/ncurses/sqlite/ssl/systemd/zstd/perl 等系统包。
 #    出货侧按 #115 同法 --only-upgrade 涉及包升至最新可用补丁（只动已安装包，
 #    无更新版时为无操作成功）；基座引用那一面由同一豁免账按 CVE id 限期覆盖。
+# glibc 定向升级（2026-12-09，CVE-2026-136270，HIGH）：基座 libc-bin/libc6 2.41-12+deb13u5，
+#    修复版 2.41-12+deb13u6 在 trixie-security 仓（基座 apt 候选实测）；门禁扫 FROM 基座引用
+#    看不见构建期升级 ⇒ 出货镜像自升，基座引用那一面由同一豁免账按 CVE id 限期覆盖。
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && apt-get install -y --no-install-recommends --only-upgrade apt libapt-pkg7.0 \
@@ -33,6 +36,7 @@ RUN apt-get update \
         bsdutils libacl1 libblkid1 liblastlog2-2 libmount1 libncursesw6 libsmartcols1 \
         libsqlite3-0 libssl3t64 libsystemd0 libtinfo6 libudev1 libuuid1 libzstd1 \
         login mount ncurses-base ncurses-bin openssl openssl-provider-legacy perl-base util-linux \
+        libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/*
 
 # 安装依赖
