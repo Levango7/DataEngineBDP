@@ -150,6 +150,12 @@ vulnerabilities:
     statement: "perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核"
     expired_at: 2027-01-15
 
+  - id: CVE-2026-140118
+    statement: "同上，tar 7.5.22 → 8.0.0（第四轮 DB 收录，PR #966 run 48083303481 sarif 实证：npm 内置 tar，Installed 7.5.22 / Fixed 8.0.0；同轮 PR #967 run 48079051173 复现）"
+    expired_at: 2027-01-15
+  - id: CVE-2026-140119
+    statement: "同上，tar 7.5.22 → 8.0.0（第四轮 DB 收录，PR #966 run 48083303481 sarif 实证：npm 内置 tar，Installed 7.5.22 / Fixed 8.0.0；同轮 PR #967 run 48079051173 复现）"
+    expired_at: 2027-01-15
   - id: CVE-2026-140229
     statement: "同上，tar 7.5.22 → 8.0.0（PR #935 run 47601314361 sarif 实证：node-tar 解压炸弹内存耗尽，< 8.0.0）"
     expired_at: 2027-01-15
@@ -328,3 +334,14 @@ vulnerabilities:
 #   tar 7.5.22（< 8.0.0/7.5.24）、busybox 1.37.0-r31（< r32，4 基座同）、guava 33.6.0-jre（< 33.7.2）、
 #   libbrotli1 1.1.0-2build2（< 2ubuntu0.1）、libssl3t64 3.0.13-0ubuntu3.15（< .16）、musl 1.2.5-r3
 #   （< r4，构建期已补 FROM 口径）、其余风险接受组版本未变（上游无修复版）。
+# ---- 2026-12-09：tar 新披露 2 条 CVE 补登记（PR #966 Security run 48083303481 fail-closed 实证）----
+# CI Trivy Image Scan node:24-alpine 判红，SARIF 工件 16183092059 解出两条 results：
+#   tar 7.5.22 / CVE-2026-140118 / HIGH / Fixed 8.0.0，tar 7.5.22 / CVE-2026-140119 / HIGH / Fixed 8.0.0，
+#   位置同为 usr/local/lib/node_modules/npm/node_modules/tar/package.json（npm 内置依赖）。
+# 该 run 内 Trivy 刚更新 vuln DB（run.log「Need to update DB」→ 2026-12-08T15:23:51Z 下载 trivy-db:2）
+#   ⇒ 新披露进账，不是既有条目失效；PR #967 Security run 48079051173 同两命中复现。
+# 暴露面清点（按 FROM 清点 × 包族扫所有包形态，判据沿用 12-02 批）：tar 属 npm 包族，
+#   全仓 Dockerfile 仅 frontend/Dockerfile:5 引用 node:24-alpine，且是 `AS build` 构建阶段；
+#   出货运行阶段是 nginx:alpine-slim（frontend/Dockerfile:29），只 COPY --from=build /build/dist
+#   ⇒ npm 内置 tar 不随产物出货，与既有 20 条同包同版本同修复线，暴露面不变，仅 CVE 计数 +2。
+# 本机 Trivy 不可用且本地 DB 无这两条 ⇒ 本机复扫自证不可行，闭环交 CI 权威复扫（同 maven ign 旁证先例）。
