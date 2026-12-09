@@ -86,6 +86,12 @@ sql-gateway:
     enabled: ${SQL_GATEWAY_MASKING_ENABLED:false}
     # 脱敏规则源（政务 desensitize-rules.yaml 的 desensitize_rules）
     rules-path: ${SQL_GATEWAY_MASKING_RULES_PATH:}
+  semantic:
+    # 逻辑表语义层门面（opt-in，默认关）；开启且逻辑表源已配置时
+    # 对查询 SQL 做逻辑表名→物理表名解析
+    enabled: ${SQL_GATEWAY_SEMANTIC_ENABLED:false}
+    # 逻辑表源（YAML：logical_tables 列表，logical_name/physical_table/engine/query_mode/latency_requirement_ms/description）
+    tables-path: ${SQL_GATEWAY_SEMANTIC_TABLES_PATH:}
   backends:
     trino:
       url: ${TRINO_URL:http://trino-service:8080}

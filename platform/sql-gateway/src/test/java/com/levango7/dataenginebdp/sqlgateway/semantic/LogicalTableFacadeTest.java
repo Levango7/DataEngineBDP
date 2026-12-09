@@ -1,0 +1,101 @@
+package com.levango7.dataenginebdp.sqlgateway.semantic;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+class LogicalTableFacadeTest {
+
+    private static LogicalTable lt(String logical, String physical) {
+        return new LogicalTable(logical, physical, null, null, null, null);
+    }
+
+    private static LogicalTableFacade facade(boolean enabled, LogicalTable... tables) {
+        LogicalTableRegistry registry = new LogicalTableRegistry(enabled, List.of(tables));
+        return new LogicalTableFacade(registry);
+    }
+
+    @Test
+    @DisplayName("逻辑表名 → 物理表名替换")
+    void resolve_replacesLogicalWithPhysical() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue"));
+        assertThat(f.resolve("SELECT * FROM sales.daily_revenue"))
+                .isEqualTo("SELECT * FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("大小写不敏感匹配")
+    void resolve_caseInsensitive() {
+        LogicalTableFacade f = facade(true, lt("Sales.Daily_Revenue", "dw.fct_daily_revenue"));
+        assertThat(f.resolve("SELECT * FROM SALES.DAILY_REVENUE"))
+                .isEqualTo("SELECT * FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("多表 JOIN 全部替换")
+    void resolve_joinReplacesAll() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue"),
+                lt("sales.daily_cost", "dw.fct_daily_cost"));
+        assertThat(f.resolve(
+                "SELECT r.amount, c.amount FROM sales.daily_revenue r JOIN sales.daily_cost c ON r.id = c.id"))
+                .isEqualTo(
+                        "SELECT r.amount, c.amount FROM dw.fct_daily_revenue r JOIN dw.fct_daily_cost c ON r.id = c.id");
+    }
+
+    @Test
+    @DisplayName("token 边界：逻辑名不误命中更长标识符")
+    void resolve_tokenBoundary_noPartialMatch() {
+        LogicalTableFacade f = facade(true, lt("sales.daily", "dw.fct_daily"));
+        // sales.daily_backup 不应被替换
+        assertThat(f.resolve("SELECT * FROM sales.daily_backup"))
+                .isEqualTo("SELECT * FROM sales.daily_backup");
+        // sales.daily 单独出现才被替换
+        assertThat(f.resolve("SELECT * FROM sales.daily"))
+                .isEqualTo("SELECT * FROM dw.fct_daily");
+    }
+
+    @Test
+    @DisplayName("无逻辑表命中 → 原样透传")
+    void resolve_noLogicalMatch_passthrough() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue"));
+        assertThat(f.resolve("SELECT * FROM other.other_table"))
+                .isEqualTo("SELECT * FROM other.other_table");
+    }
+
+    @Test
+    @DisplayName("门面未激活 → 原样透传")
+    void resolve_inactive_passthrough() {
+        LogicalTableFacade f = facade(false, lt("sales.daily_revenue", "dw.fct_daily_revenue"));
+        assertThat(f.resolve("SELECT * FROM sales.daily_revenue"))
+                .isEqualTo("SELECT * FROM sales.daily_revenue");
+    }
+
+    @Test
+    @DisplayName("空注册表 → 原样透传")
+    void resolve_emptyRegistry_passthrough() {
+        LogicalTableFacade f = facade(true);
+        assertThat(f.resolve("SELECT * FROM sales.daily_revenue"))
+                .isEqualTo("SELECT * FROM sales.daily_revenue");
+    }
+
+    @Test
+    @DisplayName("物理映射为空 → fail-closed 抛异常")
+    void resolve_blankPhysical_failClosed() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", ""));
+        assertThatThrownBy(() -> f.resolve("SELECT * FROM sales.daily_revenue"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("空 SQL → 原样返回")
+    void resolve_blankSql_passthrough() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue"));
+        assertThat(f.resolve("")).isEqualTo("");
+        assertThat(f.resolve(null)).isNull();
+    }
+}
