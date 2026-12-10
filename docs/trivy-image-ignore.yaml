@@ -97,6 +97,28 @@ vulnerabilities:
     statement: "libbrotli1 1.1.0-2build2 → 1.1.0-2ubuntu0.1（HIGH），maven:3.9-eclipse-temurin-17 基座引用（Ubuntu noble 线）；与已清的 brotli-libs@1.2.0-r1（alpine 半边）同 CVE 跨生态形态，系删除复核 fail-closed 自证后补登记"
     expired_at: 2027-01-15
 
+  # ---- 2026-12-09：glibc 新披露 CVE-2026-136270，同一 CVE 命中 debian + ubuntu 两条生态线，合并为一条水位 ----
+  # 现场（作业级直证）：main 尖 6a184fcb 的 Security run 48288365729 的 Trivy Image Scan job 148268534962
+  #   在「全量扫描所有 Docker 镜像」步 failure；artifact trivy-image-reports 16284256651 解出 5 条 results，
+  #   distinct CVE 只有 1 个（CVE-2026-136270）：
+  #     python 3.12-slim（Debian trixie）：libc-bin / libc6 Installed 2.41-12+deb13u5，Fixed 2.41-12+deb13u6
+  #     maven 3.9-eclipse-temurin-17（Ubuntu noble）：libc-bin / libc6 / locales Installed 2.39-0ubuntu8.9，Fixed 2.39-0ubuntu8.13
+  #   其余 5 个基座（alpine 3.20 / eclipse-temurin 17-jre-alpine / golang 1.26-alpine / nginx alpine-slim /
+  #   node 24-alpine）0 命中 ⇒ 与门禁扫描口径逐条一致。
+  # 两轮逐条相同（PR #966 run 48255738231 工件 16266702560、PR #967 run 48271539524 工件 16272830065，差集为空）
+  #   ⇒ 浮动 tag 未自重建，重跑不会变绿 ⇒ 属「新披露进账且浮动 tag 未自重建」类，必须走本账 + 出货侧补包。
+  # 暴露面（按 security.yml 扫描口径：排除 design/* 与 mock-cluster/spark-cluster/node-image）：
+  #   出货运行层（LAST FROM = python:3.12-slim）11 个 Dockerfile 全部已加 --only-upgrade libc6 libc-bin；
+  #   maven 基座 22 处引用全为 AS builder（构建期），glibc/locales 不随产物出货 ⇒ 只做基座引用面限期豁免，不改码。
+  # 补包可行性（本机真容器直证，docker.m.daocloud.io/library/python:3.12-slim）：
+  #   apt-cache policy 的 Candidate = 2.41-12+deb13u6（来自 trixie-security）；
+  #   apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin ⇒ 两包均升到 2.41-12+deb13u6；
+  #   随后 python3 --version = 3.12.16，import ssl/ctypes/threading/sqlite3/socket/asyncio 全通（rc=0）。
+  # 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。
+  - id: CVE-2026-136270
+    statement: "libc-bin / libc6 2.41-12+deb13u5 → 2.41-12+deb13u6（Debian trixie 线，python:3.12-slim 基座引用）；libc-bin / libc6 / locales 2.39-0ubuntu8.9 → 2.39-0ubuntu8.13（Ubuntu noble 线，maven:3.9-eclipse-temurin-17 基座引用）。同一 CVE 跨两条生态线，合并为一条水位（Trivy 豁免按 CVE id 生效，SARIF 无 purl 字段）。出货侧已定向补包：11 个 python 出货运行层的 --only-upgrade 块追加 libc6 libc-bin（本机真容器实测候选 2.41-12+deb13u6，升级后 python3 3.12.16 与 ssl/ctypes/threading/sqlite3/socket/asyncio 导入全通）；maven 侧 22 处引用全为 AS builder 构建期，glibc 不随产物出货，不改码。"
+    expired_at: 2027-01-15
+
   - id: CVE-2026-119373
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
     expired_at: 2027-01-15
