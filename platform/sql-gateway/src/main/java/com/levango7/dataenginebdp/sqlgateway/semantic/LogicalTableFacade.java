@@ -36,6 +36,7 @@ public class LogicalTableFacade {
     private final LogicalTableRegistry registry;
     private SqlParserService sqlParser = new SqlParserService();
 
+    @org.springframework.beans.factory.annotation.Autowired
     public LogicalTableFacade(LogicalTableRegistry registry) {
         this.registry = registry;
     }
