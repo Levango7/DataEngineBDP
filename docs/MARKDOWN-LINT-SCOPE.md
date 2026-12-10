@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 覆盖事实源 | `.github/workflows/ci.yml` 的 `Markdown Lint` 作业 | 每条 `markdownlint '<glob>'` 调用 = 一个已纳入范围 |
 | 账本 | `scripts/markdown-lint-scope.json` | 延期 / 排除两类路径，以及理由、账量、下一批 |
-| 机器校验 | `scripts/check-markdown-lint-scope.py` | 红线 R1–R6，CI 必跑（`bash-check` 作业） |
+| 机器校验 | `scripts/check-markdown-lint-scope.py` | 红线 R1–R7，CI 必跑（`bash-check` 作业） |
 
 改口径的顺序：先改本文件，再改账本与 `ci.yml`，三者必须同 PR 落地。
 
@@ -67,6 +67,8 @@ T1–T3 全部是「在册」，T4 是「在册但明确不纳入」。两者的
 6. **留痕**：台账 `docs/KNOWN-FAILURES.md` §六 #104 续段（不新增编号）+ 变更日志追加 1 行 + 板面 `docs/messageboard/board.md` 置顶 1 行，作者 `zcode`。
 7. **生成物口径**：脚本产出的 Markdown **不豁免、也不单独排除** —— 先把生成器的输出改 lint 干净，再随所在目录一并纳入。理由：门禁管的是会被评审与合并的仓库内容，生成物的格式责任在代码侧。实例：`tests/nl2sql-benchmark/accuracy_report.md:109` 的行尾空格来自生成器在 HTTP 失败时拼出空错误串（`tests/nl2sql-benchmark/run_benchmark.py` 渲染报告的分支），改生成器即可根治；`tests/performance/benchmark_report.md` 当前 0 违规，但生成器每次重跑都会覆盖它（`ci.yml:3812` 运行、`:3814-3821` 上传 artifact）。
 
+8. **判空守卫与 lint 调用必须同源**：守卫按 glob A 判空、实际 `markdownlint` 按 glob B 校验 ⇒ A 命中 0 时该步恒走 else 分支（只 `echo "::warning::…跳过"`，不 fail）⇒ 目录被静默跳过而机器全绿。**由 R7 机器强制**——同一 shell 块内守卫的 glob 与紧随其后的 `markdownlint` 调用 glob 不一致即判红；根目录守卫 `*.md` 同样纳入判定。
+
 ## 六、排除规则
 
 1. 只允许**文件级 / 显式路径**排除；目录级整排除须先有裁决记录（当前无目录级排除）。
@@ -83,7 +85,7 @@ T1–T3 全部是「在册」，T4 是「在册但明确不纳入」。两者的
 
 ## 七、机器校验红线
 
-`scripts/check-markdown-lint-scope.py` 在 `ci.yml` 的 `bash-check` 作业里跑两遍：先 `--self-test`（9 例合成正反例），再真跑。任一红线命中即 exit 1。
+`scripts/check-markdown-lint-scope.py` 在 `ci.yml` 的 `bash-check` 作业里跑两遍：先 `--self-test`（10 例合成正反例），再真跑。任一红线命中即 exit 1。
 
 | 编号 | 红线 | 堵住的坑 |
 | --- | --- | --- |
@@ -93,8 +95,11 @@ T1–T3 全部是「在册」，T4 是「在册但明确不纳入」。两者的
 | R4 | 守卫失守：排除项的机器守卫不成立 | 排除变成无人看管的洞 |
 | R5 | 空 glob / 不认得的 glob 形态：某条 glob 未命中任何 tracked `.md`，或形态不在契约口径内 | glob 拼错 ⇒ 静默空转（PR #949 同型） |
 | R6 | globstar 缺失：`Markdown Lint` 作业里含 `**` 的判空守卫，其所在 shell 块内没有先于守卫的 `shopt -s globstar` | 删掉 `shopt` ⇒ `**` 只匹配一层 ⇒ 判空命中 0 ⇒ 静默空转（PR #949 同型，此前只写在文档里、机器不查） |
+| R7 | 守卫与 lint 不同源：同一 shell 块内，判空守卫的 glob 与紧随其后的 `markdownlint` 调用 glob 不一致 | 守卫按 A 判空、lint 按 B 校验 ⇒ A 命中 0 时该目录被静默跳过（else 分支只 warning 不 fail）⇒ 机器全绿而该目录完全不被 lint |
 
 R6 的判定粒度是 **shell 块**（每个 `run:` 键 + 其缩进正文各算一块），不是 step：GitHub Actions 的每个 `run:` 都是独立 shell 进程，`shopt` 不跨块传递；写在守卫之后同样无效。根目录守卫 `*.md` 不含 `**`，单层匹配本就是它的语义，不在 R6 范围内。R6 报红时给出守卫所在行号与缺失事实。
+
+R7 的判定粒度与 R6 同口径 = **shell 块**：守卫与 `markdownlint` 调用必须同属一个 `run:` 块才配对（跨块引用不成立，因为每个 `run:` 都是独立进程）。配对规则是「守卫之后的第一条 `markdownlint` 调用」；块内有守卫却没有任何后续 lint 调用，同样判红。根目录守卫 `*.md` 纳入 R7 判定（它与 `markdownlint '*.md'` 也应一致）。R7 报红时给出守卫所在行号、两处 glob 与 lint 调用的行号。R1/R5 只查 lint glob 自身是否命中 tracked `.md`，**不查守卫与 lint 是否同源**，故需 R7 独立兜住。
 
 ## 八、批次顺序
 
