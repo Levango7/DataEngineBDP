@@ -671,7 +671,7 @@ jobs:
         # 反向自检已做：临时加一个无主题块 + 一个自造类名，两项均被拦下。
         run: python3 scripts/check-mermaid-style.py
 
-      - name: Markdown 门禁范围契约校验（台账 #104 续：范围账实相符 + 未登记 .md 阻断）
+      - name: Markdown 门禁范围契约校验（台账 #104a 续：范围账实相符 + 未登记 .md 阻断）
         # 契约三件套：ci.yml 的 markdownlint 调用（已纳入范围的事实源）、
         # scripts/markdown-lint-scope.json（延期/排除账本）、
         # scripts/check-markdown-lint-scope.py（红线 R1-R5）。
@@ -3017,7 +3017,7 @@ jobs:
         run: npm install -g markdownlint-cli@0.49.1
 
       - name: 校验仓库根目录全部 Markdown（阻断根目录文档格式回归，2026-11-01 扩面）
-        # 2026-11-01（台账 #104）：此前门禁只覆盖 README.md / CONVENTIONS.md / docs/**/*.md，
+        # 2026-11-01（台账 #104a）：此前门禁只覆盖 README.md / CONVENTIONS.md / docs/**/*.md，
         # 根目录其余 5 个文档（CHANGELOG / CONTRIBUTING / DESIGN_SUMMARY / ROADMAP / SECURITY）
         # **完全不受检**——而这五个恰恰是对外最常被读的文件（贡献指南 / 安全策略 / 路线图）。
         # README.md 与 CONVENTIONS.md 的「必须存在」硬失败语义保留，其余根目录 md 一并纳入。
@@ -3076,7 +3076,7 @@ jobs:
         # （与 PR #949 的 batch-pipeline 步同型缺陷）；开启后递归匹配全量（实测 13）。
         # 本目录内含 T018 冻结存档 templates/finance/helm/：其 README 的 31 处
         # markdownlint 违规已在本批按裁决修掉，并同步更新
-        # scripts/check-chart-ownership.py 的冻结快照 sha256（见台账 #104 续段），
+        # scripts/check-chart-ownership.py 的冻结快照 sha256（见台账 #104a 续段），
         # 故本步可整目录覆盖，无需 --ignore 豁免。
         run: |
           shopt -s globstar

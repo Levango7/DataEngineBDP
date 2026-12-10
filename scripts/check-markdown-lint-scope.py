@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Markdown lint 门禁范围契约校验（台账 #104 续）。
+"""Markdown lint 门禁范围契约校验（台账 #104a 续）。
 
 三件套分工：
 
