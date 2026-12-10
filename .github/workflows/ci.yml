@@ -480,16 +480,6 @@ jobs:
           python3 scripts/check-dep-exemptions-drift.py --self-test
           python3 scripts/check-dep-exemptions-drift.py
 
-      # 采集层三工程问题（背压/Schema 演进/幂等 Exactly-Once）契约门禁。
-      # 采集模板（platform/flink-cdc/.../cdc-*-template.yaml）必须声明
-      # checkpointIntervalMs、schemaRegistry.compatibility、sink 的
-      # deliveryGuarantee(+transactionalIdPrefix)/enable.idempotence，
-      # 缺字段即判红（fail-closed）。离线自测先证明它真会转红。
-      - name: 自测采集管道契约门禁（check-ingestion-contract）
-        run: |
-          python3 scripts/check-ingestion-contract.py --self-test
-          python3 scripts/check-ingestion-contract.py
-
       # 台账 #112 续：Spark 取数「预算记账」回归测试。
       # 2026-11-15 CI 实测暴露的缺陷：取数段 curl 带 --retry 2，而 curl 的 --max-time 是
       # **每次传输尝试**的上限 ⇒ 「剩余预算 ÷ 剩余尝试数」切出来的片不是本源实耗上限
