@@ -19,6 +19,8 @@
   PR #949 同型；此前这条只写在文档里，机器不查）
 - R7 守卫与 lint 不同源：同一 shell 块内，判空守卫的 glob 与紧随其后的 ``markdownlint`` 调用
   的 glob 不一致（守卫判空按 A、实际 lint 按 B ⇒ A 命中 0 时该目录被静默跳过）
+- R8 台账编号不唯一：台账 docs/KNOWN-FAILURES.md 的 §六 区间内，同一行编号出现于多行
+  （编号必须唯一 ⇒ 续段应并入同一行，不得复制整行；此前无任何机器红线覆盖此约束）
 
 用法：
 
@@ -39,6 +41,7 @@ import sys
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CI_YML = os.path.join(REPO_ROOT, ".github", "workflows", "ci.yml")
 LEDGER = os.path.join(REPO_ROOT, "scripts", "markdown-lint-scope.json")
+KNOWN_FAILURES = os.path.join(REPO_ROOT, "docs", "KNOWN-FAILURES.md")
 
 GLOB_RE = re.compile(r"markdownlint '([^']+)'")
 JOB_KEY_RE = re.compile(r"^  [A-Za-z0-9_-]+:\s*$")
@@ -47,6 +50,14 @@ STEP_KEY_RE = re.compile(r"^      - ")
 GLOBSTAR_RE = re.compile(r"^\s*shopt\s+-s\s+globstar\b")
 RUN_KEY_RE = re.compile(r"^\s*run:")
 GUARD_RE = re.compile(r"if\s+compgen\s+-G\s+\"([^\"]+)\"")
+
+# R8：台账 §六 的区间与数据行首格编号。
+# 区间＝「## 六、」标题行到下一个「## 」标题行之前；数据行首格取「竖线 + 可选空白 +
+# 数字 + 可选小写字母 + 可选空白 + 竖线」。
+# 这里用宽容（\s*）而非严格单空格：双空格形态真实发生过（§六 第 74 行曾多一个空格，
+# 致台账自带复算命令少算 1 行），严格口径会把这类行整个漏掉 ⇒ 重复编号可从缝隙逃逸。
+LEDGER_SECTION_HEADING = "## 六、"
+SECTION6_ROW_RE = re.compile(r"^\|\s*([0-9]+[a-z]?)\s*\|")
 
 
 def list_tracked_md(repo_root: str) -> list[str]:
@@ -228,6 +239,85 @@ def find_guard_lint_mismatches(ci_text: str) -> list[tuple[str, str, str]]:
     return violations
 
 
+def find_ledger_duplicate_numbers(known_failures_text: str | None) -> list[tuple[str, str, str]]:
+    """R8：台账 §六 的行编号必须唯一。
+
+    台账 docs/KNOWN-FAILURES.md 的 §六 是「生产化待决项」表，每行首格是编号。
+    历批以「复制整行 + 平行续段」的方式留痕 ⇒ 同一编号出现在多行（实测曾有 3 行同号 104）
+    ⇒ 编号失去唯一标识，指向具体条目的 live 指针无法判定落点。此前 R1–R7 全不覆盖此约束。
+
+    §六 区间＝``## 六、`` 标题行到下一个 ``## `` 标题行之前；数据行首格取
+    ``^\\|\\s*([0-9]+[a-z]?)\\s*\\|``（宽容单/多空格，见 SECTION6_ROW_RE 的说明）。
+
+    §六 区间不存在、或区间内没有任何带编号的数据行 ⇒ 同样判红（否则「无编号可校验」
+    会被读成「无重复」，等于把红线自己关掉）。
+    """
+    if known_failures_text is None:
+        return [
+            (
+                "R8_LEDGER_UNREADABLE",
+                "docs/KNOWN-FAILURES.md",
+                "台账不可读：无法校验 §六 编号唯一性",
+            )
+        ]
+
+    lines = known_failures_text.split("\n")
+    start = None
+    for index, line in enumerate(lines):
+        if line.startswith(LEDGER_SECTION_HEADING):
+            start = index
+            break
+    if start is None:
+        return [
+            (
+                "R8_LEDGER_SECTION_MISSING",
+                "docs/KNOWN-FAILURES.md",
+                "台账缺少 §六 区间（标题 %s 不存在）⇒ 无法校验编号唯一性" % LEDGER_SECTION_HEADING,
+            )
+        ]
+
+    end = len(lines)
+    for index in range(start + 1, len(lines)):
+        if lines[index].startswith("## "):
+            end = index
+            break
+
+    rows: list[tuple[int, str, str]] = []
+    for index in range(start + 1, end):
+        matched = SECTION6_ROW_RE.match(lines[index])
+        if matched:
+            rows.append((index + 1, matched.group(1), lines[index]))
+    if not rows:
+        return [
+            (
+                "R8_LEDGER_NO_NUMBERED_ROWS",
+                "docs/KNOWN-FAILURES.md",
+                "台账 §六 区间内没有任何带编号的数据行 ⇒ 无法校验编号唯一性",
+            )
+        ]
+
+    grouped: dict[str, list[tuple[int, str]]] = {}
+    for line_no, number, text in rows:
+        grouped.setdefault(number, []).append((line_no, text))
+
+    problems: list[tuple[str, str, str]] = []
+    for number in sorted(grouped):
+        items = grouped[number]
+        if len(items) < 2:
+            continue
+        where = "docs/KNOWN-FAILURES.md:" + ",".join(str(line_no) for line_no, _ in items)
+        detail = "；".join("L%d %s" % (line_no, text[:80]) for line_no, text in items)
+        problems.append(
+            (
+                "R8_LEDGER_DUPLICATE_NUMBER",
+                where,
+                "台账 §六 编号 %s 出现于 %d 行（编号必须唯一 ⇒ 续段应并入同一行，"
+                "不得复制整行）：%s" % (number, len(items), detail),
+            )
+        )
+    return problems
+
+
 def _shell_blocks(step: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
     """把一个 step 切成若干 shell 块（每个 ``run:`` 键 + 其缩进正文各算一块）。
 
@@ -254,12 +344,19 @@ def _shell_blocks(step: list[tuple[int, str]]) -> list[list[tuple[int, str]]]:
 
 
 def evaluate(
-    md_paths: list[str], scopes: list[tuple[str, str]], ledger: dict, text_reader, ci_text: str
+    md_paths: list[str],
+    scopes: list[tuple[str, str]],
+    ledger: dict,
+    text_reader,
+    ci_text: str,
+    known_failures_text: str | None,
 ) -> list[tuple[str, str, str]]:
-    """纯函数：给定 .md 清单 / glob 范围 / 账本 / ci.yml 文本，返回问题清单。
+    """纯函数：给定 .md 清单 / glob 范围 / 账本 / ci.yml 文本 / 台账文本，返回问题清单。
 
     text_reader(path) -> str | None，供守卫读文件内容（自测时注入假内容）。
     ci_text 为 ci.yml 全文，供 R6 解析判空守卫（自测时注入假内容）。
+    known_failures_text 为台账 docs/KNOWN-FAILURES.md 全文，供 R8 校验 §六 编号唯一性
+    （自测时注入假台账）。
     """
     problems: list[tuple[str, str, str]] = []
 
@@ -344,6 +441,7 @@ def evaluate(
 
     problems.extend(find_globstar_violations(ci_text))
     problems.extend(find_guard_lint_mismatches(ci_text))
+    problems.extend(find_ledger_duplicate_numbers(known_failures_text))
     return problems
 
 
@@ -366,6 +464,7 @@ def check_real(repo_root: str, report: bool) -> int:
         ci_text = handle.read()
     with open(LEDGER, encoding="utf-8") as handle:
         ledger = json.load(handle)
+    known_failures_text = read_text(KNOWN_FAILURES)
 
     scopes, unknown = load_scopes(ci_text)
     problems: list[tuple[str, str, str]] = []
@@ -375,7 +474,7 @@ def check_real(repo_root: str, report: bool) -> int:
     def text_reader(path: str) -> str | None:
         return read_text(os.path.join(repo_root, path.replace("/", os.sep)))
 
-    problems.extend(evaluate(md_paths, scopes, ledger, text_reader, ci_text))
+    problems.extend(evaluate(md_paths, scopes, ledger, text_reader, ci_text, known_failures_text))
 
     covered = sum(1 for p in md_paths if any(under(p, scope) for _, scope in scopes))
     deferred_paths = [e.get("path") or "" for e in (ledger.get("deferred") or [])]
@@ -464,10 +563,35 @@ def run_self_test() -> int:
         'if compgen -G "docs/**/*.md" > /dev/null; then',
         'if compgen -G "docsx-nonexistent/**/*.md" > /dev/null; then',
     )
+    # R8 夹具：台账 docs/KNOWN-FAILURES.md 的 §六。
+    # ledger_ok 的 §六 编号唯一 ⇒ R8 绿；其「变更日志」那行故意把首格写成数字（形如 | 7 | …），
+    # 若 §六 区间边界写错（没在下一个「## 」处截断）它会被当成 §六 的编号行 ⇒ 用它守边界。
+    ledger_ok = (
+        "## 六、生产化待决项\n"
+        "| 编号 | 事项 | 说明 |\n"
+        "| --- | --- | --- |\n"
+        "| 1 | 甲 | 说明 |\n"
+        "| 104 | 乙 | 说明 |\n"
+        "\n"
+        "## 变更日志\n"
+        "| 7 | 变更 | 操作人 |\n"
+    )
+    # ledger_dup：§六 内两行同号 104 ⇒ 必须报 R8_LEDGER_DUPLICATE_NUMBER。
+    ledger_dup = (
+        "## 六、生产化待决项\n"
+        "| 编号 | 事项 | 说明 |\n"
+        "| --- | --- | --- |\n"
+        "| 1 | 甲 | 说明 |\n"
+        "| 104 | 乙 | 说明 |\n"
+        "| 104 | 丙 | 说明 |\n"
+        "\n"
+        "## 变更日志\n"
+        "| 7 | 变更 | 操作人 |\n"
+    )
     cases: list[tuple[str, set[str], list[tuple[str, str, str]]]] = []
 
-    def run(md_paths, scopes, ledger, ci_text=ci_base):
-        return evaluate(md_paths, scopes, ledger, lambda p: files.get(p), ci_text)
+    def run(md_paths, scopes, ledger, ci_text=ci_base, known_failures_text=ledger_ok):
+        return evaluate(md_paths, scopes, ledger, lambda p: files.get(p), ci_text, known_failures_text)
 
     def codes(problems):
         return {p[0] for p in problems}
@@ -522,6 +646,14 @@ def run_self_test() -> int:
     # 只改判空守卫的 glob、不改 markdownlint 调用 ⇒ R7（守卫与 lint 不同源）
     problems = run(["README.md", "docs/a.md", "design/c.md"], base_scopes, base_ledger, ci_mismatch)
     cases.append(("反例 R7：守卫 glob 与 lint glob 不一致", {"R7_GUARD_LINT_MISMATCH"}, problems))
+
+    # R8：台账 §六 内两行同号 ⇒ 必须报 R8_LEDGER_DUPLICATE_NUMBER
+    problems = run(["README.md", "docs/a.md", "design/c.md"], base_scopes, base_ledger, ci_base, ledger_dup)
+    cases.append(("反例 R8：台账 §六 编号重复", {"R8_LEDGER_DUPLICATE_NUMBER"}, problems))
+
+    # R8 正例：台账 §六 编号唯一 ⇒ 不报 R8
+    problems = run(["README.md", "docs/a.md", "design/c.md"], base_scopes, base_ledger, ci_base, ledger_ok)
+    cases.append(("正例 R8：台账 §六 编号唯一", set(), problems))
 
     failures = 0
     for name, expected, got in cases:
