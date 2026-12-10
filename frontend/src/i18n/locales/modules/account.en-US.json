@@ -15,7 +15,7 @@
       "cost": "Cost"
     },
     "total": "Total",
-    "billingNote": "Plans are implemented via ResourceQuota + node pool leases, decoupled from the SKE distribution — customers only see the plan concept.",
+    "billingNote": "Plans are implemented via ResourceQuota + node pool leases, decoupled from the SKE distribution — customers only see the plan concept. The amount above is an estimate derived from quota, not a formal invoice; actual charges are subject to the commercial agreement.",
     "upgradeModal": {
       "title": "Upgrade Plan",
       "targetPlan": "Target Plan",
