@@ -64,7 +64,7 @@ T1–T3 全部是「在册」，T4 是「在册但明确不纳入」。两者的
 3. **不设 `--ignore`，不在 `.markdownlint.json` 增豁免项**：违规要么修掉，要么走第六节的排除登记。
 4. **统计口径**：目录 glob 调用 markdownlint 后按文件归组；清单口径用 `git ls-tree -r --name-only -z HEAD`。
 5. **修法边界**：只改 Markdown 格式与 `ci.yml`，不改可执行代码逻辑、依赖 pin、config 内容；Markdown 改动不得改变文档语义。表格列数与断行属**内容边界动作**，须单独裁决后执行。
-6. **留痕**：台账 `docs/KNOWN-FAILURES.md` §六 #104 续段（不新增编号）+ 变更日志追加 1 行 + 板面 `docs/messageboard/board.md` 置顶 1 行，作者 `zcode`。
+6. **留痕**：台账 `docs/KNOWN-FAILURES.md` §六 #104a 续段（不新增编号；#104b / #104c 为既存平行续段行，不再续写）+ 变更日志追加 1 行 + 板面 `docs/messageboard/board.md` 置顶 1 行，作者 `zcode`。
 7. **生成物口径**：脚本产出的 Markdown **不豁免、也不单独排除** —— 先把生成器的输出改 lint 干净，再随所在目录一并纳入。理由：门禁管的是会被评审与合并的仓库内容，生成物的格式责任在代码侧。实例：`tests/nl2sql-benchmark/accuracy_report.md:109` 的行尾空格来自生成器在 HTTP 失败时拼出空错误串（`tests/nl2sql-benchmark/run_benchmark.py` 渲染报告的分支），改生成器即可根治；`tests/performance/benchmark_report.md` 当前 0 违规，但生成器每次重跑都会覆盖它（`ci.yml:3812` 运行、`:3814-3821` 上传 artifact）。
 
 8. **判空守卫与 lint 调用必须同源**：守卫按 glob A 判空、实际 `markdownlint` 按 glob B 校验 ⇒ A 命中 0 时该步恒走 else 分支（只 `echo "::warning::…跳过"`，不 fail）⇒ 目录被静默跳过而机器全绿。**由 R7 机器强制**——同一 shell 块内守卫的 glob 与紧随其后的 `markdownlint` 调用 glob 不一致即判红；根目录守卫 `*.md` 同样纳入判定。
