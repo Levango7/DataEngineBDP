@@ -18,7 +18,7 @@
 
 1. **覆盖面账目靠人工数，而且数错过**。2026-12-08 实测：`git ls-tree -r --name-only HEAD`（文本模式）在 `core.quotePath` 下把中文路径转义并加引号，`endswith('.md')` 失配，全仓 `.md` 被数成 **311**（实为 **475**），漏算 **164** 个中文路径文件。清单口径从此固定为 `git ls-tree -r --name-only -z HEAD`（NUL 分隔）。
 2. **违规统计口径也会错**。markdownlint 逐文件路径调用会假绿（单文件不加载目录上下文），早期探针因此报「零违规」。所有统计必须按**目录 glob** 调用后再按文件归组。
-3. **glob 拼错等于静默空转**。PR #949 的 `compgen -G "platform/batch-pipeline/docs/**/*.md"` 在 globstar 默认关闭时命中 0 个 ⇒ 恒走 else 分支空转，runner 日志只留下 `::warning::…跳过`。现役 34 处含 `**` 的判空守卫（全部在 `Markdown Lint` 作业内，2026-12-08 实测）均已显式 `shopt -s globstar`，且由 R6 机器强制。
+3. **glob 拼错等于静默空转**。PR #949 的 `compgen -G "platform/batch-pipeline/docs/**/*.md"` 在 globstar 默认关闭时命中 0 个 ⇒ 恒走 else 分支空转，runner 日志只留下 `::warning::…跳过`。现役 35 处含 `**` 的判空守卫（全部在 `Markdown Lint` 作业内，2026-12-10 实测；口径：`Markdown Lint` 作业内 `if compgen -G "<含 ** 的 glob>"` 的守卫行数；实测守卫 35、`shopt -s globstar` 35、守卫缺 globstar 0 处、作业外守卫与 `shopt -s globstar` 各 0 处）均已显式 `shopt -s globstar`，且由 R6 机器强制。
 4. **新增 `.md` 默认落在盲区**。此前没有任何机制阻止在未纳入目录里新增文档、改坏了不红。R1 就是堵这个洞。
 
 ## 二、三分类口径
