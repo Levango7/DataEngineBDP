@@ -287,6 +287,23 @@ watermarks:
         statement: '同上，tar 7.5.22 → 8.0.0（第四轮 DB 收录，PR #966 run 48083303481 sarif 实证：npm 内置 tar，Installed 7.5.22 / Fixed 8.0.0；同轮 PR #967 run 48079051173 复现）'
       - id: CVE-2026-140119
         statement: '同上，tar 7.5.22 → 8.0.0（第四轮 DB 收录，PR #966 run 48083303481 sarif 实证：npm 内置 tar，Installed 7.5.22 / Fixed 8.0.0；同轮 PR #967 run 48079051173 复现）'
+  - package: 'libc6'
+    ecosystem: 'debian'
+    vulnerable_version: '2.41-12+deb13u5, 2.39-0ubuntu8.9'
+    fixed_versions:
+      - '2.41-12+deb13u6'
+      - '2.39-0ubuntu8.13'
+    expired_at: '2027-01-15'
+    statement: 'libc6 / libc-bin / locales 2.41-12+deb13u5（python:3.12-slim，Debian 13 线）/ 2.39-0ubuntu8.9（maven:3.9-eclipse-temurin-17，Ubuntu noble 线）→ 2.41-12+deb13u6 / 2.39-0ubuntu8.13。CVE-2026-136270（HIGH）。构建期基座，不随产物出货（python 运行阶段是 python:3.12-slim 自身，maven 运行阶段是 eclipse-temurin:17-jre-alpine/distroless）。解锁：基座重建后 dpkg -l libc6 显示 ≥ 修复版删掉本条'
+    notes:
+      - '# ---- 2026-12-10：CVE-2026-136270 新披露，libc6/libc-bin/locales 跨两条基座线命中 ----'
+      - '# 同一条 CVE 在 python:3.12-slim 报 libc6/libc-bin 2.41-12+deb13u5（Fixed 2.41-12+deb13u6，Debian 线），'
+      - '#   在 maven:3.9-eclipse-temurin-17 报 libc6/libc-bin/locales 2.39-0ubuntu8.9（Fixed 2.39-0ubuntu8.13，Ubuntu noble 线）。'
+      - '# 处置＝新登记 libc6 水位（同包同线，暴露面不变）；构建期基座，不随产物出货。'
+      - '# 解锁：基座重建后（docker run <base> dpkg -l libc6 显示 ≥ 修复版）删掉本条。'
+    cves:
+      - id: CVE-2026-136270
+        statement: 'libc6 / libc-bin / locales 2.41-12+deb13u5（python:3.12-slim）/ 2.39-0ubuntu8.9（maven:3.9-eclipse-temurin-17）→ 2.41-12+deb13u6 / 2.39-0ubuntu8.13。CVE-2026-136270（HIGH）。构建期基座，不随产物出货'
   - package: 'libbrotli1'
     ecosystem: 'debian'
     vulnerable_version: '1.1.0-2build2'

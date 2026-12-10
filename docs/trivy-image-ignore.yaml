@@ -97,6 +97,15 @@ vulnerabilities:
     statement: "libbrotli1 1.1.0-2build2 → 1.1.0-2ubuntu0.1（HIGH），maven:3.9-eclipse-temurin-17 基座引用（Ubuntu noble 线）；与已清的 brotli-libs@1.2.0-r1（alpine 半边）同 CVE 跨生态形态，系删除复核 fail-closed 自证后补登记"
     expired_at: 2027-01-15
 
+  # ---- 2026-12-10：CVE-2026-136270 新披露，libc6/libc-bin/locales 跨两条基座线命中 ----
+  # 同一条 CVE 在 python:3.12-slim 报 libc6/libc-bin 2.41-12+deb13u5（Fixed 2.41-12+deb13u6，Debian 线），
+  #   在 maven:3.9-eclipse-temurin-17 报 libc6/libc-bin/locales 2.39-0ubuntu8.9（Fixed 2.39-0ubuntu8.13，Ubuntu noble 线）。
+  # 处置＝新登记 libc6 水位（同包同线，暴露面不变）；构建期基座，不随产物出货。
+  # 解锁：基座重建后（docker run <base> dpkg -l libc6 显示 ≥ 修复版）删掉本条。
+  - id: CVE-2026-136270
+    statement: "libc6 / libc-bin / locales 2.41-12+deb13u5（python:3.12-slim）/ 2.39-0ubuntu8.9（maven:3.9-eclipse-temurin-17）→ 2.41-12+deb13u6 / 2.39-0ubuntu8.13。CVE-2026-136270（HIGH）。构建期基座，不随产物出货"
+    expired_at: 2027-01-15
+
   - id: CVE-2026-119373
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
     expired_at: 2027-01-15
