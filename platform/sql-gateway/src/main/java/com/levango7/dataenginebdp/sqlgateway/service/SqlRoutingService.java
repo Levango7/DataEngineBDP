@@ -141,6 +141,22 @@ public class SqlRoutingService {
     }
 
     /**
+     * 逻辑表语义层门面（可选注入；未注入或门面未激活时原样透传）。
+     */
+    private com.levango7.dataenginebdp.sqlgateway.semantic.LogicalTableFacade logicalTableFacade;
+
+    /**
+     * 注入逻辑表语义层门面（Spring 自动装配；可选依赖）。
+     *
+     * @param logicalTableFacade 逻辑表语义层门面
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLogicalTableFacade(
+            com.levango7.dataenginebdp.sqlgateway.semantic.LogicalTableFacade logicalTableFacade) {
+        this.logicalTableFacade = logicalTableFacade;
+    }
+
+    /**
      * 执行策略配置（只读门禁/行数上限）。
      * <p>可选注入：未注入（单测直连构造器）时使用默认实例，行为与历史版本一致；
      * Spring 运行时由 application.yml 的 {@code sql-gateway.execute} 提供安全默认。</p>
@@ -255,6 +271,13 @@ public class SqlRoutingService {
                     .message("网关已开启只读模式(read-only-only=true)，"
                             + "仅允许单条 SELECT/WITH/SHOW/DESC/DESCRIBE/EXPLAIN 语句")
                     .build();
+        }
+
+        // 逻辑表语义层门面（opt-in）：把逻辑表名解析为物理表名，
+        // 使下游 ABAC 守卫、行列级访问、动态脱敏与查询缓存均在物理表上生效。
+        // 门面未注入或未激活时原样透传，不影响主链路。
+        if (logicalTableFacade != null) {
+            sql = logicalTableFacade.resolve(sql);
         }
 
         // ABAC 查询守卫（opt-in）：只读 SQL 下发后端前做属性基访问决策，
