@@ -15,7 +15,7 @@
       "cost": "费用"
     },
     "total": "合计",
-    "billingNote": "套餐由 ResourceQuota + 节点池租约实现，与 SKE 发行版解耦，客户仅见套餐概念。",
+    "billingNote": "套餐由 ResourceQuota + 节点池租约实现，与 SKE 发行版解耦，客户仅见套餐概念。上方金额为按配额推算的估算值，非正式账单；实际费用以商务合同为准。",
     "upgradeModal": {
       "title": "升级套餐",
       "targetPlan": "目标套餐",
