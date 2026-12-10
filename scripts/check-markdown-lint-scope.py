@@ -17,6 +17,8 @@
 - R6 globstar 缺失：Markdown Lint 作业里含 ``**`` 的判空守卫，其所在 step 的 shell 块内
   未先 ``shopt -s globstar``（globstar 关闭时 ``**`` 只匹配一层 ⇒ 判空可能命中 0 ⇒ 静默空转，
   PR #949 同型；此前这条只写在文档里，机器不查）
+- R7 守卫与 lint 不同源：同一 shell 块内，判空守卫的 glob 与紧随其后的 ``markdownlint`` 调用
+  的 glob 不一致（守卫判空按 A、实际 lint 按 B ⇒ A 命中 0 时该目录被静默跳过）
 
 用法：
 
@@ -113,17 +115,11 @@ def heading_counts(text: str) -> dict[str, int]:
     return counts
 
 
-def find_globstar_violations(ci_text: str) -> list[tuple[str, str, str]]:
-    """R6：Markdown Lint 作业内含 ``**`` 的判空守卫，其所在 shell 块必须先开 globstar。
+def _markdown_lint_blocks(ci_text: str) -> list[list[tuple[int, str]]]:
+    """取出 Markdown Lint 作业内的全部 shell 块（每个 ``run:`` 键 + 其缩进正文各算一块）。
 
-    GitHub Actions 的每个 ``run:`` 都是独立 shell 进程 ⇒ 上一 ``run:`` 块（或上一 step）
-    的 ``shopt -s globstar`` 不会传递 ⇒ globstar 必须与守卫同属一个 ``run:`` 块、
-    且出现在守卫之前。缺任一条件 ⇒ ``**`` 只匹配一层 ⇒ 判空可能命中 0
-    ⇒ 恒走 else 分支空转（PR #949 同型失效）。
-
-    根目录守卫 ``*.md`` 不含 ``**`` ⇒ 不在本红线范围内（单层匹配本就是它的语义）。
+    R6 / R7 共用同一口径：GitHub Actions 的每个 ``run:`` 都是独立 shell 进程。
     """
-    violations: list[tuple[str, str, str]] = []
     lines = ci_text.split("\n")
     job_lines: list[tuple[int, str]] = []
     in_job = False
@@ -143,31 +139,92 @@ def find_globstar_violations(ci_text: str) -> list[tuple[str, str, str]]:
         elif current is not None:
             current.append(item)
 
+    blocks: list[list[tuple[int, str]]] = []
     for step in steps:
-        for block in _shell_blocks(step):
-            globstar_at: int | None = None
-            for line_no, line in block:
-                if GLOBSTAR_RE.match(line):
-                    if globstar_at is None:
-                        globstar_at = line_no
-                    continue
-                matched = GUARD_RE.search(line)
-                if not matched:
-                    continue
-                glob = matched.group(1)
-                if "**" not in glob:
-                    continue
-                # globstar_at 只记录本块内、守卫之前出现过的 shopt 行 ⇒
-                # 为 None 即表示守卫之前没开 globstar（写在守卫之后同样无效）。
+        blocks.extend(_shell_blocks(step))
+    return blocks
+
+
+def find_globstar_violations(ci_text: str) -> list[tuple[str, str, str]]:
+    """R6：Markdown Lint 作业内含 ``**`` 的判空守卫，其所在 shell 块必须先开 globstar。
+
+    GitHub Actions 的每个 ``run:`` 都是独立 shell 进程 ⇒ 上一 ``run:`` 块（或上一 step）
+    的 ``shopt -s globstar`` 不会传递 ⇒ globstar 必须与守卫同属一个 ``run:`` 块、
+    且出现在守卫之前。缺任一条件 ⇒ ``**`` 只匹配一层 ⇒ 判空可能命中 0
+    ⇒ 恒走 else 分支空转（PR #949 同型失效）。
+
+    根目录守卫 ``*.md`` 不含 ``**`` ⇒ 不在本红线范围内（单层匹配本就是它的语义）。
+    """
+    violations: list[tuple[str, str, str]] = []
+    for block in _markdown_lint_blocks(ci_text):
+        globstar_at: int | None = None
+        for line_no, line in block:
+            if GLOBSTAR_RE.match(line):
                 if globstar_at is None:
-                    violations.append(
-                        (
-                            "R6_GLOBSTAR_MISSING",
-                            "ci.yml:%d" % line_no,
-                            "判空守卫 glob=%s 所在 shell 块未先执行 shopt -s globstar"
-                            "（globstar 关闭时 ** 只匹配一层 ⇒ 判空可能命中 0 ⇒ 静默空转）" % glob,
-                        )
+                    globstar_at = line_no
+                continue
+            matched = GUARD_RE.search(line)
+            if not matched:
+                continue
+            glob = matched.group(1)
+            if "**" not in glob:
+                continue
+            # globstar_at 只记录本块内、守卫之前出现过的 shopt 行 ⇒
+            # 为 None 即表示守卫之前没开 globstar（写在守卫之后同样无效）。
+            if globstar_at is None:
+                violations.append(
+                    (
+                        "R6_GLOBSTAR_MISSING",
+                        "ci.yml:%d" % line_no,
+                        "判空守卫 glob=%s 所在 shell 块未先执行 shopt -s globstar"
+                        "（globstar 关闭时 ** 只匹配一层 ⇒ 判空可能命中 0 ⇒ 静默空转）" % glob,
                     )
+                )
+    return violations
+
+
+def find_guard_lint_mismatches(ci_text: str) -> list[tuple[str, str, str]]:
+    """R7：判空守卫的 glob 必须与同块紧随其后的 ``markdownlint`` 调用一致。
+
+    守卫与 lint 不同源时：守卫按 A 判空、实际 lint 按 B ⇒ A 命中 0 时该步恒走 else 分支
+    （只 ``echo "::warning::…跳过"``，不 fail）⇒ 目录被静默跳过，机器却全绿。
+
+    判定粒度与 R6 同口径 = shell 块：守卫与 lint 调用必须同属一个 ``run:`` 块才配对
+    （GitHub Actions 每个 ``run:`` 都是独立进程，跨块引用不成立）。
+    """
+    violations: list[tuple[str, str, str]] = []
+    for block in _markdown_lint_blocks(ci_text):
+        guards: list[tuple[int, str]] = []
+        lints: list[tuple[int, str]] = []
+        for line_no, line in block:
+            matched = GUARD_RE.search(line)
+            if matched:
+                guards.append((line_no, matched.group(1)))
+            for glob in GLOB_RE.findall(line):
+                lints.append((line_no, glob))
+        for guard_no, guard_glob in guards:
+            after = [item for item in lints if item[0] > guard_no]
+            if not after:
+                violations.append(
+                    (
+                        "R7_GUARD_LINT_MISMATCH",
+                        "ci.yml:%d" % guard_no,
+                        "判空守卫 glob=%s 所在 shell 块内没有紧随其后的 markdownlint 调用"
+                        "（守卫与 lint 不同源 ⇒ 该目录可能被静默跳过）" % guard_glob,
+                    )
+                )
+                continue
+            lint_no, lint_glob = after[0]
+            if guard_glob != lint_glob:
+                violations.append(
+                    (
+                        "R7_GUARD_LINT_MISMATCH",
+                        "ci.yml:%d" % guard_no,
+                        "判空守卫 glob=%s 与同块 markdownlint 调用 glob=%s（ci.yml:%d）不一致"
+                        "（守卫按前者判空、lint 按后者校验 ⇒ 前者命中 0 时该目录被静默跳过）"
+                        % (guard_glob, lint_glob, lint_no),
+                    )
+                )
     return violations
 
 
@@ -286,6 +343,7 @@ def evaluate(
                     )
 
     problems.extend(find_globstar_violations(ci_text))
+    problems.extend(find_guard_lint_mismatches(ci_text))
     return problems
 
 
@@ -400,6 +458,12 @@ def run_self_test() -> int:
         "          fi\n"
     )
     ci_broken = ci_base.replace("          shopt -s globstar\n", "")
+    # R7 夹具：只改判空守卫的 glob、不改 markdownlint 调用 ⇒ 必须报 R7。
+    # R1/R5 只查 lint glob 自身是否命中 tracked .md ⇒ 守卫与 lint 不同源时机器不查（缺口）。
+    ci_mismatch = ci_base.replace(
+        'if compgen -G "docs/**/*.md" > /dev/null; then',
+        'if compgen -G "docsx-nonexistent/**/*.md" > /dev/null; then',
+    )
     cases: list[tuple[str, set[str], list[tuple[str, str, str]]]] = []
 
     def run(md_paths, scopes, ledger, ci_text=ci_base):
@@ -454,6 +518,10 @@ def run_self_test() -> int:
     # 删掉判空守卫所在 step 的 shopt -s globstar ⇒ R6
     problems = run(["README.md", "docs/a.md", "design/c.md"], base_scopes, base_ledger, ci_broken)
     cases.append(("反例 R6：判空守卫缺 globstar", {"R6_GLOBSTAR_MISSING"}, problems))
+
+    # 只改判空守卫的 glob、不改 markdownlint 调用 ⇒ R7（守卫与 lint 不同源）
+    problems = run(["README.md", "docs/a.md", "design/c.md"], base_scopes, base_ledger, ci_mismatch)
+    cases.append(("反例 R7：守卫 glob 与 lint glob 不一致", {"R7_GUARD_LINT_MISMATCH"}, problems))
 
     failures = 0
     for name, expected, got in cases:
