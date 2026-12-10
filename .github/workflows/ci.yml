@@ -674,9 +674,9 @@ jobs:
       - name: Markdown 门禁范围契约校验（台账 #104 续：范围账实相符 + 未登记 .md 阻断）
         # 契约三件套：ci.yml 的 markdownlint 调用（已纳入范围的事实源）、
         # scripts/markdown-lint-scope.json（延期/排除账本）、
-        # scripts/check-markdown-lint-scope.py（红线 R1-R5）。
-        # 自测先行：8 例合成正反例证明 R1 未登记 / R2 重复归属 / R3 账量漂移 /
-        # R4 守卫失守 / R5 空 glob 都抓得住，再跑真判定。
+        # scripts/check-markdown-lint-scope.py（红线 R1-R7，2026-12-11 实测）。
+        # 自测先行：10 例合成正反例证明 R1 未登记 / R2 重复归属 / R3 账量漂移 /
+        # R4 守卫失守 / R5 空 glob / R6 缺 globstar / R7 守卫与 lint 不同源都抓得住，再跑真判定。
         run: |
           python3 scripts/check-markdown-lint-scope.py --self-test
           python3 scripts/check-markdown-lint-scope.py
