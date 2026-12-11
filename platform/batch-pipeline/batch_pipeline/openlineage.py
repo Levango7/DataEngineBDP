@@ -6,6 +6,12 @@
 2. 可选 HTTP 端点（如 Marquez）：``openlineage.endpoint`` 配置后 POST JSON，
    失败仅记 warning，不影响主流程。
 
+端点安全口径（与 llmops ``config/settings.py`` 对操作者配置项的处理一致）：
+仅允许 http/https scheme；host 属操作者配置信任边界——生产 Marquez 常部署在
+集群内网，私有地址是合法部署形态，不做私有/环回地址拒绝（那属于「用户提交的
+URL」口径，见 llmops ``services/url_security.py``，二者不要混用）。非法 scheme
+（``file://`` 等）直接禁用 HTTP 上报并记 warning，不向主流程抛异常。
+
 设计约定：
 - pipeline 整批为一个父 Run（job 名 ``<namespace>.pipeline``），每个 stage 为子
   Run（job 名 ``<namespace>.<stage>``），子事件通过 ``parent`` runFacet 关联父 Run；
@@ -25,11 +31,20 @@ import json
 import os
 from typing import Any, Optional
 import urllib.error
+from urllib.parse import urlparse
 import urllib.request
 import uuid
 
 PRODUCER = "https://github.com/Levango7/DataEngineBDP"
 SCHEMA_VERSION = "https://openlineage.io/spec/1-0-5/OpenLineage.json#/definitions/RunEvent"
+
+
+def _is_http_endpoint(url: str) -> bool:
+    """endpoint 是否允许用于 HTTP 上报（仅 http/https；空串=未配置）."""
+    if not url:
+        return False
+    return urlparse(url).scheme.lower() in ("http", "https")
+
 
 # 各 stage 的逻辑输入/输出数据集名（与 run/<batch>/ 下目录对应）
 STAGE_IO: dict[str, tuple[list[str], list[str]]] = {
@@ -108,6 +123,14 @@ class OpenLineageEmitter:
         self.endpoint = endpoint.strip()
         self.out_path = out_path
         self.logger = logger
+        # 非法 scheme（file:// 等）禁用 HTTP 上报：血缘发射绝不影响 pipeline 主流程，
+        # 故只记 warning 不抛异常；NDJSON 写出不受影响。
+        self._endpoint_http_ok = _is_http_endpoint(self.endpoint)
+        if self.endpoint and not self._endpoint_http_ok and self.logger is not None:
+            self.logger.warning(
+                "openlineage endpoint 非 http/https，已禁用 HTTP 上报",
+                extra={"stage": "pipeline", "error": "unsupported endpoint scheme"},
+            )
         # 父 Run：整条 pipeline 一个 runId，stage 事件的 parent facet 指向它
         self.pipeline_run_id = _stable_runid(batch_id, "pipeline")
 
@@ -166,6 +189,8 @@ class OpenLineageEmitter:
                 )
 
     def _post(self, ev: dict[str, Any]) -> None:
+        if not self._endpoint_http_ok:
+            return
         req = urllib.request.Request(
             self.endpoint,
             data=json.dumps(ev).encode("utf-8"),

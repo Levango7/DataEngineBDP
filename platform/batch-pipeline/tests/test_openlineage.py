@@ -231,3 +231,50 @@ def test_emitter_http_post_failure_ignored(monkeypatch, tmp_path):
     assert tmp_path.joinpath("out.ndjson").exists()
     lines = tmp_path.joinpath("out.ndjson").read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 1
+
+
+def test_emitter_non_http_scheme_never_posts(monkeypatch, tmp_path):
+    """非法 scheme（file:// 等）不得发出请求，且 NDJSON 写出不受影响."""
+    called = []
+
+    def fake_urlopen(*a, **kw):
+        called.append(True)
+        raise AssertionError("非 http/https 端点不应触发 urlopen")
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    out = tmp_path / "out.ndjson"
+    e = OpenLineageEmitter("b", endpoint="file:///etc/passwd", out_path=str(out))
+    e.pipeline_event("START")  # 不应抛——血缘发射绝不影响主流程
+    assert called == []
+    assert out.exists()
+    assert len(out.read_text(encoding="utf-8").strip().splitlines()) == 1
+
+
+def test_emitter_private_and_loopback_http_still_posts(monkeypatch):
+    """反向判据：操作者配置的内网端点是合法部署形态，只做 scheme 白名单.
+
+    若误把「用户提交 URL」那套私有地址拒绝套到这里，本条会失败——
+    内网 Marquez 会被静默禁报。
+    """
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return b"{}"
+
+    for endpoint in ("http://192.168.1.20:5000", "http://localhost:5000", "https://marquez:5000"):
+        called = []
+
+        def fake_urlopen(req, timeout):
+            called.append(req.full_url)
+            return _Resp()
+
+        monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+        e = OpenLineageEmitter("b", endpoint=endpoint)
+        e.pipeline_event("START")
+        assert called == [endpoint], endpoint
