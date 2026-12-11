@@ -171,9 +171,11 @@ PR：https://github.com/Levango7/DataEngineBDP/pull/922（分支 `feat/dep-exemp
 合并后回验（PR #921 合并后，对 main 尖 `e7318f80` 实测）：
 
 - `required_status.py` ⇒ **GREEN=18 PENDING=0 RED=0 MISSING=0，rc=0**（9 唯一 required check × 2 套上下文）。
+- **【2026-12-11 补注】** 上一行所引判据脚本为本地脚本，**未随仓提交**（`origin/main` 树与全历史均无该文件）⇒ 该行 GREEN=18 等结论数值与判定键未因本补注改动，仅补记该判据脚本的可取性。
 - `Dependabot alerts?state=open` ⇒ **0 条**。
 - main 尖红（MD012 + Trivy Image Scan node:24-alpine）已随 PR #921 一并解除。
 - PR #921 合并后，**ws(#112) 与 glob(#107) 的 Dependabot 告警状态从 `auto_dismissed` 翻成 `fixed`**：回读 `#112` ⇒ `state=fixed` / `fixed_at=2026-12-02T21:15:11Z` / `auto_dismissed_at=null`；回读 `#107` ⇒ `state=fixed` / `fixed_at=2026-12-02T21:15:10Z` / `auto_dismissed_at=null`。即：仓内声明版本已落到 advisory 区间之外（ws `>= 8.0.0, < 8.23.0` 不含 8.23.1；glob `>= 9.0.0, < 13.0.7` 不含 15.0.0），**不是** GitHub 默认规则替我们把告警藏起来。
 - Dependabot 全量状态分布（按 open / dismissed / fixed / auto_dismissed 分别拉取后合并统计，落笔时现测）⇒ **`fixed: 96` / `dismissed: 8` / `open: 0` / `auto_dismissed: 0`**（合计 104 条）。
 - 合并后 main 尖回验：`required_status.py 8de223870168dddc6096e9971f123c7915a0862c` ⇒ **GREEN=18 / PENDING=0 / RED=0 / MISSING=0，rc=0**（组合树权威验证 = required contexts 全绿）；main 尖工作流级实测：8 个工作流中 8 个最新一条 run = success（Build / CI / CodeQL Security Analysis / Image Sign & SBOM / Local E2E (kind + Karmada Multi-cluster) / Quality Gate / Security / SonarQube Analysis）；Dependabot 全量分布（落笔时现测）⇒ **`fixed: 96` / `dismissed: 8` / `open: 0` / `auto_dismissed: 0`**（合计 104 条）。
+- **【2026-12-11 补注】** 上一行所引判据脚本为本地脚本，**未随仓提交**（`origin/main` 树与全历史均无该文件）⇒ 该行 GREEN=18 等结论数值与判定键未因本补注改动，仅补记该判据脚本的可取性。
 - **非 required 工作流的 Build 另记（实测，不粉饰）**：402347c193 PR #917 合并尖：run 46763633658 = success；f10c7647b7 PR #911 合并尖：run 46606777846 = success；73a30022bd PR #916 合并尖：run 46739544871 = success；cd9d67d06e main 尖（PR #921 之前）：run 46811034429 = failure；└─ 失败 job `CI Gate (等待 CI 通过)`（id 143221101785）；e7318f80d5 PR #921 合并尖：run 46965094730 = failure；└─ 失败 job `Build & Push Java Images`（id 143771543011）；└─ 日志定因：Plugin org.apache.maven.plugins:maven-clean-plugin:3.5.0 or one of its dependencies could not be resolved:。Build 不在 branch protection 的 required contexts 里 ⇒ 红了不卡合并；但「main 绿」只等于 required contexts 全绿，**不等于所有工作流全绿**。
