@@ -17,6 +17,7 @@
 #   0  构建成功（首次成功，或换源重试后成功）
 #   1  构建失败，但失败与镜像源传输无关（代码/依赖/上下文等真失败）
 #   2  构建失败，且两次尝试都命中传输类签名 ⇒ 基础设施类（base 镜像源不可达）
+#   3  构建失败，且失败命中**上游依赖仓库限流**签名 ⇒ 非代码问题，但换源救不了，不重试
 #   64 用法错误
 #
 # 环境变量：
@@ -44,7 +45,32 @@ set -uo pipefail
 # 当时的表里没有 ⇒ 打印「未命中传输类签名 ⇒ 代码/依赖类失败，不重试」并以 exit 1 红掉整条 Build。
 # 只认 5xx：**404 不能进表**（那是钉错 tag／发布线被挤出，属内容类，见台账 #112），
 # 401/403 也不进（鉴权配错，换源无用）。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: 5[0-9][0-9]'
+# 2026-12-11：镜像源侧的 **429 也进表**（`unexpected status from ...: 429`）。与 5xx 同族
+# （源侧问题），且换源确实能绕开——不同源的配额彼此独立。注意它与 Maven Central 的 429
+# 不是一回事：后者打的是 `status code: 429`，换 base 镜像源无效，单独归入下面的
+# UPSTREAM_RATE_LIMIT_PATTERN（exit 3，不重试）。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429)'
+
+# 上游依赖仓库限流签名（Maven Central / npm / PyPI 等**构建期下载依赖**的仓库）。
+#
+# 为什么不并进 TRANSPORT_PATTERN：本脚本的兜底动作只改 `BASE_REGISTRY`（**base 镜像源**），
+# 压根不碰 Maven 的 repository 配置。所以 Maven Central 回 429 时，换 base 镜像源重试
+# **必然再打一次 Maven Central、必然再 429**，白烧一轮构建时间——正是上面注释警告的
+# "把代码写错也拿去重试一遍"的同类代价。所以这类只归因、不重试。
+#
+# 实证：main `b97072e2` 的 PR #984 门禁，Local E2E 的 Kind Smoke Test
+# （run 48577258964 / job 149280250529）打出：
+#   [FATAL] Non-resolvable parent POM ... spring-boot-starter-parent:pom:4.1.1:
+#   Could not transfer artifact ... from/to central (https://repo.maven.apache.org/maven2):
+#   status code: 429, reason phrase: Too Many Requests (429)
+# 当时未命中任何签名 ⇒ 打印「未命中传输类签名 ⇒ 代码/依赖类失败」并以 exit 1 红掉整条
+# Build，把一次纯外部限流说成了代码写坏。这与台账 #97①／#114 是同一类误判的第三次。
+#
+# 只认 Maven 的 `status code: 429` 措辞：镜像源限流打的是
+# `unexpected status from HEAD request to <accel>/v2/...: 429 Too Many Requests`，
+# 那种换源**是有效的**，属传输类，不能落到这里。
+UPSTREAM_RATE_LIMIT_PATTERN='status code: 429'
+
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
 HANG_TIMEOUT="${BASE_HANG_TIMEOUT:-600}"
@@ -141,6 +167,13 @@ main() {
   fi
 
   if ! grep -qE "$TRANSPORT_PATTERN" "$first_log" 2>/dev/null; then
+    # 未命中传输类，但要先摘出「上游依赖仓库限流」：它不是代码问题，也不该被说成
+    # 代码问题（否则排查会去翻 pom/Dockerfile）。换源对它无效，所以同样不重试。
+    if grep -qE "$UPSTREAM_RATE_LIMIT_PATTERN" "$first_log" 2>/dev/null; then
+      rm -f "$first_log"
+      log "构建失败命中上游依赖仓库限流签名（429）⇒ 非代码问题，换源无效故不重试（exit 3）；建议重跑"
+      return 3
+    fi
     rm -f "$first_log"
     log "构建失败但未命中传输类签名 ⇒ 代码/依赖类失败，不重试（exit 1）"
     return 1
@@ -179,12 +212,17 @@ self_test() {
   cat >"$tmp/stub.sh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$STUB_ARGS_FILE"
+if [ -n "${STUB_COUNT_FILE:-}" ]; then
+  n=$(cat "$STUB_COUNT_FILE" 2>/dev/null || echo 0); echo $((n+1)) > "$STUB_COUNT_FILE"
+fi
 case "${STUB_MODE:-ok}" in
   ok) echo "BUILD OK"; exit 0 ;;
   transport) echo 'ERROR: failed to do request: Head "https://x/v2/...": net/http: TLS handshake timeout' >&2; exit 1 ;;
   goproxy) echo 'go: github.com/go-playground/locales@v0.14.1: read "https://proxy.golang.org/github.com/go-playground/locales/@v/v0.14.1.zip": stream error: stream ID 235; INTERNAL_ERROR; received from peer' >&2; exit 1 ;;
   registry500) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/golang:1.26-alpine: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/golang/manifests/1.26-alpine: 500 Internal Server Error' >&2; exit 1 ;;
   registry404) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/spark:4.2.0: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/spark/manifests/4.2.0: 404 Not Found' >&2; exit 1 ;;
+  registry429) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/golang:1.26-alpine: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/golang/manifests/1.26-alpine: 429 Too Many Requests' >&2; exit 1 ;;
+  maven429) echo '[FATAL] Non-resolvable parent POM for com.levango7.dataenginebdp:dataenginebdp-parent:2.1.0-RC: Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1 ;;
   code) echo "ERROR: COPY failed: file not found" >&2; exit 1 ;;
   *) exit 1 ;;
 esac
@@ -225,6 +263,17 @@ STUB
   # 反例：同一条文案但是 404（钉错 tag／发布线被挤出）⇒ 属内容类，不许换源重跑
   STUB_ARGS_FILE="$tmp/args" STUB_MODE=registry404     bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
   check "加速器 HEAD 404 ⇒ 1（内容类，不重试）" 1 $?
+
+  # 上游依赖仓库限流（Maven Central 429）：归因为基础设施类，但换 base 镜像源救不了
+  # ⇒ 必须是 3，且**只尝试 1 次**（重试是白烧，见脚本头部注释）
+  echo 0 >"$tmp/c429"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/c429" STUB_MODE=maven429 \
+    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "Maven Central 429 ⇒ 3（不重试）" 3 $?
+  check "Maven 429 确实只尝试了 1 次" 1 "$(cat "$tmp/c429" 2>/dev/null)"
+  # 反例：镜像源自己的 429（`unexpected status from ...: 429`）换源有效，不许落到 3
+  STUB_ARGS_FILE="$tmp/args" STUB_MODE=registry429    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "镜像源 429 ⇒ 2（传输类，换源后仍失败）" 2 $?
 
   # 换源确实生效：stub 记录的参数里 BASE_REGISTRY 应变成 docker.io
   STUB_ARGS_FILE="$tmp/args" STUB_MODE=transport \
