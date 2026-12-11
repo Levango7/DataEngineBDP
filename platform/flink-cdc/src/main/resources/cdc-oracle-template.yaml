@@ -15,6 +15,7 @@
 job:
   name: oracle-to-kafka
   parallelism: 2
+  checkpointIntervalMs: 60000     # checkpoint 间隔（毫秒）
 
 # ---- 数据源（Source）配置 ----
 sources:
@@ -62,6 +63,16 @@ sources:
   #   logMinerOption: archived-log
   #   parallelism: 1
 
+# ---- Schema Registry 配置（可选）----
+schemaRegistry:
+  url: http://127.0.0.1:8081
+  # Schema 类型：AVRO / JSON / PROTOBUF
+  schemaType: AVRO
+  # 兼容性级别：BACKWARD / FORWARD / FULL / NONE
+  compatibility: BACKWARD
+  # 请求超时（秒）
+  requestTimeoutSeconds: 30
+
 # ---- 数据目标（Sink）配置 ----
 sinks:
   - name: kafka-ora-orders
@@ -73,7 +84,12 @@ sinks:
     format: debezium-json          # debezium-json / canal-json / json / parquet
     primaryKey: ID                 # upsert 模式主键列（逗号分隔，Oracle 列名大写）
     parallelism: 2
+    # Delivery Guarantee: AT_LEAST_ONCE / EXACTLY_ONCE
+    deliveryGuarantee: EXACTLY_ONCE
+    # 事务 ID 前缀（EXACTLY_ONCE 模式必需）
+    transactionalIdPrefix: cdc-tx-oracle-orders-
     properties:                    # 额外 Kafka 生产者属性
       acks: "1"
       linger.ms: "10"
       batch.size: "16384"
+      enable.idempotence: "true"   # 幂等性
