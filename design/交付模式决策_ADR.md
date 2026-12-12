@@ -44,6 +44,8 @@
 
 ### 3.2 托管 SaaS（可选模式，v2.3+ 规划）
 
+> ⚠️ **实现状态（2026-12-12 核验）**：本节及 §4.2 描述的 `DELIVERY_MODE` Profile、`application-private.yaml` / `application-saas.yaml` 均为**设计意图，当前代码库未实现**——`platform/**` 零命中 `DELIVERY_MODE`，无对应配置文件，无 `@Profile` 切换。本 ADR 记录的是 v2.3+ 规划，**不代表可售能力**；商业化演进由燧火 FlintSpark 承载，本仓维持维护模式。
+
 | 项 | 值 |
 | --- | --- |
 | 部署形态 | 由平台运营方在自有集群上提供托管多租户，客户不接触 K8s 与机房 |
@@ -74,6 +76,8 @@
 | 资源池调度 | 同一 K8s 调度 | 私有化独占客户硬件；SaaS 共享平台方资源池 |
 
 ### 4.2 Profile 切换
+
+> ⚠️ 以下 YAML 为设计稿（见 §3.2 实现状态注记）：`application-private.yaml` / `application-saas.yaml` 在当前仓库中不存在，`delivery.mode` 配置项无代码读取。不得据此判断已交付能力。
 
 ```yaml
 # application-private.yaml（私有化，v2.1 默认）
@@ -117,7 +121,7 @@ delivery:
 
 ## 6. 非目标声明
 
-- **v2.1 不做 SaaS 托管运营**：`DELIVERY_MODE=saas` Profile 存在但不激活，计费引擎与托管资源池调度移至 v2.3+。
+- **v2.1 不做 SaaS 托管运营**：`DELIVERY_MODE=saas` 仅为设计标记，**代码中未实现**（无对应 Profile / 配置文件，见 §3.2 实现状态注记）；计费引擎与托管资源池调度移至 v2.3+。
 - **不维护两套代码分支**：两种模式共享同一代码库，差异通过 Profile 收敛。
 - **不做混合云交付**：不支持"部分模块私有化 + 部分模块 SaaS"的混合形态，每个实例只启用一种交付模式。
 
