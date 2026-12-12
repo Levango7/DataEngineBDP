@@ -11,7 +11,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LogicalTableFacadeTest {
 
     private static LogicalTable lt(String logical, String physical) {
-        return new LogicalTable(logical, physical, null, null, null, null);
+        return new LogicalTable(logical, physical, null, null, null, null, null);
+    }
+
+    private static LogicalTable lt(String logical, String physical,
+                                   java.util.Map<String, String> columns) {
+        return new LogicalTable(logical, physical, null, null, null, null, columns);
     }
 
     private static LogicalTableFacade facade(boolean enabled, LogicalTable... tables) {
@@ -97,5 +102,87 @@ class LogicalTableFacadeTest {
         LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue"));
         assertThat(f.resolve("")).isEqualTo("");
         assertThat(f.resolve(null)).isNull();
+    }
+
+    // ===================== 列级语义名（第二刀） =====================
+
+    @Test
+    @DisplayName("列级语义名替换：逻辑列→物理列")
+    void resolve_columnLevel_rewrite() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 营收 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT revenue_amt FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("列级语义名大小写不敏感")
+    void resolve_columnLevel_caseInsensitive() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("revenue", "revenue_amt")));
+        assertThat(f.resolve("SELECT REVENUE FROM sales.daily_revenue"))
+                .isEqualTo("SELECT revenue_amt FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("列级语义名带表别名限定 t.col 也被重写")
+    void resolve_columnLevel_qualifiedByAlias() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT r.营收 FROM sales.daily_revenue r"))
+                .isEqualTo("SELECT r.revenue_amt FROM dw.fct_daily_revenue r");
+    }
+
+    @Test
+    @DisplayName("列级语义名不触碰字符串字面量")
+    void resolve_columnLevel_stringLiteralPreserved() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 营收 FROM sales.daily_revenue WHERE note = '营收说明'"))
+                .isEqualTo("SELECT revenue_amt FROM dw.fct_daily_revenue WHERE note = '营收说明'");
+    }
+
+    @Test
+    @DisplayName("列级语义名不触碰双引号标识符")
+    void resolve_columnLevel_quotedIdentPreserved() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT \"营收\" FROM sales.daily_revenue"))
+                .isEqualTo("SELECT \"营收\" FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("列级语义名多列全部重写")
+    void resolve_columnLevel_multipleColumns() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "revenue_amt", "成本", "cost_amt")));
+        assertThat(f.resolve("SELECT 营收, 成本 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT revenue_amt, cost_amt FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("列级语义名 token 边界：不误命中更长列名")
+    void resolve_columnLevel_tokenBoundary() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 营收额 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT 营收额 FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("无列映射的逻辑表 → 列不重写")
+    void resolve_columnLevel_noMapping_passthrough() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue"));
+        assertThat(f.resolve("SELECT 营收 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT 营收 FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("列级语义名映射目标为空 → fail-closed 抛异常")
+    void resolve_columnLevel_blankPhysical_failClosed() {
+        LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                java.util.Map.of("营收", "")));
+        assertThatThrownBy(() -> f.resolve("SELECT 营收 FROM sales.daily_revenue"))
+                .isInstanceOf(IllegalStateException.class);
     }
 }
