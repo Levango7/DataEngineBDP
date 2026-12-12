@@ -12,6 +12,8 @@
 > 处置依据：`F:\Nexus\FlintSpark\docs\adr\ADR-001-重做决策与资产继承.md`
 >
 > 维护模式下允许的例外情形与判定边界，见 `docs/维护模式口径说明.md`。
+>
+> **选项机制（Edition / FeatureFlag / DELIVERY_MODE / tierProfiles）不在本仓演进**：`design/交付模式决策_ADR.md` 记录的交付模式为 v2.3+ 设计意图，当前代码未实现；相关设计输入已移交商业化主线 FlintSpark，本仓仅保留 v2.1 既有实现。
 
 ## 平台概述
 
