@@ -38,7 +38,8 @@ public class LogicalTableRegistry {
             String engine,
             @JsonProperty("query_mode") String queryMode,
             @JsonProperty("latency_requirement_ms") Integer latencyRequirementMs,
-            String description) {
+            String description,
+            @JsonProperty("columns") Map<String, String> columns) {
     }
 
     /** 逻辑表源根对象。 */
@@ -68,7 +69,8 @@ public class LogicalTableRegistry {
                     tables.put(def.logicalName().toLowerCase(Locale.ROOT),
                             new LogicalTable(def.logicalName(), def.physicalTable(),
                                     def.engine(), def.queryMode(),
-                                    def.latencyRequirementMs(), def.description()));
+                                    def.latencyRequirementMs(), def.description(),
+                                    lowerCaseColumns(def.columns())));
                 }
             }
             log.info("逻辑表语义层：逻辑表已加载 path={} tables={}", tablesPath, tables.size());
@@ -90,6 +92,21 @@ public class LogicalTableRegistry {
             }
             return mapper.readValue(in, LogicalTablePolicy.class);
         }
+    }
+
+    /** 列映射键统一小写，保证大小写不敏感匹配；空映射归一为 null。 */
+    private static Map<String, String> lowerCaseColumns(Map<String, String> columns) {
+        if (columns == null || columns.isEmpty()) {
+            return null;
+        }
+        Map<String, String> lowered = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : columns.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null) {
+                continue;
+            }
+            lowered.put(e.getKey().toLowerCase(Locale.ROOT), e.getValue());
+        }
+        return lowered.isEmpty() ? null : lowered;
     }
 
     /** 测试/直连构造。 */
