@@ -24,6 +24,21 @@ class LogicalTableFacadeTest {
         return new LogicalTableFacade(registry);
     }
 
+    private static Metric metric(String name, String expression) {
+        return new Metric(name, expression, null);
+    }
+
+    private static LogicalTableFacade facade(boolean enabled,
+                                              MetricRegistry metrics,
+                                              LogicalTable... tables) {
+        LogicalTableRegistry registry = new LogicalTableRegistry(enabled, List.of(tables));
+        return new LogicalTableFacade(registry, metrics);
+    }
+
+    private static MetricRegistry metrics(boolean enabled, Metric... defs) {
+        return new MetricRegistry(enabled, List.of(defs));
+    }
+
     @Test
     @DisplayName("逻辑表名 → 物理表名替换")
     void resolve_replacesLogicalWithPhysical() {
@@ -183,6 +198,118 @@ class LogicalTableFacadeTest {
         LogicalTableFacade f = facade(true, lt("sales.daily_revenue", "dw.fct_daily_revenue",
                 java.util.Map.of("营收", "")));
         assertThatThrownBy(() -> f.resolve("SELECT 营收 FROM sales.daily_revenue"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    // ===================== 指标定义（第三刀） =====================
+
+    @Test
+    @DisplayName("指标名展开为聚合表达式，并联动列级与表名重写")
+    void resolve_metric_expandWithColumnAndTableRewrite() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("总营收", "SUM(营收)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 总营收 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT SUM(revenue_amt) FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("指标名大小写不敏感展开")
+    void resolve_metric_caseInsensitive() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("total_revenue", "SUM(revenue)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("revenue", "revenue_amt")));
+        assertThat(f.resolve("SELECT TOTAL_REVENUE FROM sales.daily_revenue"))
+                .isEqualTo("SELECT SUM(revenue_amt) FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("指标展开不触碰字符串字面量")
+    void resolve_metric_stringLiteralPreserved() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("总营收", "SUM(营收)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 总营收 FROM sales.daily_revenue WHERE note = '总营收说明'"))
+                .isEqualTo(
+                        "SELECT SUM(revenue_amt) FROM dw.fct_daily_revenue WHERE note = '总营收说明'");
+    }
+
+    @Test
+    @DisplayName("多指标全部展开")
+    void resolve_metric_multipleMetrics() {
+        LogicalTableFacade f = facade(true,
+                metrics(true,
+                        metric("总营收", "SUM(营收)"),
+                        metric("订单数", "COUNT(*)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 总营收, 订单数 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT SUM(revenue_amt), COUNT(*) FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("指标表达式含标量运算")
+    void resolve_metric_scalarExpression() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("平均订单金额", "SUM(营收)/COUNT(*)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 平均订单金额 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT SUM(revenue_amt)/COUNT(*) FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("指标表达式引用带别名限定的逻辑列")
+    void resolve_metric_qualifiedColumn() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("总营收", "SUM(r.营收)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 总营收 FROM sales.daily_revenue r"))
+                .isEqualTo("SELECT SUM(r.revenue_amt) FROM dw.fct_daily_revenue r");
+    }
+
+    @Test
+    @DisplayName("指标 token 边界：不误命中更长标识符")
+    void resolve_metric_tokenBoundary() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("总营收", "SUM(营收)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 总营收额 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT 总营收额 FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("指标注册表未激活 → 指标名不展开（表名仍重写）")
+    void resolve_metric_inactive_passthrough() {
+        LogicalTableFacade f = facade(true,
+                metrics(false, metric("总营收", "SUM(营收)")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue",
+                        java.util.Map.of("营收", "revenue_amt")));
+        assertThat(f.resolve("SELECT 总营收 FROM sales.daily_revenue"))
+                .isEqualTo("SELECT 总营收 FROM dw.fct_daily_revenue");
+    }
+
+    @Test
+    @DisplayName("无逻辑表命中时指标仍展开")
+    void resolve_metric_withoutLogicalTable() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("总营收", "SUM(营收)")));
+        assertThat(f.resolve("SELECT 总营收 FROM physical.orders"))
+                .isEqualTo("SELECT SUM(营收) FROM physical.orders");
+    }
+
+    @Test
+    @DisplayName("指标表达式为空 → fail-closed 抛异常")
+    void resolve_metric_blankExpression_failClosed() {
+        LogicalTableFacade f = facade(true,
+                metrics(true, metric("总营收", "")),
+                lt("sales.daily_revenue", "dw.fct_daily_revenue"));
+        assertThatThrownBy(() -> f.resolve("SELECT 总营收 FROM sales.daily_revenue"))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
