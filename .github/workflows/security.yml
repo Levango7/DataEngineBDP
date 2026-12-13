@@ -79,22 +79,58 @@ jobs:
           # lineage-analyzer 依赖 sql-gateway jar）。
           # 此前缺父 POM 安装，子模块 install 在干净 runner 上解析不到
           # dataenginebdp-parent，本步骤直接红（CI Security workflow 失败根因）。
-          mvn install -B -N -q \
-            -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || true
+          # 2026-12-13（台账 #86 第三条腿）：仓库根 .mvn/maven.config 把单次 mvn 的 429 重试预算放大到
+          # 约 6.5 分钟。本步骤的预解析全是「失败不阻断」的循环——不设熔断的话，持续限流时每个 pom
+          # 都会各等一遍预算（几十个 pom × 6.5 分钟），作业预算被拖成 cancelled。
+          # run_warm：把一次 mvn 的输出留底（成功即删）；返回 0 成功 / 1 其它失败 / 2 命中上游限流签名
+          # 且重试预算已用尽。调用方见到 2 就结束循环，不再让后续调用重复等待。
+          run_warm() {  # run_warm <mvn 参数…>
+            local log rc=0
+            log="$(mktemp)"
+            "$@" >"$log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              tail -n 40 "$log"
+              if grep -q "status code: 429" "$log"; then rc=2; fi
+            fi
+            rm -f "$log"
+            return "$rc"
+          }
+          # warm_limited：步骤级熔断。三段（父 POM / 库模块 / 逐 pom 预解析）任何一段撞上「限流且预算用尽」，
+          # 后面的段不再重复等待 ⇒ 持续限流时整步最多多付一个预算（约 6.5 分钟），而不是三段 × 循环次数。
+          warm_limited=0
+          warm_rc=0
+          run_warm mvn install -B -N -q \
+            -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || warm_rc=$?
+          if [ "$warm_rc" -eq 2 ]; then
+            warm_limited=1
+            echo "::warning::父 POM 安装命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 跳过后续库模块安装与逐 pom 预解析（仍不判红）"
+          fi
           for lib_pom in \
             platform/common-security/pom.xml \
             platform/encaps-shared-model/pom.xml \
             platform/encaps-layer/pom.xml \
             platform/encaps-data/pom.xml \
             platform/sql-gateway/pom.xml; do
+            [ "$warm_limited" -eq 0 ] || break
             [ -f "$lib_pom" ] || continue
-            mvn -f "$lib_pom" install -B -q -DskipTests -U \
+            warm_rc=0
+            run_warm mvn -f "$lib_pom" install -B -q -DskipTests -U \
               -Dpmd.skip=true -Dcheckstyle.skip=true \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || true
+              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || warm_rc=$?
+            if [ "$warm_rc" -eq 2 ]; then
+              warm_limited=1
+              echo "::warning::$lib_pom 安装命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 跳过后续库模块安装与逐 pom 预解析（仍不判红）"
+            fi
           done
           # 预解析仅服务 Trivy fs 扫描，失败不阻断（|| true）
-          while IFS= read -r pom; do
-            mvn -f "$pom" dependency:resolve -B -q -DskipTests || true
+          warm_rc=0
+          while [ "$warm_limited" -eq 0 ] && IFS= read -r pom; do
+            warm_rc=0
+            run_warm mvn -f "$pom" dependency:resolve -B -q -DskipTests || warm_rc=$?
+            if [ "$warm_rc" -eq 2 ]; then
+              warm_limited=1
+              echo "::warning::$pom 预解析命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 跳过其余 pom 的预解析（仍不判红）"
+            fi
           done < <(find platform -name pom.xml -not -path "*/target/*")
 
       - name: 安装 Trivy
@@ -443,12 +479,23 @@ jobs:
             # 使用 dependency-check CLI 直接扫描 pom.xml
             # NVD API key 可通过 secret 注入以加速下载
             # failBuildOnCVSS=7：CVSS≥7 的漏洞阻断构建（HIGH/CRITICAL）
+            # 2026-12-13（台账 #86 第三条腿）：本循环逐模块执行且不首败即停，.mvn/maven.config 把单次 mvn 的
+            # 429 重试预算放大到约 6.5 分钟后，持续限流会让每个模块各等一遍。留底一份输出用来辨认限流，
+            # 命中即计失败并提前结束。管道形态保持原样（mvn | tail -20），不改动既有的失败判定语义。
+            dc_log="$(mktemp)"
             (cd "$mod_dir" && mvn org.owasp:dependency-check-maven:check \
               -DskipTests -B \
               -DdependencyCheckOutputDirectory="$GITHUB_WORKSPACE/java-depcheck-reports/$mod_name" \
               -DnvdApiKey="${{ secrets.NVD_API_KEY }}" \
               -DfailBuildOnCVSS=7 \
-              2>&1 | tail -20) || { echo "::error::$mod_name Dependency-Check 失败或发现 CVSS≥7 漏洞"; fail_count=$((fail_count + 1)); }
+              2>&1 | tee "$dc_log" | tail -20) || { echo "::error::$mod_name Dependency-Check 失败或发现 CVSS≥7 漏洞"; fail_count=$((fail_count + 1)); }
+            if grep -q "status code: 429" "$dc_log"; then
+              echo "::error::$mod_name Dependency-Check 未能执行：Maven Central 限流（429）且重试预算已用尽 ⇒ 基础设施类，非代码问题；提前结束后续模块（未扫描的模块不能算通过），处置是重跑"
+              fail_count=$((fail_count + 1))
+              rm -f "$dc_log"
+              break
+            fi
+            rm -f "$dc_log"
           done < <(find platform -name pom.xml -not -path "*/target/*")
           if [ "$fail_count" -gt 0 ]; then
             echo "::error::共有 $fail_count 个 Java 组件存在高危漏洞或 Dependency-Check 失败，阻断 CI"

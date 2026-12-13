@@ -1,0 +1,8 @@
+# 根构建上下文（`docker build -f platform/<模块>/Dockerfile .`）的排除清单。
+#
+# .mvn：Maven 启动配置只服务宿主机侧的 mvn。镜像内的 mvn 维持上游默认重试（约 30 秒后失败 ⇒
+# scripts/build-retry.sh 识别为「上游依赖仓库限流」exit 3），由外层 UPSTREAM_RATE_LIMIT_RETRIES 冷却重试。
+# 不进构建上下文的两个理由：
+#   1. 21 个 Java Dockerfile 里只有 8 个是 `COPY . .` 型——放进去会让重试预算在两类 Dockerfile 之间生效不一致；
+#   2. 6.5 分钟的重试预算会叠进 build-retry.sh 的 600 秒挂起判定，把「限流」误报成「源抖动」并触发无效换源。
+.mvn

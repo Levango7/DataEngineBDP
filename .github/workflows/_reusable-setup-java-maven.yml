@@ -31,10 +31,16 @@ jobs:
           java-version: ${{ inputs.java-version }}
           cache: 'maven'
 
-      - name: 安装 Maven ${{ inputs.maven-version }}
-        uses: stCarolas/setup-maven@v5
-        with:
-          maven-version: ${{ inputs.maven-version }}
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # 2026-12-13（台账 #86 第三条腿）：改用仓内脚本安装（重试 + Apache 归档兜底 + sha512 钉死）。
+      # 本工作流此前既不检出代码、又靠第三方 action 装 Maven；下游的 mvn 也需要仓库树在场。
+      # 未登记 sha512 的版本会被脚本以退码 64 拒绝（见 scripts/setup-maven.sh 的 known_sha512）。
+      - name: 安装 Maven ${{ inputs.maven-version }}（仓内脚本：重试 + 归档兜底 + sha512）
+        env:
+          MAVEN_VERSION: ${{ inputs.maven-version }}
+        run: bash scripts/setup-maven.sh "$MAVEN_VERSION"
 
       - name: 预热 Maven 本地缓存（安装 parent POM + 内部依赖链）
         run: |
