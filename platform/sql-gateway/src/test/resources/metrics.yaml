@@ -1,0 +1,10 @@
+metrics:
+  - name: 总营收
+    expression: SUM(营收)
+    description: 日营收总额
+  - name: 平均订单金额
+    expression: AVG(amount)
+    description: 平均订单金额
+  - name: 订单数
+    expression: COUNT(*)
+    description: 订单计数
