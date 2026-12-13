@@ -129,8 +129,32 @@ jobs:
           BASE_REGISTRY="$(bash scripts/pick-base-registry.sh || true)"
           BASE_REGISTRY="${BASE_REGISTRY:-docker.io}"
           echo "base_registry=$BASE_REGISTRY" >> "$GITHUB_OUTPUT"
+          # 加速器宿主名与 scripts/build-retry.sh 的 BASE_REGISTRY_ACCEL 默认值同源（改一处须同步另一处）：
+          # 只有"当前源就是加速器"时，下面那次换源重试才有意义（换源的目标是绕过加速器，不是随便换个源）。
+          if [ "$BASE_REGISTRY" = "docker.m.daocloud.io" ]; then
+            echo "base_is_accel=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "base_is_accel=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: 构建并推送前端镜像
+      # 2026-12-13（台账 #72/#88/#116 同族）：本腿此前是四条镜像腿里唯一**不经** scripts/build-retry.sh 的
+      # ——它用 docker/build-push-action（action 包不进 CLI 包装器），于是只有「选源器」这层探测，
+      # 没有「构建期拉取失败 ⇒ 换上游源重试一次」的兜底。选源器拦不住这种抖动：它只在构建开始前探
+      # `/v2/` 与一个代表 tag，而加速器的真实失败形态是**按请求随机 5xx**。
+      # 实证（2026-12-12）：main `9fc8caf5`（job 150637365104）与 `7dd914c1`（job 150723037979）的本腿都死于
+      #   `unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/node:24-alpine: 502 Bad Gateway`
+      # ⇒ 整条 Build 红；而同一时段经 build-retry.sh 的 Java 腿（job 150644021301）连续多次
+      # 「探测层通过但拉取失败（传输类）⇒ 换 docker.io 重试成功」，Build 全绿。
+      # 这里把同一语义落成三步（continue-on-error 的步一旦失败 job 必红，所以归因必须拆出来）：
+      #   ① 首次构建（continue-on-error：失败不在此处判红）
+      #   ② 换源重试：仅当「①失败 且 当前源是加速器」才用上游 docker.io 再构建一次
+      #   ③ 结论校验：「①失败 且 没有走②」⇒ 判红（当前源已是上游，没有换源余地）
+      # 与 build-retry.sh 的差异（如实登记）：action 步骤的构建日志后续步读不到，无法像 CLI 那样按
+      # 传输类签名分类 ⇒ 加速器上的**真代码失败**也会多跑一次（同样失败、不会被掩盖，只是多花一次
+      # 前端镜像构建的时间）；两个 with 块除 BASE_REGISTRY 外必须逐字一致。
+      - name: 构建并推送前端镜像（首次：选源器选定的源）
+        id: build_frontend
+        continue-on-error: true
         uses: docker/build-push-action@v7
         with:
           context: frontend/
@@ -152,6 +176,31 @@ jobs:
           # 不在镜像构建期生成 provenance/sbom,避免拉取 buildkit-syft-scanner
           # 时受 Docker Hub 瞬时故障(502)影响;SBOM 由 ci.yml CycloneDX
           # 与 release.yml anchore/sbom-action 统一生成
+
+      - name: 构建并推送前端镜像（换源重试一次：仅「首次失败 且 当前源是加速器」）
+        if: steps.build_frontend.outcome == 'failure' && steps.pick_base_frontend.outputs.base_is_accel == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend/
+          file: frontend/Dockerfile
+          build-args: |
+            BASE_REGISTRY=docker.io
+          platforms: ${{ github.event.inputs.platforms || 'linux/amd64' }}
+          push: ${{ github.event.inputs.push_image != 'false' }}
+          tags: |
+            ghcr.io/${{ env.REGISTRY_NS }}/sq-frontend:latest
+            ghcr.io/${{ env.REGISTRY_NS }}/sq-frontend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 前端镜像构建结论校验（首次失败且未走换源重试 ⇒ 判红）
+        if: steps.build_frontend.outcome == 'failure' && steps.pick_base_frontend.outputs.base_is_accel != 'true'
+        run: |
+          echo "::error::前端镜像构建失败；当前 base 镜像源为 ${{ steps.pick_base_frontend.outputs.base_registry }}（非加速器，无换源余地）⇒ 按真失败处理，见上方「构建并推送前端镜像（首次…）」步骤日志"
+          exit 1
 
   # ============================================================
   # 构建 Java 组件 Docker 镜像

@@ -754,6 +754,36 @@ jobs:
           scan_count=0
           fail_count=0
           exec_fail=0
+          # 2026-12-13（台账 #72/#113 同族）：扫描没执行成功（镜像拉不下来）且当前宿主是加速器时，
+          # 换上游源重扫一次。与构建腿的换源兜底（scripts/build-retry.sh）是同一条边界——换源的目标是
+          # 「绕过加速器」，当前宿主已是上游时没有可换的，照旧计 exec_fail 判红。
+          # 实证：2026-12-11 PR #987（job 150049530256）与 2026-12-12 main `9fc8caf5`（job 150628702485）
+          # 都只因 `frontend -> docker.m.daocloud.io/library/node:24-alpine` 一条拉取型 rc=1
+          # （0 条真实 HIGH/CRITICAL 发现）而整条 Security 红 ⇒ Quality Gate 连带红；重跑即绿 ⇒ 纯环境类。
+          # 同期经 build-retry.sh 的 Java 构建腿在同一抖动里连续换源成功（job 150644021301），
+          # 差别只在「有没有构建期/扫描期的换源兜底」。
+          # 不按错误文案筛：trivy 的拉取失败措辞随底层错误变（5xx / TLS / 超时各不相同），而「扫描根本
+          # 没执行成功」本身就不可能是代码问题；最坏情况是上游源同样拉不到 ⇒ 仍计 exec_fail 判红，
+          # 结论不会比不重试更宽松。
+          TRIVY_FALLBACK="docker.io"
+          # 加速器宿主名与 scripts/build-retry.sh 的 BASE_REGISTRY_ACCEL 默认值同源（改一处须同步另一处）
+          TRIVY_ACCEL="docker.m.daocloud.io"
+          # 扫一个基座：退码写 SCAN_RC、逐镜像日志路径写 SCAN_LOG。报告基名由调用方给定 ⇒
+          # 换源重扫覆盖同名文件，不给「合并镜像扫描 SARIF」那步（if: always()）留下失败尝试的
+          # 空/半截 SARIF（那步对每个 *.sarif 做 json.loads）。
+          scan_one() {  # <镜像引用> <报告基名>
+            SCAN_RC=0
+            SCAN_LOG="reports/trivy/$2.run.log"
+            trivy image --exit-code 1 --format sarif \
+              --output "reports/trivy/$2.sarif" \
+              --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --ignorefile "$GITHUB_WORKSPACE/docs/trivy-image-ignore.yaml" \
+              "$1" >"$SCAN_LOG" 2>&1 || SCAN_RC=$?
+            cat "$SCAN_LOG" >> reports/trivy/scan.log
+          }
+          # 「扫描没执行成功」的判据（镜像名解析不了/拉取失败等，等于零覆盖）
+          scan_not_executed() { grep -qE 'FATAL|could not parse reference|unable to initialize|manifest unknown|denied' "$1" 2>/dev/null; }
           declare -a seen_images
           while IFS= read -r df; do
             mod_dir=$(dirname "$df")
@@ -805,25 +835,29 @@ jobs:
               # 保持阻断模式：HIGH/CRITICAL 漏洞 exit-code=1
               # --ignore-unfixed：仅扫描已有修复的漏洞
               safe_name=$(echo "$base_image" | tr '/:@' '___')
-              per_log="reports/trivy/${safe_name}.run.log"
-              # 用 `|| trivy_rc=$?` 取真实退码：Actions 的 bash 只开 -e 不开 pipefail，
+              # 用 `|| trivy_rc=$?` 取真实退码（见 scan_one）：Actions 的 bash 只开 -e 不开 pipefail，
               # 旧的 `if trivy … | tee` 判的是 tee，任何 FATAL 都会被吞成"通过"。
-              trivy_rc=0
-              trivy image --exit-code 1 --format sarif \
-                --output "reports/trivy/${safe_name}.sarif" \
-                --scanners vuln --severity HIGH,CRITICAL \
-                --ignore-unfixed \
-                --ignorefile "$GITHUB_WORKSPACE/docs/trivy-image-ignore.yaml" \
-                "$base_image" >"$per_log" 2>&1 || trivy_rc=$?
-              cat "$per_log" >> reports/trivy/scan.log
-              if grep -qE 'FATAL|could not parse reference|unable to initialize|manifest unknown|denied' "$per_log"; then
-                echo "::error::扫描未执行成功：$mod_name -> $base_image（trivy rc=$trivy_rc）⇒ 这一条没有产出任何漏洞结论，不能算通过"
+              scan_one "$base_image" "$safe_name"
+              per_log="$SCAN_LOG"
+              trivy_rc=$SCAN_RC
+              scanned_image="$base_image"
+              if scan_not_executed "$per_log" && [ "$TRIVY_BASE_HOST" = "$TRIVY_ACCEL" ]; then
+                retry_image="${base_image/#$TRIVY_ACCEL\//$TRIVY_FALLBACK/}"
+                echo "::warning::扫描未执行成功（trivy rc=$trivy_rc），当前宿主是加速器 ⇒ 换 ${TRIVY_FALLBACK} 重扫一次：${base_image} -> ${retry_image}"
+                sed -n '1,15p' "$per_log" | sed 's/^/      首次尝试日志（前 15 行）: /'
+                scan_one "$retry_image" "$safe_name"
+                per_log="$SCAN_LOG"
+                trivy_rc=$SCAN_RC
+                scanned_image="$retry_image"
+              fi
+              if scan_not_executed "$per_log"; then
+                echo "::error::扫描未执行成功：$mod_name -> $scanned_image（trivy rc=$trivy_rc）⇒ 这一条没有产出任何漏洞结论，不能算通过"
                 exec_fail=$((exec_fail + 1))
               elif [ "$trivy_rc" -ne 0 ]; then
-                echo "::error::$base_image ($mod_name) 发现 HIGH/CRITICAL 漏洞"
+                echo "::error::$scanned_image ($mod_name) 发现 HIGH/CRITICAL 漏洞"
                 fail_count=$((fail_count + 1))
               else
-                echo "✓ $base_image 无 HIGH/CRITICAL 漏洞"
+                echo "✓ $scanned_image 无 HIGH/CRITICAL 漏洞"
               fi
             done < <(grep -iE '^FROM[[:space:]]' "$df" 2>/dev/null)
           done < <(find . \( -name Dockerfile -o -name 'Dockerfile.*' \) \
