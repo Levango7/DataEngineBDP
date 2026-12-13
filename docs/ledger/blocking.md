@@ -17,7 +17,7 @@
 | B-8 | APISIX values 声明 5 插件但 0 条路由绑定；其中 `keycloak-oidc` / `circuit-breaker` / `audit-log` 三个名字不在 APISIX 官方插件集（官方为 `openid-connect` / `api-breaker` / 无同名 log 插件） | 策略声明与生效不一致；若接入启用列表可能使 APISIX 启动失败 | 插件名全部可信（`scripts/check-apisix-plugins.py` 绿）+ B3 绑定 | B1/B3 | OPEN |
 | B-9 | registry `DeploymentManager.mock_mode=True`：不启容器即标 running 并伪造 endpoint | 假闭环，最容易被演示误导 | 目录删除（已降级为规划） | B2 | OPEN |
 | B-10 | 主树 `F:/Nexus/DataEngineBDP` 有 193 项已暂存改动，归属未定 | 工作成果有丢失风险；分支无法回归 main | 暂存改动分类提交或显式丢弃，`git status` 干净 | 人工 | OPEN |
-| B-11 | 48 个 prunable worktree、677 个分支（远程 438 / 本地 239，300 已合并）、HEAD 落后 main 210 | 仓库卫生崩坏，误导"哪个是主线" | B1 已 prune worktree 元数据（49→2 条）；分支收敛脚本 dry-run：本地可删 189、远程 299（待凭据） | B1 | PARTIAL |
+| B-11 | 47 个孤儿 checkout（`.git` 指针断、git 不可用，无法判断是否有未提交成果）+ 4 个普通目录；677 分支（远程 438 / 本地 239，300 已合并） | 仓库卫生崩坏；孤儿副本可能占数十 GB 且藏有未提交成果 | worktree 元数据已 prune（49→2）；分支清单已出（本地 189 / 远程 299）；孤儿逐个 repair 后确认再删 | B1 | PARTIAL |
 | B-12 | 模块数五套口径（49/47/42/42/39）同时出现在对外文档 | 表述成本高，易被读成数字注水 | README 内模块数只出现 `verified_components` 一个值 | B0 | OPEN |
 | B-13 | 对外文档 24 条无证据完成度断言（README/ROADMAP/component-maturity/环境验证状态） | 系统性高估完成度，审查方据此误判 | `check-completion-claims.py --ratchet` 违规数逐批下降至 0 | B0 | OPEN |
 | B-14 | 台账曾为单文件 1.34 MB / 772 行，单条（#89）上万字不可操作 | 新人无法判断"今天卡在哪" | 拆为 blocking（≤20 项）+ archive；预算门禁 | B1 | DONE |

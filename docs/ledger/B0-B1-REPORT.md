@@ -72,6 +72,11 @@
 - `scripts/hygiene/cleanup-workspace.sh`（默认 dry-run，`--apply` 才动，且用 `git ls-files` 反查跳过跟踪文件；支持 `--repo <path>` 指向另一份 checkout）。
   - 在**主树**实测：**91 项 / 约 25 MB**（主要是 `__pycache__` 与运行日志），跟踪命中 0 项。
 - `scripts/hygiene/prune-branches.sh`（默认 dry-run）：worktree 49 条中 **47 prunable**；本地可删已合并分支 **189 个**；远程已合并 **299 个**（只生成清单 `docs/ledger/branches-merged-2026-12-14.txt`，**不执行 push**，删除需有效凭据）。
+- **已执行**：`git worktree prune`（仅删失效元数据）→ `git worktree list` 从 **49 条降到 2 条**（主树 + 本批工作树）。
+- ⚠️ **纠正一处判断**：那 47 个目录**不是空壳**。分诊（`scripts/hygiene/triage-orphan-worktrees.sh`）实测为**孤儿 checkout** —— 目录里有 `.git` 文件，但指向的 `.git/worktrees/<name>/gitdir` 已被删除，因此 `git -C <dir> status` 报错、**无法判断里面有没有未提交成果**。另有 4 个目录连 `.git` 都没有（普通目录）。
+  - 实测：**孤儿 47 个 / 指针有效 1 个 / 可读改动 0 个**。
+  - **因此没有删除任何一个目录** —— 盲删可能毁掉未提交的工作，也会连带影响仓库元数据。
+  - 处置路径见脚本尾部：先 `--sizes` 看占用（每个是整仓副本，47 份可能数十 GB）→ 逐个 `--repair` 尝试重连 → 重连成功后 `git status` 判断 → 确认无价值再删，且删前备份非代码产物。
 
 ### 6. CI 接线
 
