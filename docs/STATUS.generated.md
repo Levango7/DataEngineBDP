@@ -1,0 +1,79 @@
+# 组件状态（自动生成，勿手工编辑）
+
+> 生成自 `STATUS.yaml`，as_of **2026-12-14**，判据版本 `B0-v1`。
+> 重新生成：`python3 scripts/gen-status.py`；校验：`python3 scripts/gen-status.py --check`。
+
+## 汇总
+
+| state | 组件数 | 含义 |
+|---|---|---|
+| verified | 0 | 四条判据全真且证据 ≤30 天 |
+| partial | 29 | 至少可起或可对真实依赖验证 |
+| skeleton | 9 | 代码/接口在，主链路未闭环 |
+| dormant | 1 | 已裁「不装」，资产仍在 |
+| planned | 3 | 仅设计（design/planned/） |
+
+- 非测试源码合计：**239,478** 行；其中 verified 部分 **0** 行（占 0.0%）。
+
+## partial（29）
+
+| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
+|---|---|---|---|---|---|
+| `ai-assistant` | go | 1,284 | ai-assistant | ✓/✓/✓/· | 依赖 nl2sql / sql-gateway 下游；回复润色失败回退规则文案 |
+| `asset-exchange` | python | 7,135 | asset-exchange | ✓/✓/✓/· | 单文件 SQLite 仅适用轻量负载 |
+| `batch-pipeline` | python | 12,713 | batch-pipeline | ·/✓/·/· | 生产规模批处理需真实 Spark/Iceberg |
+| `business-portal` | python | 3,999 | business-portal | ✓/·/✓/· | 指标源缺省回退 Mock 仓储 ⇒ c2 不成立；22 个 TODO |
+| `catalog` | go | 1,552 | catalog | ✓/✓/✓/· | ES 倒排检索待接入 |
+| `chunker` | python | 10,905 | chunker | ·/✓/·/· | 独立工具库（2026-09-01 决策），不接主链路；无运行入口 ⇒ c1/c3 不成立 |
+| `common-security` | java | 4,041 | — | ·/✓/·/· | 库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座 |
+| `encaps-data` | java | 4,802 | encaps-data | ✓/✓/✓/· | Kafka 事件链路待真实环境验证 |
+| `encaps-gateway` | java | 645 | encaps-gateway | ✓/·/✓/· | 薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖 |
+| `encaps-layer` | java | 19,148 | encaps-layer | ✓/✓/✓/· | 近 30 天无运行记录；Keycloak Realm/APISIX 联调仍为待办（component-maturity 自述） |
+| `encaps-shared-model` | java | 158 | — | ·/·/·/· | 20 张实体共享模型；测试覆盖薄 |
+| `encaps-tenant` | java | 3,540 | encaps-tenant | ✓/✓/✓/· | 少量 Mock 分支待清理（component-maturity 自述） |
+| `finops` | java | 6,997 | finops | ✓/✓/✓/· | 成本归集依赖 Prometheus/K8s 真实采集 |
+| `flink-cdc` | java | 13,176 | flink-cdc | ·/✓/·/· | 库形态；K3s 报告记其“跳过构建（无主类）”，无独立运行入口 ⇒ c1/c3 不成立 |
+| `governance` | java | 10,354 | governance | ✓/✓/·/· | c3 不成立：三子模块无统一 down 脚本；NebulaGraph 生产路径未验证 |
+| `infra-orchestrator` | java | 5,711 | infra-orchestrator | ✓/✓/✓/· | ArgoCD 生产联动待实际环境验证 |
+| `infra-provider-baremetal` | go | 3,462 | infra-provider-baremetal | ·/✓/·/· | c1/c3 不成立：无 compose 在册、无显式 down |
+| `infra-provider-cloud` | java | 2,480 | infra-provider-cloud | ·/·/·/· | 云 API 需真实账号联调；c2 不成立 |
+| `infra-provider-private` | java | 2,394 | infra-provider-private | ·/·/·/· | OpenStack/vSphere 真实环境联调待执行 |
+| `infra-provider-xinchang` | java | 1,906 | infra-provider-xinchang | ·/·/·/· | Redfish 带外管理需真实硬件 |
+| `mcp-governance` | java | 384 | — | ·/·/·/· | 384 行 / 无 chart / 无 compose；分布式限流依赖 PG 行级 CAS（2026-12 新增） |
+| `nl2sql` | python | 3,547 | nl2sql | ·/✓/·/· | 真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock |
+| `observability` | go | 2,282 | observability | ✓/✓/✓/· | 告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评） |
+| `open-api-catalog` | python | 6,334 | open-api-catalog | ✓/✓/✓/· | 网关策略下发需真实 APISIX 环境 |
+| `rule-engine` | java | 12,336 | rule-engine | ✓/✓/✓/· | 缺 c4；默认持久层 H2 双库，prod 走 PostgreSQL 未在 CI 验证（B5 处理） |
+| `sql-gateway` | java | 31,171 | sql-gateway | ✓/✓/✓/· | 只差 c4：最近一次真实链路运行是 2026-09-15（距今 90 天），需重跑一次即可转 verified |
+| `storage-io` | java | 1,042 | storage-io | ·/✓/·/· | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
+| `stream-batch-scheduler` | java | 5,896 | stream-batch-scheduler | ✓/✓/✓/· | Flink/Spark 真实提交仅自评 |
+| `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |
+
+## skeleton（9）
+
+| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
+|---|---|---|---|---|---|
+| `data-standard` | java | 1,199 | data-standard | ·/·/·/· | 标准定义/分类/版本 CRUD 已就绪；标准校验与映射未完善 |
+| `industry-templates` | python | 9,952 | industry-templates | ✓/·/✓/· | 模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用 |
+| `knowledge-engine` | python | 2,922 | knowledge-engine | ·/·/·/· | 需真实 NebulaGraph + LLM 抽取 |
+| `llm-gateway` | go | 8,666 | llm-gateway | ✓/·/✓/· | 五 Provider 适配器已备；开箱响应为 mock 输出 |
+| `llmops` | python | 5,762 | llmops | ✓/·/✓/· | 依赖外部 MLflow 实例 |
+| `master-data` | java | 1,168 | master-data | ·/·/·/· | 模型定义/记录 CRUD；审批流与分发未做 |
+| `ml-platform` | python | 4,217 | ml-platform | ·/·/·/· | 训练/实验的真实规模运行需外部 MLflow/Spark |
+| `operations-api` | python | 852 | operations-api | ·/·/·/· | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
+| `vector-engine` | go | 2,853 | vector-engine | ✓/·/✓/· | compose 在册但真实实现需专用构建产物 |
+
+## dormant（1）
+
+| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
+|---|---|---|---|---|---|
+| `karmada` | java+go | 18,913 | karmada-api, failover-api, failover-engine, federated-query | ·/·/·/· | 2026-10-31 主理人裁：冻结保留（dormant）。B2 处置：移出 platform/ 或整删 |
+
+## planned（3）
+
+| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
+|---|---|---|---|---|---|
+| `knative` | — | 0 | knative-serving | ·/·/·/· | 函数运行时模板集 |
+| `model-finetuning` | — | 0 | model-finetuning | ·/·/·/· | Mock 默认；降级为规划（component-maturity §三） |
+| `registry` | — | 0 | registry | ·/·/·/· | DeploymentManager mock_mode=True 伪造 endpoint —— B2 直接删除 |
+

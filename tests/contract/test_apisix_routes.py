@@ -143,3 +143,44 @@ def test_chart_uses_runtime_validated_apisix_debian_image() -> None:
 
     assert values["image"]["repository"] == "apache/apisix"
     assert values["image"]["tag"] == "3.11.0-debian"
+
+
+def test_restricted_states_are_not_publicly_exposed(generator) -> None:
+    """B1 止血：skeleton/planned/dormant 的 chart 必须绑 ip-restriction；其余不得绑。
+
+    此前 203 条路由 `"plugins"` 出现 0 次 —— 网关只转发、无任何准入，
+    骨架组件（含已裁「不装」的 karmada 与伪造 endpoint 的 registry）对公网直连。
+    本用例把 STATUS.yaml 的 exposure 策略钉进契约，防止策略被静默改掉。
+    """
+    assert generator.RESTRICTED_CHARTS, "STATUS.yaml 暴露策略为空 —— 策略未生效"
+
+    # 受限 chart 必须带白名单；且白名单不能是 0.0.0.0/0（那等于没限制）
+    for chart in sorted(generator.RESTRICTED_CHARTS):
+        plugins = generator.route_plugins(chart)
+        assert plugins, f"{chart} 属 skeleton/planned/dormant，路由未绑插件"
+        whitelist = plugins["ip-restriction"]["whitelist"]
+        assert whitelist, f"{chart} 白名单为空"
+        assert "0.0.0.0/0" not in whitelist, f"{chart} 白名单含 0.0.0.0/0，等于未限制"
+
+    # 非受限 chart 不得被加上限制（否则会把已验证服务误挡在公网外）
+    assert not generator.route_plugins("sql-gateway"), "partial 组件不应被 ip-restriction 限制"
+    assert not generator.route_plugins("__unknown_chart__"), "未知 chart 不应被静默限制"
+
+
+def test_production_configmap_binds_plugins_for_restricted_charts_only(generator) -> None:
+    """生产生成物里，插件绑定必须与 STATUS.yaml 策略逐条一致（防手工改回）。"""
+    document = yaml.safe_load(CONFIGMAP.read_text(encoding="utf-8"))
+    routes = yaml.safe_load(document["data"]["routes.json"])["routes"]
+
+    bound, unbound = [], []
+    for route in routes:
+        chart = route["upstream"]["nodes"].popitem()[0].rsplit(":", 1)[0]
+        (bound if route.get("plugins") else unbound).append(chart)
+
+    assert bound, "生产路由一条插件都没绑 —— B1 暴露策略未落到生成物"
+    assert set(bound) <= generator.RESTRICTED_CHARTS, (
+        f"有非受限 chart 被绑了插件：{sorted(set(bound) - generator.RESTRICTED_CHARTS)}"
+    )
+    assert set(unbound) & generator.RESTRICTED_CHARTS == set(), (
+        f"有受限 chart 未绑插件：{sorted(set(unbound) & generator.RESTRICTED_CHARTS)}"
+    )

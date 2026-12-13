@@ -754,6 +754,31 @@ jobs:
         # 而本地开发用 vite 代理所以看不出来。本校验确保 routes.json 由代码前缀生成且不漂移。
         run: python3 scripts/gen-apisix-routes.py --check
 
+      # ---------------- B0/B1 基线与预算门禁（2026-12-14） ----------------
+      # 判据见 docs/COMPLETION-CRITERIA.md；单一事实源 STATUS.yaml。
+      # 这四道门禁合起来回答两个此前无人能答的问题：
+      #   ① 「今天到底几个组件能用？」—— 由 STATUS.yaml 的四条判据派生，生成物漂移即红；
+      #   ② 「文档里还有多少句没有证据的"已完成"？」—— 棘轮只允许下降，新增一条即红。
+      - name: 组件状态事实源一致性（STATUS.yaml → 生成物）
+        run: python3 scripts/gen-status.py --check
+
+      - name: 台账预算（阻塞项 ≤20、单项 ≤500 字符）
+        # 原 docs/KNOWN-FAILURES.md 曾长到 1.34 MB / 772 行，单条登记上万字，
+        # 使"今天卡在哪"不可读。B1 拆为 blocking.md（本门禁管）+ archive/（只读）。
+        run: python3 scripts/check-ledger-budget.py
+
+      - name: 完成度宣称棘轮（无证据断言只允许减少）
+        # 扫描 README / ROADMAP / component-maturity / 环境验证状态 / 模块数口径定义，
+        # 对「已验证/已交付/真实可部署/RC 就绪」等断言要求证据或显式"自评/未验证"限定。
+        # 基线见 docs/ledger/claims-baseline.json，清理后跑 --update-baseline 收紧。
+        run: python3 scripts/check-completion-claims.py --ratchet
+
+      - name: APISIX 插件可信度（未见过的插件名必须台账登记）
+        # 实测：values.yaml 声明 5 个插件、203 条路由一条都没绑；其中 keycloak-oidc /
+        # circuit-breaker / audit-log 三个名字不在 APISIX 官方插件集。
+        # 本门禁要求「未登记的名字」一律转红，避免沉默依赖不存在的插件。
+        run: python3 scripts/check-apisix-plugins.py
+
       - name: 数据库迁移覆盖校验（防"生产没人建表"）
         # prod 统一 ddl-auto=validate 但仓内原本 0 迁移框架 0 DDL；
         # 本校验要求：已接入模块必须真的启用 Flyway，未接入模块必须显式登记在待补清单

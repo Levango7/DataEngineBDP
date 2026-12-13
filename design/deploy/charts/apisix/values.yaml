@@ -85,6 +85,15 @@ config:
       storageClass: fast-ssd
   plugins:
     enabled:
+      # ⚠️ B1 审计（2026-12-14）：以下 5 个声明里只有 2 个是 APISIX 官方插件名。
+      #   limit-req ✅ / prometheus ✅
+      #   circuit-breaker ❌ 官方名为 api-breaker（语义相近但配置字段不同）
+      #   keycloak-oidc   ❌ 官方名为 openid-connect；该名字不存在于官方插件集
+      #   audit-log       ❌ 官方无同名插件（最接近的是 http-logger / file-logger）
+      # 现状：以上名字**一条路由都没绑定**（203 条路由 plugins 计数曾为 0），
+      # 所以当前不产生运行时行为；但若有人把它们接进 config-default 启用列表，
+      # APISIX 可能因未知插件启动失败。处置见 docs/ledger/blocking.md B-8（B3 批次）。
+      # 门禁：scripts/check-apisix-plugins.py 校验插件名与台账登记，未登记的未知名字即红。
       - keycloak-oidc
       - limit-req
       - circuit-breaker

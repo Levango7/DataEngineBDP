@@ -1,0 +1,597 @@
+# STATUS.yaml —— 全仓唯一事实源（single source of truth）
+#
+# 为什么存在：
+#   此前 README / component-maturity.md / 模块数口径定义.md / 环境验证状态.md /
+#   ROADMAP.md / KNOWN-FAILURES.md 各自维护"完成度"，六份文档六套分母，互不换算，
+#   导致每个维度都能局部自洽地宣称"完成"，而全局无法回答"今天这套系统能不能装一次"。
+#
+# 规则（B0 判据，详见 docs/COMPLETION-CRITERIA.md）：
+#   1. 本文件是唯一事实源，其余描述性文档由 scripts/gen-status.py 生成或校验。
+#   2. state 只能取：verified / partial / skeleton / planned / dormant。
+#   3. verified 必须同时满足 4 条判据（c1_up / c2_real_dep / c3_down / c4_recent_run），
+#      且 evidence 里的运行记录时间戳距今 ≤30 天。缺一条即降为 partial。
+#   4. 任何新增/删除组件、任何 chart 增减，必须同步本文件，否则
+#      scripts/check-completion-claims.py 与 gen-apisix-routes.py 会报红。
+#   5. 本文件不写主观评价，只写可核对的事实与证据路径。
+#
+# 机器读者：scripts/gen-status.py、scripts/gen-apisix-routes.py、scripts/check-completion-claims.py
+
+schema: 1
+as_of: "2026-12-14"
+criteria_version: "B0-v1"
+evidence_max_age_days: 30
+
+# 判据定义（供脚本与读者共用，避免文档与代码各说一套）
+criteria:
+  c1_up: "一条命令可起（tests/integration/docker-compose.yml 在册，或组件自带 up 脚本）"
+  c2_real_dep: "存在对真实依赖（非 mock 路径）的自动化测试，且测试在最近一次 CI 中执行"
+  c3_down: "一条命令可停/可回滚（compose down 或 chart uninstall 或显式脚本）"
+  c4_recent_run: "存在 ≤30 天的真实运行记录（带时间戳的日志/报告，非手工粘贴）"
+
+# 暴露策略：网关（APISIX）按此决定是否为该 chart 的路由加 ip-restriction。
+# skeleton/planned/dormant 的 chart 不得对公网暴露 —— 这是 B1 的"止血"落点。
+exposure:
+  restricted_states: [skeleton, planned, dormant]
+  whitelist: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.1"]
+
+components:
+  # ---------------- 头部：有真实测试、真实依赖、真实入口 ----------------
+  sql-gateway:
+    lang: java
+    loc: 31171
+    chart: sql-gateway
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 1333（@Test，platform/sql-gateway）
+      - e2e: docs/E2E-VERIFICATION-REPORT.md#3（前端→sql-gateway(JWT)→Trino 460→PostgreSQL，2026-09-15）
+      - compose: tests/integration/docker-compose.yml
+    notes: "只差 c4：最近一次真实链路运行是 2026-09-15（距今 90 天），需重跑一次即可转 verified"
+
+  encaps-layer:
+    lang: java
+    loc: 19148
+    chart: encaps-layer
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 801（@Test）
+      - mock_switch: src/main/resources/application.yml:158 `K8S_MOCK_ENABLED:false`（默认连真实集群）
+      - compose: tests/integration/docker-compose.yml
+    notes: "近 30 天无运行记录；Keycloak Realm/APISIX 联调仍为待办（component-maturity 自述）"
+
+  rule-engine:
+    lang: java
+    loc: 12336
+    chart: rule-engine
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 435（@Test）
+      - real_exec: JdbcTemplate 真实数据源执行（component-maturity §一）
+      - compose: tests/integration/docker-compose.yml
+    notes: "缺 c4；默认持久层 H2 双库，prod 走 PostgreSQL 未在 CI 验证（B5 处理）"
+
+  encaps-tenant:
+    lang: java
+    loc: 3540
+    chart: encaps-tenant
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 161（@Test）
+      - code: quota / workspace / K8sWorkspaceTranslator
+      - compose: tests/integration/docker-compose.yml
+    notes: "少量 Mock 分支待清理（component-maturity 自述）"
+
+  encaps-data:
+    lang: java
+    loc: 4802
+    chart: encaps-data
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 103（@Test）
+      - compose: tests/integration/docker-compose.yml
+    notes: "Kafka 事件链路待真实环境验证"
+
+  encaps-gateway:
+    lang: java
+    loc: 645
+    chart: encaps-gateway
+    state: partial
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 5（@Test）
+      - compose: tests/integration/docker-compose.yml
+    notes: "薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖"
+
+  catalog:
+    lang: go
+    loc: 1552
+    chart: catalog
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 152（func Test）
+      - store: GORM sqlite / postgres（mockStore 仅存在于 _test.go）
+      - compose: tests/integration/docker-compose.yml
+    notes: "ES 倒排检索待接入"
+
+  governance:
+    lang: java
+    loc: 10354
+    chart: governance
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 226（@Test，含 metadata-collector / lineage-analyzer / real-time-pipeline）
+      - nebula: 默认关闭，内存邻接图降级
+    notes: "c3 不成立：三子模块无统一 down 脚本；NebulaGraph 生产路径未验证"
+
+  tag-engine:
+    lang: java
+    loc: 3580
+    chart: tag-engine
+    state: partial
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 62（@Test）
+    notes: "Doris 宽表链路需真实 Doris；不在 compose 在册"
+
+  infra-orchestrator:
+    lang: java
+    loc: 5711
+    chart: infra-orchestrator
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 130（@Test）
+      - compose: tests/integration/docker-compose.yml
+    notes: "ArgoCD 生产联动待实际环境验证"
+
+  infra-provider-cloud:
+    lang: java
+    loc: 2480
+    chart: infra-provider-cloud
+    state: partial
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 15（@Test）
+    notes: "云 API 需真实账号联调；c2 不成立"
+
+  infra-provider-private:
+    lang: java
+    loc: 2394
+    chart: infra-provider-private
+    state: partial
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 47（@Test）
+    notes: "OpenStack/vSphere 真实环境联调待执行"
+
+  infra-provider-xinchang:
+    lang: java
+    loc: 1906
+    chart: infra-provider-xinchang
+    state: partial
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 10（@Test）
+    notes: "Redfish 带外管理需真实硬件"
+
+  infra-provider-baremetal:
+    lang: go
+    loc: 3462
+    chart: infra-provider-baremetal
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 71（func Test）
+    notes: "c1/c3 不成立：无 compose 在册、无显式 down"
+
+  observability:
+    lang: go
+    loc: 2282
+    chart: observability
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 63（func Test）
+      - compose: tests/integration/docker-compose.yml（query-api + prometheus + grafana）
+    notes: "告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评）"
+
+  stream-batch-scheduler:
+    lang: java
+    loc: 5896
+    chart: stream-batch-scheduler
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 76（@Test）
+      - compose: tests/integration/docker-compose.yml
+    notes: "Flink/Spark 真实提交仅自评"
+
+  flink-cdc:
+    lang: java
+    loc: 13176
+    chart: flink-cdc
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 833（@Test）
+    notes: "库形态；K3s 报告记其“跳过构建（无主类）”，无独立运行入口 ⇒ c1/c3 不成立"
+
+  batch-pipeline:
+    lang: python
+    loc: 12713
+    chart: batch-pipeline
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 476（def test_）
+      - iceberg: platform/batch-pipeline/batch_pipeline/iceberg.py
+    notes: "生产规模批处理需真实 Spark/Iceberg"
+
+  nl2sql:
+    lang: python
+    loc: 3547
+    chart: nl2sql
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 138（def test_）
+    notes: "真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock"
+
+  open-api-catalog:
+    lang: python
+    loc: 6334
+    chart: open-api-catalog
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 57（def test_）
+      - compose: tests/integration/docker-compose.yml
+    notes: "网关策略下发需真实 APISIX 环境"
+
+  asset-exchange:
+    lang: python
+    loc: 7135
+    chart: asset-exchange
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 152（def test_）
+      - compose: tests/integration/docker-compose.yml
+    notes: "单文件 SQLite 仅适用轻量负载"
+
+  business-portal:
+    lang: python
+    loc: 3999
+    chart: business-portal
+    state: partial
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 55（def test_）
+      - compose: tests/integration/docker-compose.yml
+    notes: "指标源缺省回退 Mock 仓储 ⇒ c2 不成立；22 个 TODO"
+
+  ai-assistant:
+    lang: go
+    loc: 1284
+    chart: ai-assistant
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 22（func Test）
+      - compose: tests/integration/docker-compose.yml
+    notes: "依赖 nl2sql / sql-gateway 下游；回复润色失败回退规则文案"
+
+  chunker:
+    lang: python
+    loc: 10905
+    chart: chunker
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 558（def test_）
+    notes: "独立工具库（2026-09-01 决策），不接主链路；无运行入口 ⇒ c1/c3 不成立"
+
+  storage-io:
+    lang: java
+    loc: 1042
+    chart: storage-io
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 45（@Test）
+    notes: "库形态（S3 SDK 抽象）；上层真实使用证据不足"
+
+  common-security:
+    lang: java
+    loc: 4041
+    chart: null
+    state: partial
+    c1_up: false
+    c2_real_dep: true
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 85（@Test）
+      - used_by: 22 个 pom.xml 依赖（starter）
+    notes: "库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座"
+
+  encaps-shared-model:
+    lang: java
+    loc: 158
+    chart: null
+    state: partial
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 8（@Test）
+    notes: "20 张实体共享模型；测试覆盖薄"
+
+  mcp-governance:
+    lang: java
+    loc: 384
+    chart: null
+    state: partial
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 13（@Test）
+    notes: "384 行 / 无 chart / 无 compose；分布式限流依赖 PG 行级 CAS（2026-12 新增）"
+
+  operations-api:
+    lang: python
+    loc: 852
+    chart: operations-api
+    state: skeleton
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 7（def test_）
+      - todo: 37 处 TODO
+      - store: 内存 dict（ContractRepository 骨架）
+    notes: "有鉴权但存储为内存骨架；B1 起按 restricted 暴露"
+
+  finops:
+    lang: java
+    loc: 6997
+    chart: finops
+    state: partial
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 73（@Test）
+      - compose: tests/integration/docker-compose.yml（cost-model / finops-dashboard）
+    notes: "成本归集依赖 Prometheus/K8s 真实采集"
+
+  # ---------------- 骨架：代码/接口在，主链路未闭环 ----------------
+  vector-engine:
+    lang: go
+    loc: 2853
+    chart: vector-engine
+    state: skeleton
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 117（func Test）
+      - compose: tests/integration/docker-compose.yml
+      - build_tag: 真实 Milvus 需 -tags milvus_enabled；未启用即 fail-fast
+    notes: "compose 在册但真实实现需专用构建产物"
+
+  llm-gateway:
+    lang: go
+    loc: 8666
+    chart: llm-gateway
+    state: skeleton
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 238（func Test）
+      - compose: tests/integration/docker-compose.yml
+      - mock_fallback: internal/config/config.go:158（未配置 Provider 时兜底 mock）
+    notes: "五 Provider 适配器已备；开箱响应为 mock 输出"
+
+  llmops:
+    lang: python
+    loc: 5762
+    chart: llmops
+    state: skeleton
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 147（def test_）
+      - compose: tests/integration/docker-compose.yml
+      - default: storeType=mlflow（MLflow 不在则不可用）
+    notes: "依赖外部 MLflow 实例"
+
+  ml-platform:
+    lang: python
+    loc: 4217
+    chart: ml-platform
+    state: skeleton
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 15（def test_）
+      - default: ML_BACKEND_TYPE=sklearn；MLflow 总开关默认 false
+    notes: "训练/实验的真实规模运行需外部 MLflow/Spark"
+
+  knowledge-engine:
+    lang: python
+    loc: 2922
+    chart: knowledge-engine
+    state: skeleton
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 56（def test_）
+      - fail_fast: Dockerfile 不烘焙 mock，未配置 Nebula 则启动失败
+    notes: "需真实 NebulaGraph + LLM 抽取"
+
+  industry-templates:
+    lang: python
+    loc: 9952
+    chart: industry-templates
+    state: skeleton
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: false
+    evidence:
+      - tests: 124（def test_）
+      - compose: tests/integration/docker-compose.yml
+    notes: "模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用"
+
+  data-standard:
+    lang: java
+    loc: 1199
+    chart: data-standard
+    state: skeleton
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 78（@Test）
+    notes: "标准定义/分类/版本 CRUD 已就绪；标准校验与映射未完善"
+
+  master-data:
+    lang: java
+    loc: 1168
+    chart: master-data
+    state: skeleton
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 90（@Test）
+    notes: "模型定义/记录 CRUD；审批流与分发未做"
+
+  # ---------------- 休眠：决策为「不装」但资产仍在 ----------------
+  karmada:
+    lang: java+go
+    loc: 18913
+    chart: [karmada-api, failover-api, failover-engine, federated-query]
+    state: dormant
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - ruling: 台账 #90「控制面不做/不装」；chore/retire-karmada-controlplane
+      - chart_controlplane: design/deploy/charts/karmada-controlplane（dormant）
+      - compose: tests/integration/docker-compose.yml（karmada-extra profile，四服务在册）
+    notes: "2026-10-31 主理人裁：冻结保留（dormant）。B2 处置：移出 platform/ 或整删"
+
+# 规划态（已移至 design/planned/ 或以设计文档存在）：不参与任何构建/CI/网关暴露
+planned:
+  model-finetuning:
+    chart: model-finetuning
+    moved_to: design/planned/
+    notes: "Mock 默认；降级为规划（component-maturity §三）"
+  registry:
+    chart: registry
+    moved_to: design/planned/
+    notes: "DeploymentManager mock_mode=True 伪造 endpoint —— B2 直接删除"
+  knative:
+    chart: knative-serving
+    moved_to: design/planned/
+    notes: "函数运行时模板集"

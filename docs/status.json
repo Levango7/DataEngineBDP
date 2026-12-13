@@ -1,0 +1,66 @@
+{
+  "as_of": "2026-12-14",
+  "components": {
+    "dormant": [
+      "karmada"
+    ],
+    "partial": [
+      "ai-assistant",
+      "asset-exchange",
+      "batch-pipeline",
+      "business-portal",
+      "catalog",
+      "chunker",
+      "common-security",
+      "encaps-data",
+      "encaps-gateway",
+      "encaps-layer",
+      "encaps-shared-model",
+      "encaps-tenant",
+      "finops",
+      "flink-cdc",
+      "governance",
+      "infra-orchestrator",
+      "infra-provider-baremetal",
+      "infra-provider-cloud",
+      "infra-provider-private",
+      "infra-provider-xinchang",
+      "mcp-governance",
+      "nl2sql",
+      "observability",
+      "open-api-catalog",
+      "rule-engine",
+      "sql-gateway",
+      "storage-io",
+      "stream-batch-scheduler",
+      "tag-engine"
+    ],
+    "planned": [
+      "knative",
+      "model-finetuning",
+      "registry"
+    ],
+    "skeleton": [
+      "data-standard",
+      "industry-templates",
+      "knowledge-engine",
+      "llm-gateway",
+      "llmops",
+      "master-data",
+      "ml-platform",
+      "operations-api",
+      "vector-engine"
+    ],
+    "verified": []
+  },
+  "counts": {
+    "dormant": 1,
+    "partial": 29,
+    "planned": 3,
+    "skeleton": 9,
+    "verified": 0
+  },
+  "criteria_version": "B0-v1",
+  "loc_total": 239478,
+  "verified_loc": 0
+}

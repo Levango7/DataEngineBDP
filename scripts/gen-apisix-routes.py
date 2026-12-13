@@ -37,6 +37,52 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 PLATFORM = REPO_ROOT / "platform"
 CHARTS_DIR = REPO_ROOT / "design" / "deploy" / "charts"
 ROUTES_FILE = CHARTS_DIR / "apisix" / "templates" / "configmap-routes.yaml"
+STATUS_FILE = REPO_ROOT / "STATUS.yaml"
+
+# 网关暴露策略的兜底白名单（当 STATUS.yaml 缺失时使用，保持与 STATUS.yaml 默认值一致）。
+DEFAULT_EXPOSURE_WHITELIST = [
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "127.0.0.1",
+]
+
+
+def load_exposure_policy() -> tuple[set[str], list[str]]:
+    """从 STATUS.yaml 读取暴露策略，返回 (需限制的 chart 集合, ip 白名单)。
+
+    B1 止血：skeleton / planned / dormant 的组件不得对公网暴露。此前 203 条路由
+    一条插件都没绑（configmap-routes.yaml 里 `"plugins"` 出现 0 次），等于网关只做
+    转发、不做任何准入；本函数把策略前移到**生成期**，避免手工改 200 条 JSON 再漂移。
+
+    读不到 STATUS.yaml 时返回空集（不改变既有行为），但 main() 会打出警告。
+    """
+    if not STATUS_FILE.is_file():
+        return set(), list(DEFAULT_EXPOSURE_WHITELIST)
+    doc = yaml.safe_load(STATUS_FILE.read_text(encoding="utf-8")) or {}
+    exposure = doc.get("exposure") or {}
+    restricted_states = set(exposure.get("restricted_states") or [])
+    whitelist = list(exposure.get("whitelist") or DEFAULT_EXPOSURE_WHITELIST)
+
+    entries: dict[str, dict] = dict(doc.get("components") or {})
+    for name, entry in (doc.get("planned") or {}).items():
+        merged = dict(entry)
+        merged.setdefault("state", "planned")
+        entries[name] = merged
+
+    restricted: set[str] = set()
+    for entry in entries.values():
+        if entry.get("state") not in restricted_states:
+            continue
+        chart = entry.get("chart")
+        if isinstance(chart, str):
+            restricted.add(chart)
+        elif chart:
+            restricted.update(chart)
+    return restricted, whitelist
+
+
+RESTRICTED_CHARTS, EXPOSURE_WHITELIST = load_exposure_policy()
 
 # 多服务声明同一前缀时的显式裁决（必须写明理由，否则脚本报冲突并退出）
 # key = 前缀，value = 承接该前缀的 chart 名
@@ -328,12 +374,32 @@ def resolve_chart(module: str, chart_ports: dict[str, int]) -> str | None:
     return module if module in chart_ports else None
 
 
+def route_plugins(chart: str) -> dict:
+    """按 STATUS.yaml 暴露策略返回该上游需要的 APISIX 插件（空 dict 表示不限制）。
+
+    只对 skeleton / planned / dormant 的 chart 加 ip-restriction：
+    这些组件的主链路尚未闭环（或已决策不装），不应经网关对公网可达。
+    verified / partial 的组件不加 —— 认证与限流由 B3 统一加，不在 B1 里抢跑。
+    """
+    if chart in RESTRICTED_CHARTS:
+        return {"ip-restriction": {"whitelist": EXPOSURE_WHITELIST}}
+    return {}
+
+
+def make_route(uri: str, target: str, chart_ports: dict[str, int]) -> dict:
+    node = f"{target}:{chart_ports[target]}"
+    route: dict = {"uri": uri, "upstream": {"type": "roundrobin", "nodes": {node: 1}}}
+    plugins = route_plugins(target)
+    if plugins:
+        route["plugins"] = plugins
+    return route
+
+
 def prefix_routes(prefix: str, target: str, chart_ports: dict[str, int]) -> list[dict]:
     """同时覆盖无尾斜杠的精确基线路径与其子路径。"""
-    node = f"{target}:{chart_ports[target]}"
     return [
-        {"uri": prefix, "upstream": {"type": "roundrobin", "nodes": {node: 1}}},
-        {"uri": f"{prefix}/**", "upstream": {"type": "roundrobin", "nodes": {node: 1}}},
+        make_route(prefix, target, chart_ports),
+        make_route(f"{prefix}/**", target, chart_ports),
     ]
 
 
@@ -409,8 +475,7 @@ def build_routes(prefixes: dict[str, list[str]], chart_ports: dict[str, int]):
         if target not in chart_ports:
             conflicts.append(f"{uri} 显式路由目标 chart {target} 没有 Service 端口")
             continue
-        node = f"{target}:{chart_ports[target]}"
-        routes.append({"uri": uri, "upstream": {"type": "roundrobin", "nodes": {node: 1}}})
+        routes.append(make_route(uri, target, chart_ports))
 
     routes.sort(key=lambda r: r["uri"])
     return routes, unmapped, conflicts, accepted

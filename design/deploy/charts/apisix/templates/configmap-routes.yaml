@@ -416,6 +416,16 @@ data:
             "nodes": {
               "failover-api:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -443,6 +453,16 @@ data:
             "nodes": {
               "failover-api:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -451,6 +471,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "failover-api:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -497,6 +527,16 @@ data:
             "nodes": {
               "operations-api:8081": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -505,6 +545,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "operations-api:8081": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -605,6 +655,16 @@ data:
             "nodes": {
               "llmops:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -613,6 +673,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "llmops:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -677,6 +747,16 @@ data:
             "nodes": {
               "ml-platform:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -685,6 +765,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "ml-platform:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -695,6 +785,16 @@ data:
             "nodes": {
               "failover-api:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -703,6 +803,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "failover-api:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -713,6 +823,16 @@ data:
             "nodes": {
               "failover-api:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -721,6 +841,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "failover-api:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -731,6 +861,16 @@ data:
             "nodes": {
               "ml-platform:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -739,6 +879,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "ml-platform:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -749,6 +899,16 @@ data:
             "nodes": {
               "federated-query:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -757,6 +917,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "federated-query:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -767,6 +937,16 @@ data:
             "nodes": {
               "federated-query:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -775,6 +955,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "federated-query:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -785,6 +975,16 @@ data:
             "nodes": {
               "federated-query:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -793,6 +993,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "federated-query:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -803,6 +1013,16 @@ data:
             "nodes": {
               "federated-query:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -811,6 +1031,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "federated-query:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1073,6 +1303,16 @@ data:
             "nodes": {
               "llmops:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1081,6 +1321,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "llmops:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1091,6 +1341,16 @@ data:
             "nodes": {
               "master-data:8088": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1099,6 +1359,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "master-data:8088": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1109,6 +1379,16 @@ data:
             "nodes": {
               "master-data:8088": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1117,6 +1397,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "master-data:8088": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1163,6 +1453,16 @@ data:
             "nodes": {
               "ml-platform:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1171,6 +1471,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "ml-platform:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1217,6 +1527,16 @@ data:
             "nodes": {
               "failover-api:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1225,6 +1545,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "failover-api:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1289,6 +1619,16 @@ data:
             "nodes": {
               "karmada-api:8090": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1297,6 +1637,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "karmada-api:8090": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1379,6 +1729,16 @@ data:
             "nodes": {
               "failover-api:8094": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1387,6 +1747,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "failover-api:8094": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1523,6 +1893,16 @@ data:
             "nodes": {
               "knowledge-engine:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1531,6 +1911,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "knowledge-engine:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1559,6 +1949,16 @@ data:
             "nodes": {
               "data-standard:8087": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1567,6 +1967,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "data-standard:8087": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1667,6 +2077,16 @@ data:
             "nodes": {
               "industry-templates:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1675,6 +2095,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "industry-templates:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1703,6 +2133,16 @@ data:
             "nodes": {
               "llmops:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1711,6 +2151,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "llmops:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1721,6 +2171,16 @@ data:
             "nodes": {
               "ml-platform:8080": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1729,6 +2189,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "ml-platform:8080": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1739,6 +2209,16 @@ data:
             "nodes": {
               "vector-engine:8086": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1747,6 +2227,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "vector-engine:8086": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         },
@@ -1829,6 +2319,16 @@ data:
             "nodes": {
               "llm-gateway:8084": 1
             }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
+            }
           }
         },
         {
@@ -1837,6 +2337,16 @@ data:
             "type": "roundrobin",
             "nodes": {
               "llm-gateway:8084": 1
+            }
+          },
+          "plugins": {
+            "ip-restriction": {
+              "whitelist": [
+                "10.0.0.0/8",
+                "172.16.0.0/12",
+                "192.168.0.0/16",
+                "127.0.0.1"
+              ]
             }
           }
         }

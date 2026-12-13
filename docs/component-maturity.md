@@ -1,4 +1,12 @@
-﻿# 组件成熟度矩阵
+# 组件成熟度矩阵
+
+> ⚠️ **本文件自 2026-12-14（B0 批次）起降级为历史盘点，不再作为完成度依据。**
+> 唯一事实源已改为 [`STATUS.yaml`](../STATUS.yaml)，派生视图 [`docs/STATUS.generated.md`](STATUS.generated.md)，
+> 判据见 [`docs/COMPLETION-CRITERIA.md`](COMPLETION-CRITERIA.md)。
+> 本文件保留原因：它记录了 2026-09-15 时的逐组件技术栈、默认持久层与"关键缺口"判断，
+> 对追溯"当时认为的缺口"仍有价值；但其中「真实可部署（23 个）」是**按"有构建产物 + 有 chart"**
+> 划分的，与 B0 判据（可起 / 可验证真实依赖 / 可停 / 有 ≤30 天运行记录）**分母不同**，
+> 两者不可换算。按 B0 判据当前 `verified = 0`、`partial = 29`。
 
 > 数据引擎大数据平台 `platform/` 全部 **47 个自研组件**（含子模块拆分：governance 3 + finops 3 + karmada 4，矩阵实列 42 条；Java 25 / Go 10 / Python 12，按构建文件 pom.xml / go.mod / pyproject.toml 实测口径）的真实成熟度盘点，用于校正 README、ROADMAP 与发布物料中的能力表述。
 >

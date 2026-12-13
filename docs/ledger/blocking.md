@@ -1,0 +1,29 @@
+# 阻塞项（Blocking Ledger）
+
+> **预算：≤20 项，每项 ≤500 字符**（由 `scripts/check-ledger-budget.py` 强制）。
+> 超出预算的不许进本文件 —— 要么关掉，要么降级进 `archive/`。
+> 历史全量正文：`docs/ledger/archive/2026-12-KNOWN-FAILURES-full.md`（772 行 / 1.34 MB，只读不追加）。
+> 最后同步：2026-12-14（B1）
+
+| # | 阻塞项 | 阻塞什么 | 出口（可证伪） | 批次 | 状态 |
+|---|---|---|---|---|---|
+| B-1 | 网关 203 条路由零认证、零限流：`configmap-routes.yaml` 中 `"plugins"` 出现 0 次 | 多租户越权、任何服务遗漏鉴权即公网可直连、无平台级限流 | 网关路由 `jwt-auth` + `limit-req` 绑定；契约测试断言无 token 全 401（白名单 4 条除外） | B3 | OPEN |
+| B-2 | 四环境交付 1/4：`values/env/staging-{xinchuang,publiccloud,privatecloud}/` 仓库实际不存在 | "一套主代码四环境零改动"无真机证据；招标即失分 | 第二个环境真机部署 + `env-deploy-smoke-test.sh` 退出 0 + 链路报告 | B6 | OPEN |
+| B-3 | 端到端主链路无 ≤30 天证据：唯一 E2E 报告（2026-09-15）只到 Trino→PostgreSQL | 无法回答"今天能不能装一次"；`verified` 组件数为 0 | `scripts/e2e/run-chain.sh` 退出 0 且产出带时间戳报告 | B4 | OPEN |
+| B-4 | 维护模式名存实亡：2026-10-03 后 1548 次提交中 237 条 `feat` | 口径与事实冲突，对外承诺不可信 | `docs/维护模式口径说明.md` 改为「冻结发版，允许纵深修」，或停止 feat | B0 | OPEN |
+| B-5 | 默认持久层 H2/SQLite，PostgreSQL 路径无 CI 覆盖 | 只能 demo，不能承压；数据可靠性无证据 | 核心 6 组件 PG 化 + `it-real-storage.yml` required 全绿 | B5 | OPEN |
+| B-6 | 覆盖率 Java ~44%/28%、Go ~45%、Py ~66%；门禁 40/18、30、55；GA 要求 85% | 门禁为"能过"而非"够用"，覆盖率债只增不减 | 门禁升至 50/35/65 并保持 3 个绿周 | B5 | OPEN |
+| B-7 | 12 骨架 + 4 dormant 组件仍占 chart 与 CI 矩阵（`platform/` 40 目录） | CI 107 作业/5h；读者把"有 chart"误读为"能用" | `ls platform \| wc -l` ≤ 12；`Chart.yaml` ≤ 40 | B2 | OPEN |
+| B-8 | APISIX values 声明 5 插件但 0 条路由绑定；其中 `keycloak-oidc` / `circuit-breaker` / `audit-log` 三个名字不在 APISIX 官方插件集（官方为 `openid-connect` / `api-breaker` / 无同名 log 插件） | 策略声明与生效不一致；若接入启用列表可能使 APISIX 启动失败 | 插件名全部可信（`scripts/check-apisix-plugins.py` 绿）+ B3 绑定 | B1/B3 | OPEN |
+| B-9 | registry `DeploymentManager.mock_mode=True`：不启容器即标 running 并伪造 endpoint | 假闭环，最容易被演示误导 | 目录删除（已降级为规划） | B2 | OPEN |
+| B-10 | 主树 `F:/Nexus/DataEngineBDP` 有 193 项已暂存改动，归属未定 | 工作成果有丢失风险；分支无法回归 main | 暂存改动分类提交或显式丢弃，`git status` 干净 | 人工 | OPEN |
+| B-11 | 48 个 prunable worktree、677 个分支（远程 438 / 本地 239，300 已合并）、HEAD 落后 main 210 | 仓库卫生崩坏，误导"哪个是主线" | B1 已 prune worktree 元数据（49→2 条）；分支收敛脚本 dry-run：本地可删 189、远程 299（待凭据） | B1 | PARTIAL |
+| B-12 | 模块数五套口径（49/47/42/42/39）同时出现在对外文档 | 表述成本高，易被读成数字注水 | README 内模块数只出现 `verified_components` 一个值 | B0 | OPEN |
+| B-13 | 对外文档 24 条无证据完成度断言（README/ROADMAP/component-maturity/环境验证状态） | 系统性高估完成度，审查方据此误判 | `check-completion-claims.py --ratchet` 违规数逐批下降至 0 | B0 | OPEN |
+| B-14 | 台账曾为单文件 1.34 MB / 772 行，单条（#89）上万字不可操作 | 新人无法判断"今天卡在哪" | 拆为 blocking（≤20 项）+ archive；预算门禁 | B1 | DONE |
+| B-15 | `docs/环境验证状态.md` 曾声称「MySQL→Iceberg→Spark→Doris→BI ✅已验证」 | 口径失真且无对应报告 | 已订正为 ⏳ 未验证并指向 E2E 报告 §5 | B1 | DONE |
+| B-16 | GA 清单称「787+ E2E 用例 0 失败」，但仓库无生成该数字的清单或运行记录 | 数字不可复现 | 产出 E2E 清单 + 运行归档，或下调为实数 | B4 | OPEN |
+| B-17 | 等保三级 / 密评 / 复测均为内部自评，无第三方报告 | 政企交付硬门槛；`releases/v2.0.0/ga-checklist.md` 1.3.1/1.3.2/1.3.4 全 △ | 第三方测评受理单或明确"不做"决策 | 长期 | OPEN |
+| B-18 | `releases/*/upgrade-script.sh` 曾有 97 处变量被吞的坏件（台账 #76），现仅靠全仓 `bash -n` 兜底 | 发布物可能再次损坏且无人察觉 | `releases/*/upgrade-script.sh` 逐份 `bash -n` 进 CI required | B7 | OPEN |
+| B-19 | 前端产物噪声：`frontend/*.log`、`vitest.config.ts.timestamp-*.mjs`、`test-results/`、根目录 10+ 未跟踪日志（`dbl.log` 8.4 MB 等） | 工作区观感差，误提交风险 | `ls *.log frontend/*.log` 为空 + `.gitignore` 覆盖 | B1 | PARTIAL |
+| B-20 | 判据 c4（≤30 天运行记录）生效后 `verified=0`，与对外"23 组件真实可部署"落差 | 诚实但刺眼；需一次真实运行把头部组件转正 | `sql-gateway`/`encaps-layer`/`rule-engine` 任一转 verified | B4 | OPEN |

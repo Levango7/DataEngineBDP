@@ -164,3 +164,6 @@ storybook-static/
 
 # vite/vitest 临时产物（配置文件热更新生成）
 frontend/vitest.config.ts.timestamp-*.mjs
+
+# 分支收敛清单（由 scripts/hygiene/prune-branches.sh 按日期生成，不入库）
+docs/ledger/branches-merged-*.txt

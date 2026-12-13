@@ -1,4 +1,4 @@
-﻿# 数据引擎大数据平台 · DataEngineBDP
+# 数据引擎大数据平台 · DataEngineBDP
 
 > ⚠️ **项目状态：MAINTENANCE（2026-10-03 起）**
 >
@@ -37,6 +37,13 @@
 > 📐 **模块数口径说明**：本项目在不同维度下使用不同模块数计数，易混淆，统一定义见 [模块数口径定义](docs/模块数口径定义.md)：
 >
 > - **设计模块数 49**（产品原型 §3.3，含规划模块）→ **自研组件数 47**（platform/ 构建文件实测，含子模块拆分）→ **矩阵实列 42**（governance 3合1、finops 3合1、karmada failover 2合1 后）→ **服务形态组件 42**（扣 5 个库形态：common-security / flink-cdc / storage-io / chunker / encaps-shared-model）→ **有 Helm Chart 可部署单元 35**（另有 7 个服务无 Chart，详见口径文档第 6 节）→ **platform/ 目录数 39**（一级子目录）。
+>
+> 🧭 **唯一事实源（2026-12-14 起，B0 批次）**：以上六种口径都是"按目录/构建文件数"，**不是"能用"**。
+> 组件真实状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)，
+> 判据见 [`docs/COMPLETION-CRITERIA.md`](docs/COMPLETION-CRITERIA.md)。四条判据为：一条命令可起 / 有对真实依赖的
+> 自动化测试 / 一条命令可停可回滚 / 有 ≤30 天的真实运行记录。
+> **按此判据当前 `verified = 0`、`partial = 29`、`skeleton = 9`、`dormant = 1`** —— 本仓不再用目录数或 chart 数描述完成度。
+
 
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
 - 当前版本：**2.1.0-RC（已发布）**，基于 v2.0.0 RC（GA 勘误见 releases/v2.0.0/ERRATUM.md）继续生产化加固
