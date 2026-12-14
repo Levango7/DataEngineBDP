@@ -18,6 +18,7 @@
 - 运营后台 API（`operations/main.py`）返回的 `package` 字段取值范围为 `base` / `standard` / `flagship`。
 - 产品文档 §11.5 中文表述"基础版 / 标准版 / 企业版"对应英文"Starter / Standard / Enterprise"，键名 `base` / `standard` / `flagship`。
 - **禁止**：`basic`、`pro`、`premium`、"旗舰版"、"免费版"、"专业版"等同义别名。
+- **账户域例外（台账 #62；2026-12-12 补记）**：租户账户 API（`AccountController.PLANS` / `GET /api/v1/account/plans`）与前端 `PlanTier` 的唯一真源是 `free` / `pro` / `enterprise`（中文"免费版 / 专业版 / 企业版"），由 `frontend/src/api/account.ts:17-21` 与后端对齐确立。上表 `base`/`standard`/`flagship` 对应 Helm `tierProfiles` 设计档位，该配置已冻结（121 chart 零引用）。两套词表各自适用、不得互相覆盖；本条只承认既有实现，**不新增套餐档位**。
 
 ## 2. 工作空间命名
 

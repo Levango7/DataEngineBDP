@@ -79,22 +79,58 @@ jobs:
           # lineage-analyzer 依赖 sql-gateway jar）。
           # 此前缺父 POM 安装，子模块 install 在干净 runner 上解析不到
           # dataenginebdp-parent，本步骤直接红（CI Security workflow 失败根因）。
-          mvn install -B -N -q \
-            -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || true
+          # 2026-12-13（台账 #86 第三条腿）：仓库根 .mvn/maven.config 把单次 mvn 的 429 重试预算放大到
+          # 约 6.5 分钟。本步骤的预解析全是「失败不阻断」的循环——不设熔断的话，持续限流时每个 pom
+          # 都会各等一遍预算（几十个 pom × 6.5 分钟），作业预算被拖成 cancelled。
+          # run_warm：把一次 mvn 的输出留底（成功即删）；返回 0 成功 / 1 其它失败 / 2 命中上游限流签名
+          # 且重试预算已用尽。调用方见到 2 就结束循环，不再让后续调用重复等待。
+          run_warm() {  # run_warm <mvn 参数…>
+            local log rc=0
+            log="$(mktemp)"
+            "$@" >"$log" 2>&1 || rc=$?
+            if [ "$rc" -ne 0 ]; then
+              tail -n 40 "$log"
+              if grep -q "status code: 429" "$log"; then rc=2; fi
+            fi
+            rm -f "$log"
+            return "$rc"
+          }
+          # warm_limited：步骤级熔断。三段（父 POM / 库模块 / 逐 pom 预解析）任何一段撞上「限流且预算用尽」，
+          # 后面的段不再重复等待 ⇒ 持续限流时整步最多多付一个预算（约 6.5 分钟），而不是三段 × 循环次数。
+          warm_limited=0
+          warm_rc=0
+          run_warm mvn install -B -N -q \
+            -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || warm_rc=$?
+          if [ "$warm_rc" -eq 2 ]; then
+            warm_limited=1
+            echo "::warning::父 POM 安装命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 跳过后续库模块安装与逐 pom 预解析（仍不判红）"
+          fi
           for lib_pom in \
             platform/common-security/pom.xml \
             platform/encaps-shared-model/pom.xml \
             platform/encaps-layer/pom.xml \
             platform/encaps-data/pom.xml \
             platform/sql-gateway/pom.xml; do
+            [ "$warm_limited" -eq 0 ] || break
             [ -f "$lib_pom" ] || continue
-            mvn -f "$lib_pom" install -B -q -DskipTests -U \
+            warm_rc=0
+            run_warm mvn -f "$lib_pom" install -B -q -DskipTests -U \
               -Dpmd.skip=true -Dcheckstyle.skip=true \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || true
+              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn || warm_rc=$?
+            if [ "$warm_rc" -eq 2 ]; then
+              warm_limited=1
+              echo "::warning::$lib_pom 安装命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 跳过后续库模块安装与逐 pom 预解析（仍不判红）"
+            fi
           done
           # 预解析仅服务 Trivy fs 扫描，失败不阻断（|| true）
-          while IFS= read -r pom; do
-            mvn -f "$pom" dependency:resolve -B -q -DskipTests || true
+          warm_rc=0
+          while [ "$warm_limited" -eq 0 ] && IFS= read -r pom; do
+            warm_rc=0
+            run_warm mvn -f "$pom" dependency:resolve -B -q -DskipTests || warm_rc=$?
+            if [ "$warm_rc" -eq 2 ]; then
+              warm_limited=1
+              echo "::warning::$pom 预解析命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 跳过其余 pom 的预解析（仍不判红）"
+            fi
           done < <(find platform -name pom.xml -not -path "*/target/*")
 
       - name: 安装 Trivy
@@ -443,12 +479,23 @@ jobs:
             # 使用 dependency-check CLI 直接扫描 pom.xml
             # NVD API key 可通过 secret 注入以加速下载
             # failBuildOnCVSS=7：CVSS≥7 的漏洞阻断构建（HIGH/CRITICAL）
+            # 2026-12-13（台账 #86 第三条腿）：本循环逐模块执行且不首败即停，.mvn/maven.config 把单次 mvn 的
+            # 429 重试预算放大到约 6.5 分钟后，持续限流会让每个模块各等一遍。留底一份输出用来辨认限流，
+            # 命中即计失败并提前结束。管道形态保持原样（mvn | tail -20），不改动既有的失败判定语义。
+            dc_log="$(mktemp)"
             (cd "$mod_dir" && mvn org.owasp:dependency-check-maven:check \
               -DskipTests -B \
               -DdependencyCheckOutputDirectory="$GITHUB_WORKSPACE/java-depcheck-reports/$mod_name" \
               -DnvdApiKey="${{ secrets.NVD_API_KEY }}" \
               -DfailBuildOnCVSS=7 \
-              2>&1 | tail -20) || { echo "::error::$mod_name Dependency-Check 失败或发现 CVSS≥7 漏洞"; fail_count=$((fail_count + 1)); }
+              2>&1 | tee "$dc_log" | tail -20) || { echo "::error::$mod_name Dependency-Check 失败或发现 CVSS≥7 漏洞"; fail_count=$((fail_count + 1)); }
+            if grep -q "status code: 429" "$dc_log"; then
+              echo "::error::$mod_name Dependency-Check 未能执行：Maven Central 限流（429）且重试预算已用尽 ⇒ 基础设施类，非代码问题；提前结束后续模块（未扫描的模块不能算通过），处置是重跑"
+              fail_count=$((fail_count + 1))
+              rm -f "$dc_log"
+              break
+            fi
+            rm -f "$dc_log"
           done < <(find platform -name pom.xml -not -path "*/target/*")
           if [ "$fail_count" -gt 0 ]; then
             echo "::error::共有 $fail_count 个 Java 组件存在高危漏洞或 Dependency-Check 失败，阻断 CI"
@@ -707,6 +754,36 @@ jobs:
           scan_count=0
           fail_count=0
           exec_fail=0
+          # 2026-12-13（台账 #72/#113 同族）：扫描没执行成功（镜像拉不下来）且当前宿主是加速器时，
+          # 换上游源重扫一次。与构建腿的换源兜底（scripts/build-retry.sh）是同一条边界——换源的目标是
+          # 「绕过加速器」，当前宿主已是上游时没有可换的，照旧计 exec_fail 判红。
+          # 实证：2026-12-11 PR #987（job 150049530256）与 2026-12-12 main `9fc8caf5`（job 150628702485）
+          # 都只因 `frontend -> docker.m.daocloud.io/library/node:24-alpine` 一条拉取型 rc=1
+          # （0 条真实 HIGH/CRITICAL 发现）而整条 Security 红 ⇒ Quality Gate 连带红；重跑即绿 ⇒ 纯环境类。
+          # 同期经 build-retry.sh 的 Java 构建腿在同一抖动里连续换源成功（job 150644021301），
+          # 差别只在「有没有构建期/扫描期的换源兜底」。
+          # 不按错误文案筛：trivy 的拉取失败措辞随底层错误变（5xx / TLS / 超时各不相同），而「扫描根本
+          # 没执行成功」本身就不可能是代码问题；最坏情况是上游源同样拉不到 ⇒ 仍计 exec_fail 判红，
+          # 结论不会比不重试更宽松。
+          TRIVY_FALLBACK="docker.io"
+          # 加速器宿主名与 scripts/build-retry.sh 的 BASE_REGISTRY_ACCEL 默认值同源（改一处须同步另一处）
+          TRIVY_ACCEL="docker.m.daocloud.io"
+          # 扫一个基座：退码写 SCAN_RC、逐镜像日志路径写 SCAN_LOG。报告基名由调用方给定 ⇒
+          # 换源重扫覆盖同名文件，不给「合并镜像扫描 SARIF」那步（if: always()）留下失败尝试的
+          # 空/半截 SARIF（那步对每个 *.sarif 做 json.loads）。
+          scan_one() {  # <镜像引用> <报告基名>
+            SCAN_RC=0
+            SCAN_LOG="reports/trivy/$2.run.log"
+            trivy image --exit-code 1 --format sarif \
+              --output "reports/trivy/$2.sarif" \
+              --scanners vuln --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --ignorefile "$GITHUB_WORKSPACE/docs/trivy-image-ignore.yaml" \
+              "$1" >"$SCAN_LOG" 2>&1 || SCAN_RC=$?
+            cat "$SCAN_LOG" >> reports/trivy/scan.log
+          }
+          # 「扫描没执行成功」的判据（镜像名解析不了/拉取失败等，等于零覆盖）
+          scan_not_executed() { grep -qE 'FATAL|could not parse reference|unable to initialize|manifest unknown|denied' "$1" 2>/dev/null; }
           declare -a seen_images
           while IFS= read -r df; do
             mod_dir=$(dirname "$df")
@@ -758,25 +835,29 @@ jobs:
               # 保持阻断模式：HIGH/CRITICAL 漏洞 exit-code=1
               # --ignore-unfixed：仅扫描已有修复的漏洞
               safe_name=$(echo "$base_image" | tr '/:@' '___')
-              per_log="reports/trivy/${safe_name}.run.log"
-              # 用 `|| trivy_rc=$?` 取真实退码：Actions 的 bash 只开 -e 不开 pipefail，
+              # 用 `|| trivy_rc=$?` 取真实退码（见 scan_one）：Actions 的 bash 只开 -e 不开 pipefail，
               # 旧的 `if trivy … | tee` 判的是 tee，任何 FATAL 都会被吞成"通过"。
-              trivy_rc=0
-              trivy image --exit-code 1 --format sarif \
-                --output "reports/trivy/${safe_name}.sarif" \
-                --scanners vuln --severity HIGH,CRITICAL \
-                --ignore-unfixed \
-                --ignorefile "$GITHUB_WORKSPACE/docs/trivy-image-ignore.yaml" \
-                "$base_image" >"$per_log" 2>&1 || trivy_rc=$?
-              cat "$per_log" >> reports/trivy/scan.log
-              if grep -qE 'FATAL|could not parse reference|unable to initialize|manifest unknown|denied' "$per_log"; then
-                echo "::error::扫描未执行成功：$mod_name -> $base_image（trivy rc=$trivy_rc）⇒ 这一条没有产出任何漏洞结论，不能算通过"
+              scan_one "$base_image" "$safe_name"
+              per_log="$SCAN_LOG"
+              trivy_rc=$SCAN_RC
+              scanned_image="$base_image"
+              if scan_not_executed "$per_log" && [ "$TRIVY_BASE_HOST" = "$TRIVY_ACCEL" ]; then
+                retry_image="${base_image/#$TRIVY_ACCEL\//$TRIVY_FALLBACK/}"
+                echo "::warning::扫描未执行成功（trivy rc=$trivy_rc），当前宿主是加速器 ⇒ 换 ${TRIVY_FALLBACK} 重扫一次：${base_image} -> ${retry_image}"
+                sed -n '1,15p' "$per_log" | sed 's/^/      首次尝试日志（前 15 行）: /'
+                scan_one "$retry_image" "$safe_name"
+                per_log="$SCAN_LOG"
+                trivy_rc=$SCAN_RC
+                scanned_image="$retry_image"
+              fi
+              if scan_not_executed "$per_log"; then
+                echo "::error::扫描未执行成功：$mod_name -> $scanned_image（trivy rc=$trivy_rc）⇒ 这一条没有产出任何漏洞结论，不能算通过"
                 exec_fail=$((exec_fail + 1))
               elif [ "$trivy_rc" -ne 0 ]; then
-                echo "::error::$base_image ($mod_name) 发现 HIGH/CRITICAL 漏洞"
+                echo "::error::$scanned_image ($mod_name) 发现 HIGH/CRITICAL 漏洞"
                 fail_count=$((fail_count + 1))
               else
-                echo "✓ $base_image 无 HIGH/CRITICAL 漏洞"
+                echo "✓ $scanned_image 无 HIGH/CRITICAL 漏洞"
               fi
             done < <(grep -iE '^FROM[[:space:]]' "$df" 2>/dev/null)
           done < <(find . \( -name Dockerfile -o -name 'Dockerfile.*' \) \

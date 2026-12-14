@@ -342,6 +342,12 @@ jobs:
         # （与 deploy/k3s/build_all.ps1 的 `docker build -t $image $path` 一致）。
         # 只构建各链路真正需要的组件；其余 manifest 的 Pod 会停在 ImagePullBackOff，
         # 由 conftest 的 ensure_k3s_services_deployed() 自身容忍 wait 超时，不拖红。
+        # 台账 #86 第三条腿（2026-12-13）：镜像内的 mvn 吃不到 .mvn/maven.config 的重试参数，Maven Central
+        # 429 仍会在约 30 秒后放弃。打开 build-retry 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，
+        # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试）。
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         run: |
           set -uo pipefail
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——
@@ -496,6 +502,10 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       - name: arm64 构建冒烟（nl2sql，不推送）
+        # 台账 #86 第三条腿（2026-12-13）：打开 build-retry 的上游限流冷却重试（缺省 0），口径同上。
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         run: |
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——
           # 加速器只是便利层，兜底不能选"刚被证明不可达的那个宿主"；空值也不能喂给 --build-arg。

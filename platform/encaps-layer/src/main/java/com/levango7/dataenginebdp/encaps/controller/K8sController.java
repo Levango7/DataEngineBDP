@@ -40,6 +40,11 @@ import java.util.stream.Collectors;
  *   <li>configmap 脱敏：返回 data 时对 key 名包含 password/secret/token/key 等敏感字段的
  *       值替换为 {@code ***}，防止数据库密码、API 密钥等敏感信息泄露。</li>
  * </ul></p>
+ *
+ * <p>维护模式保留声明（2026-12-12）：这些端点是 v2.1 既有实现，受上述 SUPER_ADMIN 门禁、
+ * 租户隔离与 configmap 脱敏三重控制，本轮不删除——删除工作代码是纯回归风险。
+ * 与 README "客户无感知 K8s" 表述的张力属设计层遗留，由商业化主线 FlintSpark 演进；
+ * 本仓仅维持现状，不作为可售能力对外承诺。</p>
  */
 @Slf4j
 @RestController
