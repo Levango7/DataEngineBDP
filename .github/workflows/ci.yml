@@ -592,6 +592,17 @@ jobs:
       - name: 自测 Quality Gate 聚合收敛判据（quality-gate-aggregate）
         run: python3 scripts/quality-gate-aggregate.py --self-test
 
+      # required 判据（分支保护的 9 个 required 上下文 → 该提交是否可合并）的离线自测。
+      # 该判据决定「这个提交能不能合」，误判会直接放行或卡死合并 ⇒ 必须有离线自测把判据钉死。
+      # 分层：本步只钉「required 上下文收敛判据」；Quality Gate 章该不该盖、盖什么结论，
+      # 分别由仓内 scripts/quality-gate-aggregate.py（收敛/指纹/去重）与
+      # scripts/quality-gate-verdict.py（结论映射）负责，三者各管一层、互不复制规则。
+      # 自测覆盖：同名多代取最新（started_at 并列取 id 较大者）/ required 桶内红-pending-
+      # neutral-missing 的识别 / 非 required 红与在飞 run 不进判据 / 分页 URL 拼接 /
+      # 退出码语义分离 / 仓库 slug 解析防御。纯本地合成载荷、不碰网络，成本可忽略。
+      - name: 自测 required 判据收敛口径（required_gate_selftest）
+        run: python3 scripts/required_gate_selftest.py --self-test
+
       # 台账 #35「续十」(d)：无端点 Service 的 kube-proxy 规则计数器取表解析自测。
       # 该解析决定 E2 计数器通道能否取到数——旧实现以 `-t nat` 只取 nat 表，而无端点
       # Service 的 REJECT 规则挂在 filter 表 KUBE-SERVICES 链 ⇒ 计数器恒为
