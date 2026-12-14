@@ -21,6 +21,10 @@
 #                               其 builder 阶段都有 `COPY pom.xml ./pom.xml`（例：
 #                               platform/tag-engine/Dockerfile:13）⇒ 改根 pom.xml 会改变
 #                               这 21 个镜像的构建结果，故必须计入。
+#   · .dockerignore（仓库根）—— 2026-12-13 新增（只排除 .mvn）。它改写全部「仓库根」上下文的
+#                               构建上下文 ⇒ 改它必须重建。.mvn/** 被它排除在上下文外（只服务
+#                               宿主机侧 mvn）⇒ 不计入；不认这个文件的后果是：只改 .dockerignore
+#                               的 PR 被判「与镜像无关」，镜像验证静默消失。
 #   · scripts/build-retry.sh —— 构建重试与挂起预算逻辑（外层包裹 docker build）
 #   · scripts/pick-base-registry.sh —— 基座镜像源选择（--build-arg BASE_REGISTRY）
 #   · scripts/check-pinned-downloads.sh —— 钉版外链预检（决定构建前是否早失败）
@@ -33,7 +37,8 @@
 #     `grep -qE '^COPY[[:space:]]+platform/'`，注意它作用于**原始行**且不允许前导空白）；
 #   · 214 条 COPY/ADD 指令里，40 条带 `--from=`（构建阶段产物，不是上下文源）；
 #   · 按实际上下文解析后，落在 platform/ 之外的上下文源**只有仓库根的 pom.xml**；
-#   · 仓内**无任何 .dockerignore** ⇒ 不存在排除规则改写上下文的情形；
+#   · 排除规则：2026-12-13 之前仓内**无任何 .dockerignore**；此后仓库根有一份（只排除 .mvn），
+#     已作为独立判据计入构建面（见上）；
 #   · 「仓库根上下文 且 COPY . / COPY . .」的 Dockerfile：**0 个**
 #     （否则仓库内任意文件都会进镜像，本判据不成立）。
 #
@@ -88,7 +93,7 @@ done
 
 # ── 判定核心（纯函数式：读清单文件，吐 RELEVANT/IRRELEVANT）────────────────────
 # 路径判据写在这里，便于 --self-test 与真跑共用同一份逻辑（避免两处漂移）。
-RELEVANT_PATTERNS='^platform/|^pom\.xml$|^scripts/build-retry\.sh$|^scripts/pick-base-registry\.sh$|^scripts/check-pinned-downloads\.sh$|^scripts/check-docker-build-relevance\.sh$|^\.github/workflows/ci\.yml$'
+RELEVANT_PATTERNS='^platform/|^pom\.xml$|^\.dockerignore$|^scripts/build-retry\.sh$|^scripts/pick-base-registry\.sh$|^scripts/check-pinned-downloads\.sh$|^scripts/check-docker-build-relevance\.sh$|^\.github/workflows/ci\.yml$'
 
 # Spark 回退演练面（2026-11-24 新增，与上面的构建面**并列而非包含**）。
 # 口径窄且具体：只有改到回退逻辑本体、钉扎清单、演练脚本自身、回退桩测这四类文件，
@@ -271,6 +276,7 @@ run_self_test() {
   printf '%s\n' 'scripts/check-docker-build-relevance.sh' > "${tmp}/self.txt"
   printf '%s\n' '.github/workflows/ci.yml' > "${tmp}/ciyml.txt"
   printf '%s\n' 'pom.xml' > "${tmp}/rootpom.txt"
+  printf '%s\n' '.dockerignore' > "${tmp}/dockerignore.txt"
   printf '%s\n' 'platform/pom.xml' > "${tmp}/subpom.txt"
   printf '%s\n' 'scripts/other-unrelated.sh' > "${tmp}/other.txt"
   : > "${tmp}/empty.txt"
@@ -289,6 +295,7 @@ run_self_test() {
   check "收敛判据脚本自身改动" "RELEVANT" "$(judge "${tmp}/self.txt" | head -1)"
   check "ci.yml 本身改动" "RELEVANT" "$(judge "${tmp}/ciyml.txt" | head -1)"
   check "仓库根父 POM 改动" "RELEVANT" "$(judge "${tmp}/rootpom.txt" | head -1)"
+  check "仓库根 .dockerignore 改动（改写全部仓库根上下文）" "RELEVANT" "$(judge "${tmp}/dockerignore.txt" | head -1)"
   check "platform/ 下的 pom.xml（属 platform/ 面）" "RELEVANT" "$(judge "${tmp}/subpom.txt" | head -1)"
 
   echo "-- 判定：相似但不等价的路径不得误判为相关 --"
@@ -297,11 +304,16 @@ run_self_test() {
   printf '%s\n' 'docs/platform/notes.md' > "${tmp}/nested.txt"
   printf '%s\n' 'docs/pom.xml' > "${tmp}/docspom.txt"
   printf '%s\n' '.github/workflows/release.yml' > "${tmp}/otherwf.txt"
+  printf '%s\n' 'docs/.dockerignore' > "${tmp}/nestedignore.txt"
+  printf '%s\n' '.mvn/maven.config' 'scripts/setup-maven.sh' > "${tmp}/hostonly.txt"
   check "platform 前缀相似但不在 platform/ 下" "IRRELEVANT" "$(judge "${tmp}/prefix.txt" | head -1)"
   check "build-retry.sh.bak 不等于 build-retry.sh" "IRRELEVANT" "$(judge "${tmp}/suffix.txt" | head -1)"
   check "docs/platform/ 不是 platform/" "IRRELEVANT" "$(judge "${tmp}/nested.txt" | head -1)"
   check "docs/pom.xml 不是仓库根 pom.xml" "IRRELEVANT" "$(judge "${tmp}/docspom.txt" | head -1)"
   check "其它 workflow 文件不影响镜像构建" "IRRELEVANT" "$(judge "${tmp}/otherwf.txt" | head -1)"
+  check "docs/.dockerignore 不是仓库根 .dockerignore" "IRRELEVANT" "$(judge "${tmp}/nestedignore.txt" | head -1)"
+  # 宿主机侧专用的两样：.mvn 被根 .dockerignore 排除在构建上下文外；setup-maven.sh 只在 runner 上装 Maven
+  check ".mvn/maven.config 与 scripts/setup-maven.sh 只服务宿主机侧 mvn" "IRRELEVANT" "$(judge "${tmp}/hostonly.txt" | head -1)"
 
   echo "-- fail-closed：取数失败 / 清单为空必须倒向重建 --"
   check "空清单判为 RELEVANT（不是 IRRELEVANT）" "RELEVANT" "$(judge "${tmp}/empty.txt" | head -1)"
