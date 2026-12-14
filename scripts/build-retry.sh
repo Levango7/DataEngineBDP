@@ -14,8 +14,9 @@
 #   bash scripts/build-retry.sh docker build --build-arg "BASE_REGISTRY=$BASE_REGISTRY" -t x -f Df .
 #
 # 退出码（沿用 #86 的分类口径：一码一义，不再把两类失败混成一个 1）：
-#   0  构建成功（首次成功，换源重试后成功，或上游限流冷却重试后成功）
-#   1  构建失败，但失败与镜像源传输无关（代码/依赖/上下文等真失败）
+#   0  构建成功（首次成功，换源重试后成功，或上游限流 / 上游 404 冷却重试后成功）
+#   1  构建失败，但失败与镜像源传输无关（代码/依赖/上下文等真失败；含「Central 对已声明坐标回 404」
+#      且冷却重试耗尽后的失败——见 UPSTREAM_NOTFOUND_PATTERN，它不冒充限流）
 #   2  构建失败，且两次尝试都命中传输类签名 ⇒ 基础设施类（base 镜像源不可达）
 #   3  构建失败，且失败命中**上游依赖仓库限流**签名 ⇒ 非代码问题，但换源救不了
 #      （缺省不重试；设了 UPSTREAM_RATE_LIMIT_RETRIES 时先冷却重试，耗尽后仍是 3）
@@ -26,7 +27,8 @@
 #   BASE_REGISTRY_ACCEL      「加速器」宿主名，只有当前源等于它才换源重试，默认 docker.m.daocloud.io
 #   BASE_RETRY_LOG           把每次尝试的日志落盘到此前缀（默认不落盘），便于 CI 取证据
 #   BASE_HANG_TIMEOUT        单次构建的挂起超时秒数，默认 600（台账 #97）
-#   UPSTREAM_RATE_LIMIT_RETRIES       命中上游限流（Maven Central 429）后的冷却重试次数，默认 0（=不重试，保持原行为）
+#   UPSTREAM_RATE_LIMIT_RETRIES       命中上游限流（Maven Central 429）或「Central 对已声明坐标回 404」后的
+#                                    冷却重试次数，默认 0（=不重试，保持原行为）
 #   UPSTREAM_RATE_LIMIT_WAIT          每次冷却重试前等待的秒数，默认 120
 #   UPSTREAM_RATE_LIMIT_BREAKER_FILE  熔断标记文件，默认只在 CI 作业内启用（见下方 2026-12-13 增补）
 #
@@ -86,6 +88,23 @@ TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|
 # `unexpected status from HEAD request to <accel>/v2/...: 429 Too Many Requests`，
 # 那种换源**是有效的**，属传输类，不能落到这里。
 UPSTREAM_RATE_LIMIT_PATTERN='status code: 429'
+
+# 上游对「已声明坐标」回 404 的签名（2026-12-14 起；与上面的 429 分开处理）。
+#
+# 实证（两次，同一 job 名、同一句、都在 1.3 秒内失败）：
+#   Local E2E 的 Kind Smoke Test，镜像内 `mvn -B -q install -N`：
+#     job 151049540349（2026-12-13T11:41Z）与 job 151405955901（2026-12-14T05:04Z）
+#   报文：`Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1
+#   in central (https://repo.maven.apache.org/maven2)`——而该 POM 现查 200。
+#   本机状态码探针（404/410/403/429/503，Maven 3.9.9）证实：只有 404 会得到这句措辞
+#   （410/403/429/503 都是 `Could not transfer artifact … status code: N`）。
+#
+# 与 429 的差别：404 **也可能是坐标真写错**（版本号打错、发布线被挤出）。所以：
+#   · 打开 UPSTREAM_RATE_LIMIT_RETRIES 时，同样做「冷却后原参重试」（救上游瞬时异常）；
+#   · 但重试耗尽后按**依赖类**红（exit 1），不冒充「限流」（exit 3）——排查看得到两种可能。
+# 只认 `... in central (https://repo.maven.apache.org/maven2)` 的 Maven Central 措辞；
+# 镜像源的 `unexpected status ...: 404` 是内容类，仍在 TRANSPORT_PATTERN 之外、不走这里。
+UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ in central \(https://repo\.maven\.apache\.org/maven2\)'
 
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
@@ -185,7 +204,7 @@ main() {
       exit 64 ;;
   esac
 
-  local current first_log rc rl_n=0
+  local current first_log rc rl_n=0 rl_nf_n=0
   current="$(registry_in_args "$@")"
   log "本次构建的 base 镜像源：${current:-<未传 BASE_REGISTRY>}；传输类失败时的兜底源：${FALLBACK}"
 
@@ -218,10 +237,37 @@ main() {
     log "冷却重试 ${rl_n} 次后仍是上游限流 ⇒ 已落熔断标记，同一作业内后续构建不再冷却重试"
   fi
 
+  # 上游「查无此物」（Central 对已声明坐标回 404）的冷却重试（2026-12-14，第二次实证后加入）。
+  # 与 429 互斥（同一次构建只会命中其一）；同样原参重试、同样受熔断约束。
+  while [ "$rc" -ne 0 ] && [ "$rl_nf_n" -lt "$RATE_LIMIT_RETRIES" ] && [ ! -e "$RATE_LIMIT_BREAKER" ] \
+        && ! grep -qE "$TRANSPORT_PATTERN" "$first_log" 2>/dev/null \
+        && grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$first_log" 2>/dev/null; do
+    rl_nf_n=$((rl_nf_n + 1))
+    rm -f "$first_log"
+    log "构建失败命中「Central 对已声明坐标回 404」签名（Maven：Could not find artifact … in central）⇒ 可能是上游瞬时异常，也可能是坐标写错；冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl_nf_n}/${RATE_LIMIT_RETRIES} 次，不改 base 镜像源）"
+    if [ "$RATE_LIMIT_WAIT" -gt 0 ]; then
+      sleep "$RATE_LIMIT_WAIT"
+    fi
+    run_once "nf${rl_nf_n}" "$@"
+    rc=$RUN_RC
+    first_log="$RUN_LOG_PATH"
+  done
+
+  # 同样熔断：404 重试耗尽后仍是「查无此物」⇒ 不再让同作业内后续构建逐个付冷却等待
+  if [ "$rl_nf_n" -gt 0 ] && [ "$rl_nf_n" -ge "$RATE_LIMIT_RETRIES" ] && [ "$rc" -ne 0 ] \
+     && [ ! -e "$RATE_LIMIT_BREAKER" ] \
+     && ! grep -qE "$TRANSPORT_PATTERN" "$first_log" 2>/dev/null \
+     && grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$first_log" 2>/dev/null; then
+    touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true
+    log "冷却重试 ${rl_nf_n} 次后仍是「Central 回 404」⇒ 已落熔断标记，同一作业内后续构建不再冷却重试"
+  fi
+
   if [ "$rc" -eq 0 ]; then
     rm -f "$first_log"
     if [ "$rl_n" -gt 0 ]; then
       log "构建成功（上游限流冷却重试 ${rl_n} 次后）——这是一次真实的上游限流抖动，值得记一笔"
+    elif [ "$rl_nf_n" -gt 0 ]; then
+      log "构建成功（上游「查无此物」冷却重试 ${rl_nf_n} 次后）——Central 的这次 404 是瞬时异常，值得记一笔"
     else
       log "构建成功（首次尝试，重试 0 次）"
     fi
@@ -239,6 +285,13 @@ main() {
         log "构建失败命中上游依赖仓库限流签名（429）⇒ 非代码问题，换源无效故不换源（冷却重试已用 ${rl_n}/${RATE_LIMIT_RETRIES} 次；exit 3）；建议重跑"
       fi
       return 3
+    fi
+    # 「Central 对已声明坐标回 404」：可能是上游瞬时异常，也可能是坐标真写错。重试耗尽后按依赖类红
+    # （exit 1），不冒充限流；报文把两种可能都写出来，排查不必二选一猜。
+    if grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$first_log" 2>/dev/null; then
+      rm -f "$first_log"
+      log "构建失败命中「Central 对已声明坐标回 404」签名（Maven：Could not find artifact … in central）⇒ 可能是上游瞬时异常，也可能是坐标真写错；冷却重试已用 ${rl_nf_n}/${RATE_LIMIT_RETRIES} 次仍失败 ⇒ 按依赖类红（exit 1）：坐标本应存在则处置是重跑，否则修正坐标"
+      return 1
     fi
     rm -f "$first_log"
     log "构建失败但未命中传输类签名 ⇒ 代码/依赖类失败，不重试（exit 1）"
@@ -284,6 +337,8 @@ if [ -n "${STUB_COUNT_FILE:-}" ]; then
 fi
 # Maven Central 429 的原文（取自 job 149280250529）与传输类原文，供「先限流、后转性」的序列模式复用
 M429='[FATAL] Non-resolvable parent POM for com.levango7.dataenginebdp:dataenginebdp-parent:2.1.0-RC: Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)'
+# 2026-12-14：Central 对已声明坐标回 404 的原文（Kind Smoke Test 两次同句，job 151049540349 / 151405955901）
+M404='[FATAL] Non-resolvable parent POM for com.levango7.dataenginebdp:dataenginebdp-parent:2.1.0-RC: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 (absent): Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 in central (https://repo.maven.apache.org/maven2)'
 TLS='ERROR: failed to do request: Head "https://x/v2/...": net/http: TLS handshake timeout'
 case "${STUB_MODE:-ok}" in
   ok) echo "BUILD OK"; exit 0 ;;
@@ -296,6 +351,8 @@ case "${STUB_MODE:-ok}" in
   maven429once) if [ "$n" -eq 0 ]; then echo "$M429" >&2; exit 1; fi; echo "BUILD OK"; exit 0 ;;
   maven429thenCode) if [ "$n" -eq 0 ]; then echo "$M429" >&2; else echo "ERROR: COPY failed: file not found" >&2; fi; exit 1 ;;
   maven429thenTransport) if [ "$n" -eq 0 ]; then echo "$M429" >&2; else echo "$TLS" >&2; fi; exit 1 ;;
+  maven404) echo "$M404" >&2; exit 1 ;;
+  maven404once) if [ "$n" -eq 0 ]; then echo "$M404" >&2; exit 1; fi; echo "BUILD OK"; exit 0 ;;
   code) echo "ERROR: COPY failed: file not found" >&2; exit 1 ;;
   *) exit 1 ;;
 esac
@@ -387,6 +444,29 @@ STUB
     env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
   check "限流重试后转为传输类 ⇒ 走既有换源重试，仍失败 ⇒ 2" 2 $?
   check "共 3 次（首次限流 + 1 次冷却重试 + 1 次换源）" 3 "$(cat "$tmp/c429f" 2>/dev/null)"
+
+  # 2026-12-14（Kind Smoke Test 两次同句）：Central 对已声明坐标回 404——缺省仍是依赖类（1，不冒充限流）；
+  # 打开冷却重试时先救上游瞬时异常，耗尽后仍按依赖类红。
+  rm -f "$tmp/brk"; echo 0 >"$tmp/c404"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/c404" STUB_MODE=maven404 \
+    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "Central 404 缺省 ⇒ 1（依赖类，不冒充限流）" 1 $?
+  check "Central 404 缺省只尝试 1 次" 1 "$(cat "$tmp/c404" 2>/dev/null)"
+
+  rm -f "$tmp/brk"; echo 0 >"$tmp/c404b"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/c404b" STUB_MODE=maven404once \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "404 一次后恢复 + 冷却重试=2 ⇒ 0" 0 $?
+  check "确实尝试了 2 次（首次 + 1 次冷却重试）" 2 "$(cat "$tmp/c404b" 2>/dev/null)"
+  check "404 冷却重试也是原参重试（BASE_REGISTRY 没被改写）" "BASE_REGISTRY=docker.m.daocloud.io" \
+    "$(grep -m1 '^BASE_REGISTRY=' "$tmp/args" 2>/dev/null)"
+
+  rm -f "$tmp/brk"; echo 0 >"$tmp/c404c"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/c404c" STUB_MODE=maven404 \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "持续 404 + 冷却重试=2 ⇒ 1（依赖类，不是 3）" 1 $?
+  check "确实尝试了 3 次（首次 + 2 次冷却重试）" 3 "$(cat "$tmp/c404c" 2>/dev/null)"
+  check "404 耗尽后落熔断标记" present "$(present "$tmp/brk")"
 
   STUB_ARGS_FILE="$tmp/args" STUB_MODE=ok UPSTREAM_RATE_LIMIT_RETRIES=abc \
     bash "$0" "$tmp/stub.sh" --tag t 2>/dev/null
