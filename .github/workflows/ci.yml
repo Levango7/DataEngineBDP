@@ -304,10 +304,11 @@ jobs:
           java-version: '17'
           cache: 'maven'
 
-      - name: 安装 Maven 3.9
-        uses: stCarolas/setup-maven@v5
-        with:
-          maven-version: 3.9.9
+      # 2026-12-13（台账 #86 第三条腿）：改用仓内脚本安装。第三方 action 只对发行包做一次 GET，
+      # Maven Central 回 429 就直接红（job 150592336878：`Unexpected HTTP response: 429`，一行 Java
+      # 检查都没跑）。脚本自带重试 + Apache 归档兜底 + sha512 钉死，自测挂在 Bash Syntax Check。
+      - name: 安装 Maven 3.9.9（仓内脚本：重试 + 归档兜底 + sha512）
+        run: bash scripts/setup-maven.sh 3.9.9
 
       - name: 对每个 Java 组件执行 checkstyle:check + pmd:check
         run: |
@@ -318,9 +319,22 @@ jobs:
           fi
           # 先安装 parent POM（所有子模块的 <parent> 引用）
           if [ -f "pom.xml" ]; then
-            mvn install -B -N \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn \
-              || echo "::error::parent POM 安装失败，后续模块可能无法解析"
+            # 2026-12-14（台账 #86 第三条腿）：parent POM 安装失败原先只记 error 继续，公共库还会再各等一遍
+            # 重试预算——持续限流下本步白等两个约 6.5 分钟（2026-12-13 job 151081467515：15:27:36Z 起 parent
+            # 06:31 min 败于 429、随后 common-security 又 06:30 min 败于同一限流，13 分钟才出结论）。
+            # 这里辨认限流签名并提前结束；其它失败仍按原口径记 error 后继续（装配语义不变）。
+            parent_log="$(mktemp)"
+            if ( set -o pipefail; mvn install -B -N \
+              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn 2>&1 | tee "$parent_log" ); then
+              :
+            elif grep -q "status code: 429" "$parent_log"; then
+              echo "::error::parent POM 安装命中上游限流签名（Maven Central 429）且 .mvn/maven.config 的重试预算（12 次、约 6.5 分钟）已用尽 ⇒ 基础设施类，非代码问题，提前结束本作业；处置是重跑"
+              rm -f "$parent_log"
+              exit 1
+            else
+              echo "::error::parent POM 安装失败，后续模块可能无法解析"
+            fi
+            rm -f "$parent_log"
           fi
           fail_count=0
           while IFS= read -r pom; do
@@ -340,6 +354,14 @@ jobs:
             if out=$(mvn -f "$pom" checkstyle:check -B -q \
               -Dcheckstyle.config.location="$CHECKSTYLE_CFG" 2>&1); then
               echo "✓ $mod_name Checkstyle 通过"
+            elif echo "$out" | grep -q "status code: 429"; then
+              # 2026-12-13（台账 #86 第三条腿）：上游限流且重试预算已用尽 ⇒ 基础设施类，不是 lint 违规。
+              # 必须排在下一条「依赖 SNAPSHOT 未装配」之前：429 打断依赖解析时输出里同样有
+              # "Could not resolve dependencies"，排后面会被降级成警告，把一次外部限流说成装配机制问题。
+              # 本作业逐模块循环、不首败即停，继续跑只会让每个模块各等一遍预算，故提前结束。处置是重跑。
+              echo "$out" | tail -40
+              echo "::error::$mod_name Checkstyle 未能执行：Maven Central 限流（429）且 .mvn/maven.config 的重试预算已用尽 ⇒ 基础设施类，非代码问题，提前结束本作业；处置是重跑"
+              exit 1
             elif echo "$out" | grep -q "Could not resolve dependencies"; then
               echo "::warning::$mod_name Checkstyle 跳过：依赖 SNAPSHOT 未装配（job 装配机制，非代码问题）"
             else
@@ -446,6 +468,11 @@ jobs:
         run: |
           bash scripts/build-retry.sh --self-test
           bash scripts/compose-retry.sh --self-test
+
+      # 台账 #86 第三条腿（2026-12-13）：Maven 发行包安装脚本的自测。桩 HTTP 服务只听 127.0.0.1、
+      # 用假发行包，不联网、不装真 Maven；钉的是「429 会重试、404 才换源、校验和不符立即终止」。
+      - name: 自测 Maven 发行包安装脚本（setup-maven）
+        run: bash scripts/setup-maven.sh --self-test
 
       # 台账 #112：钉版外链预检的判据离线自测。
       # 2026-11-15 起是**四态**（OK / FAIL / DEGRADED / INCONCLUSIVE）且探测从 HEAD
@@ -1293,11 +1320,11 @@ jobs:
           java-version: '17'
           cache: 'maven'
 
-      - name: 安装 Maven 3.9
+      # 2026-12-13（台账 #86 第三条腿）：改用仓内脚本安装（重试 + Apache 归档兜底 + sha512 钉死），
+      # 本作业是 required 检查，不能被一次零重试的发行包下载打掉。
+      - name: 安装 Maven 3.9.9（仓内脚本：重试 + 归档兜底 + sha512）
         if: steps.converge.outputs.converge != 'true'
-        uses: stCarolas/setup-maven@v5
-        with:
-          maven-version: 3.9.9
+        run: bash scripts/setup-maven.sh 3.9.9
 
       - name: 发现并遍历所有 Java 组件（含 pom.xml）
         if: steps.converge.outputs.converge != 'true'
@@ -1328,9 +1355,22 @@ jobs:
           echo "============================================"
           # 先安装 parent POM（所有子模块的 <parent> 引用）
           if [ -f "pom.xml" ]; then
-            mvn install -B -N \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn \
-              || echo "::error::parent POM 安装失败，后续模块可能无法解析"
+            # 2026-12-14（台账 #86 第三条腿）：parent POM 安装失败原先只记 error 继续，公共库还会再各等一遍
+            # 重试预算——持续限流下本步白等两个约 6.5 分钟（2026-12-13 job 151081467515：15:27:36Z 起 parent
+            # 06:31 min 败于 429、随后 common-security 又 06:30 min 败于同一限流，13 分钟才出结论）。
+            # 这里辨认限流签名并提前结束；其它失败仍按原口径记 error 后继续（装配语义不变）。
+            parent_log="$(mktemp)"
+            if ( set -o pipefail; mvn install -B -N \
+              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn 2>&1 | tee "$parent_log" ); then
+              :
+            elif grep -q "status code: 429" "$parent_log"; then
+              echo "::error::parent POM 安装命中上游限流签名（Maven Central 429）且 .mvn/maven.config 的重试预算（12 次、约 6.5 分钟）已用尽 ⇒ 基础设施类，非代码问题，提前结束本作业；处置是重跑"
+              rm -f "$parent_log"
+              exit 1
+            else
+              echo "::error::parent POM 安装失败，后续模块可能无法解析"
+            fi
+            rm -f "$parent_log"
           fi
           # 多模块存在内部依赖链：
           #   common-security ← encaps-layer / sql-gateway / finops / infra-* 等
@@ -1352,9 +1392,11 @@ jobs:
             "platform/encaps-data/pom.xml" \
             "platform/sql-gateway/pom.xml"; do
             if [ -f "$lib_pom" ]; then
+              # 2026-12-13（台账 #86 第三条腿）：此处原带 -Dmaven.wagon.http.retryHandler.count=3 / interval=2000。
+              # 那是 Wagon 传输的参数名，Maven 3.9 默认传输下不生效（3.9.9 + 本机仓库桩实测：带上它，
+              # 前两次请求间隔仍是 5042ms 的上游默认；换成 aether 命名的对照组立刻是 2089ms）。
+              # 已删除；重试次数统一由仓库根 .mvn/maven.config 管（count=12，约 6.5 分钟）。
               mvn -f "$lib_pom" install -B -DskipTests -U \
-                -Dmaven.wagon.http.retryHandler.count=3 \
-                -Dmaven.wagon.http.retryHandler.interval=2000 \
                 -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn
               echo "✓ 已安装: $lib_pom"
             fi
@@ -1369,16 +1411,24 @@ jobs:
             echo "============================================"
             echo "  测试: $mod_name ($mod_dir)"
             echo "============================================"
-            if mvn -f "$pom" test -B -e \
-              -Dmaven.wagon.http.retryHandler.count=3 \
-              -Dmaven.wagon.http.retryHandler.interval=2000 \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn; then
+            # 2026-12-13（台账 #86 第三条腿）：mvn 输出过一份 tee 留底，失败时用来辨认「上游限流」。
+            # 子壳里显式开 pipefail：默认 shell（bash -e）不带它，否则这里判到的是 tee 的退码。
+            mvn_log="$(mktemp)"
+            if ( set -o pipefail; mvn -f "$pom" test -B -e \
+                 -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn 2>&1 | tee "$mvn_log" ); then
               echo "✓ $mod_name 测试通过"
+            elif grep -q "status code: 429" "$mvn_log"; then
+              # 上游限流且重试预算已用尽 ⇒ 基础设施类，不是测试失败。本作业逐模块循环、不首败即停：
+              # 继续跑只会让每个模块各等一遍预算（约 6.5 分钟）直到作业超时，故提前结束。处置是重跑。
+              echo "::error::$mod_name 构建命中上游限流签名（Maven Central 429），且 .mvn/maven.config 的重试预算（12 次、约 6.5 分钟）已用尽 ⇒ 基础设施类，非代码问题，提前结束本作业；处置是重跑"
+              rm -f "$mvn_log"
+              exit 1
             else
               echo "::error::$mod_name 测试失败"
 
               fail_count=$((fail_count + 1))
             fi
+            rm -f "$mvn_log"
           done < <(find platform -name pom.xml -not -path "*/target/*")
           if [ "$fail_count" -gt 0 ]; then
             echo "::error::共有 $fail_count 个 Java 组件测试失败"
@@ -2607,6 +2657,13 @@ jobs:
 
       - name: 对每个 Dockerfile 执行 docker build（仅验证，不 push）
         if: env.docker_skip != 'true' && steps.converge.outputs.converge != 'true'
+        # 台账 #86 第三条腿（2026-12-13）：镜像内的 mvn 吃不到 .mvn/maven.config 的重试参数，Maven Central
+        # 429 仍会在约 30 秒后放弃。打开 build-retry 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，
+        # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试），持续限流时最多多付约 5 分钟，不会把
+        # 90 分钟的作业预算拖成 cancelled。
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         run: |
           fail_count=0
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——
@@ -3618,9 +3675,21 @@ jobs:
         run: |
           # 先安装 parent POM（所有子模块的 <parent> 引用）
           if [ -f "pom.xml" ]; then
-            mvn install -B -N -q \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn \
-              || echo "::warning::parent POM 安装失败"
+            # 2026-12-14（台账 #86 第三条腿）：同 Java Build & Test——parent POM 安装辨认限流并提前结束，
+            # 不再让后续库/预热项各自再等一遍预算（本 job 预算只有 15 分钟，两个 6.5 分钟就顶到边）；
+            # 其它失败保持原「记 warning 继续」的容忍语义。
+            parent_log="$(mktemp)"
+            if ( set -o pipefail; mvn install -B -N -q \
+              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn 2>&1 | tee "$parent_log" ); then
+              :
+            elif grep -q "status code: 429" "$parent_log"; then
+              echo "::error::parent POM 安装命中上游限流签名（Maven Central 429）且 .mvn/maven.config 的重试预算（12 次、约 6.5 分钟）已用尽 ⇒ 基础设施类，非代码问题，提前结束本作业；处置是重跑"
+              rm -f "$parent_log"
+              exit 1
+            else
+              echo "::warning::parent POM 安装失败"
+            fi
+            rm -f "$parent_log"
           fi
           # 依赖序预装库模块（与 java-build-test 预装清单对齐，顺序不可颠倒）：
           # common-security → encaps-shared-model → encaps-layer → encaps-data → sql-gateway
@@ -3636,12 +3705,30 @@ jobs:
           done
           warm_fail=0
           warm_failed=()
+          # 2026-12-13（台账 #86 第三条腿）：.mvn/maven.config 把单次 mvn 的 429 重试预算放大到约 6.5 分钟。
+          # 本循环逐 pom 预热且不首败即停——持续限流时每个 pom 都会各等一遍预算（几十个 × 6.5 分钟）。
+          # 所以命中限流签名后，其余 pom 不再重试、直接计为「未预热」（账面照实，下面的警告行照出）。
+          warm_rate_limited=0
+          warm_log="$(mktemp)"
           while IFS= read -r pom; do
-            if ! mvn -f "$pom" dependency:resolve -B -q -DskipTests; then
+            if [ "$warm_rate_limited" -eq 1 ]; then
               warm_fail=$((warm_fail + 1))
               warm_failed+=("$pom")
+              continue
+            fi
+            warm_rc=0
+            mvn -f "$pom" dependency:resolve -B -q -DskipTests >"$warm_log" 2>&1 || warm_rc=$?
+            if [ "$warm_rc" -ne 0 ]; then
+              tail -n 40 "$warm_log"
+              warm_fail=$((warm_fail + 1))
+              warm_failed+=("$pom")
+              if grep -q "status code: 429" "$warm_log"; then
+                warm_rate_limited=1
+                echo "::warning::$pom 预热命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 其余 pom 不再逐个重试，直接计为未预热"
+              fi
             fi
           done < <(find platform design/planned -name pom.xml -not -path "*/target/*" 2>/dev/null)
+          rm -f "$warm_log"
           # 这里原本不计数：预热没热成也一声不响，后面 Trivy 自己去 Central 取依赖就撞 429，
           # 而日志里看不出"哪个 pom 没热上"。现在把它说出来（仍不判红——门禁由 SARIF 内容决定）。
           if [ "$warm_fail" -gt 0 ]; then
