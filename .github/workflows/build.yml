@@ -218,7 +218,9 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 JDK 17 (Temurin) + Maven 3.9
+      - name: 安装 JDK 17 (Temurin)（Maven 用 runner 预装版，版本未钉）
+        # 本轮 CI 环境红根治的顺带订正：步骤名原写「+ Maven 3.9」，实际只装了 JDK，Maven 用的是
+        # runner 预装版（版本随镜像漂移）。本批只订正名称与口径；要钉 Maven 版本得改走仓内安装脚本（另议）。
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'

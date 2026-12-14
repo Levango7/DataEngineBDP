@@ -161,7 +161,7 @@ graph LR
 ### 实时数仓
 
 - [x] **实时入仓**：Flink CDC → Iceberg V2 表（行级 upsert）实时入仓，延迟秒级。
-- [x] **流批一体**：同一份 Iceberg 表同时支撑批计算（Spark）与流计算（Flink），无需双份存储。
+- [x] **流批统一编排（执行分治）**：同一份 Iceberg 表同时支撑批计算（Spark，读固定 snapshot）与流计算（Flink，读最新 snapshot），无需双份存储。
 - [x] **实时 OLAP**：Doris 实时物化视图自动同步 Iceberg 变更，查询延迟毫秒级。
 - [x] **实时治理**：元数据 / 血缘 / 质量规则实时触发，治理闭环延迟从分钟级降至秒级。
 
