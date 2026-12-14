@@ -1,17 +1,23 @@
-﻿# T035 流批一体调度与统一入口
+﻿# T035 流批统一编排与统一入口（定义一体、执行分治）
 
 ## 第1章 概述
 
 ### 1.1 模块定位
 
-本模块是数据引擎大数据平台 V2.0 Phase 2 Batch 1b 的 T035 任务交付物，实现流批一体调度与统一入口。
+本模块是数据引擎大数据平台 V2.0 Phase 2 Batch 1b 的 T035 任务交付物，实现**流批统一编排**（同一 DAG 编排 Spark 批与 Flink 流，两个通道**分治执行**）与统一入口。
 
 ### 1.2 核心能力
 
 - **DolphinScheduler 流批统一编排**：扩展 DolphinScheduler DAG 节点类型，支持 Spark 批任务与 Flink 流任务在同一 DAG 编排
 - **Iceberg snapshot 隔离**：Iceberg 表 snapshot 隔离机制，Spark 批读固定 snapshot，Flink 流读最新 snapshot，数据一致
 - **BI 自动选择视图**：查询路由器根据查询模式（实时/离线）自动选择批快照视图或流最新视图
-- **Doris 物化视图集成**：与 Phase 1 T016 Doris 物化视图集成，物化视图自动刷新支持流批一体
+- **Doris 物化视图集成**：与 Phase 1 T016 Doris 物化视图集成，物化视图自动刷新支持批/流两种路径（Doris 侧能力）
+
+### 1.4 对外口径（台账 #122）
+
+- 统一表述：**「流批统一编排（定义一体、执行分治）」**——同一 DAG、两个执行通道（`SparkBatchTaskChannel` 批 / `FlinkStreamTaskChannel` 流 / `BatchPipelineTaskChannel` 管线），**同一 DAG 编排 ≠ 同一引擎执行**。
+- 产品级不使用「流批一体（单一引擎）」的表述；唯一例外是 Doris 物化视图（它的刷新确实同时覆盖批/流两种路径，主语是 Doris）。
+- 场景选档与反模式见 `docs/STREAM-BATCH-DECISION-TABLE.md`（L1–L4 + 9 档技术选型）。
 
 ### 1.3 技术栈
 
