@@ -94,6 +94,8 @@ sql-gateway:
     tables-path: ${SQL_GATEWAY_SEMANTIC_TABLES_PATH:}
     # 指标源（YAML：metrics 列表，name/expression/description；expression 引用逻辑列名）
     metrics-path: ${SQL_GATEWAY_SEMANTIC_METRICS_PATH:}
+    # join 关系源（YAML：joins 列表，left/right/type/left_key/right_key；声明逻辑表间关联）
+    joins-path: ${SQL_GATEWAY_SEMANTIC_JOINS_PATH:}
   backends:
     trino:
       url: ${TRINO_URL:http://trino-service:8080}
