@@ -94,6 +94,20 @@ public class SqlParserService {
     }
 
     /**
+     * 提取 SQL 涉及的所有表引用（表名 + 别名）。
+     *
+     * @param sql SQL 文本
+     * @return 表引用列表；解析失败返回空列表
+     */
+    public List<ASTNode.TableRef> extractTableRefs(String sql) {
+        try {
+            return parseAuto(sql).extractTableRefs();
+        } catch (SqlParseException e) {
+            return Collections.emptyList();
+        }
+    }
+
+    /**
      * 提取 SQL 涉及的所有列名。
      *
      * @param sql SQL 文本

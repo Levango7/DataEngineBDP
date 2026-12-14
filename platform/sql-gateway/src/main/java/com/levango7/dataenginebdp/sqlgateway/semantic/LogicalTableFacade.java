@@ -1,18 +1,21 @@
 package com.levango7.dataenginebdp.sqlgateway.semantic;
 
+import com.levango7.dataenginebdp.sqlgateway.parser.ASTNode;
 import com.levango7.dataenginebdp.sqlgateway.parser.SqlParserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * 逻辑表语义层门面：把查询 SQL 中的逻辑表名解析为物理表名，
- * 并展开指标名、重写列级语义名。
+ * 展开指标名，重写列级语义名，并对多表查询按表别名感知地
+ * 重写限定列引用。
  *
  * <p>业务方用逻辑表名与指标名查询，门面在 SQL 下发后端前完成
  * 逻辑名→物理名替换与指标展开，使下游 ABAC 守卫、行列级访问、
@@ -20,7 +23,7 @@ import java.util.regex.Pattern;
  *
  * <p>解析口径：</p>
  * <ul>
- *   <li>用 ANTLR4 解析提取 FROM/JOIN 表引用；</li>
+ *   <li>用 ANTLR4 解析提取 FROM/JOIN 表引用（含表别名）；</li>
  *   <li>整 token、大小写不敏感匹配逻辑名（{@code \b} 边界，
  *       防止 {@code sales.daily} 误命中 {@code sales.daily_backup}）；</li>
  *   <li>指标名展开为登记的聚合表达式（表达式引用逻辑列名，由列级重写统一解析）；</li>
@@ -30,50 +33,88 @@ import java.util.regex.Pattern;
  * </ul>
  *
  * <p>列级语义：逻辑表可登记列级映射（逻辑列名→物理列名），
- * 门面在表名重写后对命中的逻辑表做列名 token 重写。
- * 列重写与指标展开均字符串字面量感知（单引号字符串与双引号/反引号
+ * 门面在表名重写后对命中的逻辑表做列名 token 重写。</p>
+ *
+ * <p>跨表 join 语义：join 关系在语义模型中声明（{@link JoinRegistry}）；
+ * 门面解析 FROM/JOIN 建立「表别名→逻辑表」映射，对 SQL 中
+ * <b>限定列引用</b>（{@code 别名.逻辑列}）按所属逻辑表的列映射做
+ * 别名感知重写（解决同一逻辑列名跨表映射不同时的全局替换错误）；
+ * 未限定列名仍按全局 token 边界替换（边界如实保留）。声明关系被
+ * 实际 exercised 时登记日志。</p>
+ *
+ * <p>列级重写与指标展开均字符串字面量感知（单引号字符串与双引号/反引号
  * 标识符原样保留），逻辑列映射目标为空 ⇒ fail-closed（抛异常，不放行）。</p>
  *
- * <p>边界（如实登记）：列级重写与指标展开按全局 token 边界替换，
- * 不区分列所属表别名（同一逻辑列名跨表共享时按登记映射统一替换）；
- * 指标表达式不支持嵌套引用其他指标名；跨表 join 语义模型属后续刀。</p>
+ * <p>边界（如实登记）：未限定列名在多表共享逻辑列名时仍按全局映射替换
+ * （不区分表别名）；指标表达式不支持嵌套引用其他指标名；自动补 JOIN
+ * 与未限定 ON 键分侧重写属后续刀。</p>
  */
 @Component
 public class LogicalTableFacade {
 
     private static final Logger log = LoggerFactory.getLogger(LogicalTableFacade.class);
 
+    /** 限定列引用：限定符（可含 db 前缀的表名或别名）+ 列名（支持中文标识符）。 */
+    private static final Pattern QUALIFIED_COL = Pattern.compile(
+            "([\\p{L}_][\\p{L}\\p{N}_]*(?:\\.[\\p{L}_][\\p{L}\\p{N}_]*)*)\\."
+                    + "([\\p{L}_][\\p{L}\\p{N}_]*)");
+
     private final LogicalTableRegistry registry;
     private final MetricRegistry metricRegistry;
+    private final JoinRegistry joinRegistry;
     private SqlParserService sqlParser = new SqlParserService();
 
     @org.springframework.beans.factory.annotation.Autowired
     public LogicalTableFacade(LogicalTableRegistry registry,
-                              MetricRegistry metricRegistry) {
-        this(registry, metricRegistry, new SqlParserService());
+                              MetricRegistry metricRegistry,
+                              JoinRegistry joinRegistry) {
+        this(registry, metricRegistry, joinRegistry, new SqlParserService());
     }
 
-    /** 测试/直连构造（无指标注册表）。 */
+    /** 测试/直连构造（无指标/join 注册表）。 */
     public LogicalTableFacade(LogicalTableRegistry registry, SqlParserService sqlParser) {
-        this(registry, null, sqlParser);
+        this(registry, null, null, sqlParser);
     }
 
     /** 测试/直连构造（仅逻辑表注册表）。 */
     public LogicalTableFacade(LogicalTableRegistry registry) {
-        this(registry, null, new SqlParserService());
+        this(registry, null, null, new SqlParserService());
     }
 
     /** 测试/直连构造（含指标注册表）。 */
     public LogicalTableFacade(LogicalTableRegistry registry,
                               MetricRegistry metricRegistry,
                               SqlParserService sqlParser) {
+        this(registry, metricRegistry, null, sqlParser);
+    }
+
+    /** 测试/直连构造（含指标注册表，无 join 注册表）。 */
+    public LogicalTableFacade(LogicalTableRegistry registry,
+                              MetricRegistry metricRegistry) {
+        this(registry, metricRegistry, null, new SqlParserService());
+    }
+
+    /** 测试/直连构造（含 join 注册表）。 */
+    public LogicalTableFacade(LogicalTableRegistry registry,
+                              JoinRegistry joinRegistry,
+                              SqlParserService sqlParser) {
+        this(registry, null, joinRegistry, sqlParser);
+    }
+
+    /** 测试/直连构造（含指标与 join 注册表）。 */
+    public LogicalTableFacade(LogicalTableRegistry registry,
+                              MetricRegistry metricRegistry,
+                              JoinRegistry joinRegistry,
+                              SqlParserService sqlParser) {
         this.registry = registry;
         this.metricRegistry = metricRegistry;
+        this.joinRegistry = joinRegistry;
         this.sqlParser = sqlParser;
     }
 
     /**
-     * 解析 SQL 中的逻辑表名为物理表名，展开指标名，并做列级语义名重写。
+     * 解析 SQL 中的逻辑表名为物理表名，展开指标名，做列级语义名重写，
+     * 并对多表查询做别名感知的限定列引用重写。
      *
      * @param sql 原始查询 SQL
      * @return 重写后的 SQL；未激活或无逻辑表/指标命中时原样返回
@@ -98,6 +139,13 @@ public class LogicalTableFacade {
         if (tables == null || tables.isEmpty()) {
             return rewritten;
         }
+        Map<String, LogicalTable> qualifierMap = buildQualifierMap(rewritten);
+        if (!qualifierMap.isEmpty()) {
+            rewritten = rewriteQualifiedColumns(rewritten, qualifierMap);
+        }
+        if (joinRegistry != null && joinRegistry.isActive()) {
+            auditExercisedJoins(tables);
+        }
         boolean any = false;
         for (String table : tables) {
             LogicalTable logical = registry.find(table);
@@ -116,6 +164,99 @@ public class LogicalTableFacade {
             log.info("逻辑表语义层：已重写逻辑表引用（含指标展开与列级语义）");
         }
         return rewritten;
+    }
+
+    /** 建立「表别名/逻辑表名 → 逻辑表」映射（小写键）。 */
+    private Map<String, LogicalTable> buildQualifierMap(String sql) {
+        Map<String, LogicalTable> map = new java.util.LinkedHashMap<>();
+        for (ASTNode.TableRef ref : sqlParser.extractTableRefs(sql)) {
+            LogicalTable logical = registry.find(ref.name());
+            if (logical == null) {
+                continue;
+            }
+            if (ref.alias() != null && !ref.alias().isBlank()) {
+                map.put(ref.alias().toLowerCase(Locale.ROOT), logical);
+            }
+            map.putIfAbsent(ref.name().toLowerCase(Locale.ROOT), logical);
+        }
+        return map;
+    }
+
+    /**
+     * 对 SQL 中所有限定列引用 {@code 限定符.逻辑列} 按所属逻辑表的列映射
+     * 做别名感知重写（字符串字面量感知）。限定符未命中逻辑表时原样保留。
+     */
+    private static String rewriteQualifiedColumns(String sql,
+                                                   Map<String, LogicalTable> qualifierMap) {
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        int n = sql.length();
+        while (i < n) {
+            int next = nextLiteralStart(sql, i);
+            String seg = sql.substring(i, next);
+            Matcher m = QUALIFIED_COL.matcher(seg);
+            StringBuffer out = new StringBuffer();
+            while (m.find()) {
+                String qualifier = m.group(1);
+                String col = m.group(2);
+                LogicalTable table = qualifierMap.get(qualifier.toLowerCase(Locale.ROOT));
+                String replacement = null;
+                if (table != null) {
+                    String physical = table.columns().get(col.toLowerCase(Locale.ROOT));
+                    if (physical != null && !physical.isBlank()) {
+                        replacement = m.group(1) + "." + physical;
+                    }
+                }
+                if (replacement != null) {
+                    m.appendReplacement(out, Matcher.quoteReplacement(replacement));
+                }
+            }
+            m.appendTail(out);
+            sb.append(out);
+            if (next >= n) {
+                break;
+            }
+            char quote = sql.charAt(next);
+            int j = next + 1;
+            while (j < n) {
+                if (sql.charAt(j) == quote) {
+                    if (quote == '\'' && j + 1 < n && sql.charAt(j + 1) == '\'') {
+                        j += 2;
+                        continue;
+                    }
+                    j++;
+                    break;
+                }
+                j++;
+            }
+            sb.append(sql, next, j);
+            i = j;
+        }
+        return sb.toString();
+    }
+
+    /** 登记实际 exercised 的声明 join 关系（两逻辑表均在查询中出现）。 */
+    private void auditExercisedJoins(List<String> tables) {
+        for (JoinRelation rel : joinRegistry.all()) {
+            if (containsLogical(tables, rel.leftLogical())
+                    && containsLogical(tables, rel.rightLogical())) {
+                log.info("逻辑表语义层：join 关系 exercised {} ⟕ {} (type={}, {}={})",
+                        rel.leftLogical(), rel.rightLogical(),
+                        rel.joinType(), rel.leftKey(), rel.rightKey());
+            }
+        }
+    }
+
+    private static boolean containsLogical(List<String> tables, String logical) {
+        if (logical == null) {
+            return false;
+        }
+        for (String t : tables) {
+            if (logical.equalsIgnoreCase(t)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 展开 SQL 中的指标名为其聚合表达式（字符串字面量感知）。 */

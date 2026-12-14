@@ -165,6 +165,15 @@ public class ASTNode {
     }
 
     /**
+     * 表引用（表名 + 可选别名）。
+     *
+     * @param name  表名（可能含 db 前缀）
+     * @param alias 表别名；无别名时为 {@code null}
+     */
+    public record TableRef(String name, String alias) {
+    }
+
+    /**
      * 提取 SQL 涉及的所有表名（含 INSERT 目标表、CREATE 表名等）。
      *
      * <p>遍历整棵 AST，收集 {@link NodeType#TABLE} 节点的 {@code name} 属性，
@@ -176,6 +185,35 @@ public class ASTNode {
         Set<String> tables = new LinkedHashSet<>();
         collectTables(this, tables);
         return new ArrayList<>(tables);
+    }
+
+    /**
+     * 提取 SQL 涉及的所有表引用（表名 + 别名）。
+     *
+     * <p>遍历整棵 AST，收集 {@link NodeType#TABLE} 节点的 {@code name}
+     * 与 {@code alias} 属性；别名可空。</p>
+     *
+     * @return 表引用列表（保持插入顺序）
+     */
+    public List<TableRef> extractTableRefs() {
+        List<TableRef> refs = new ArrayList<>();
+        collectTableRefs(this, refs);
+        return refs;
+    }
+
+    private static void collectTableRefs(ASTNode node, List<TableRef> refs) {
+        if (node == null) {
+            return;
+        }
+        if (node.type == NodeType.TABLE) {
+            String name = node.getString("name");
+            if (name != null && !name.isEmpty()) {
+                refs.add(new TableRef(name, node.getString("alias")));
+            }
+        }
+        for (ASTNode child : node.children) {
+            collectTableRefs(child, refs);
+        }
     }
 
     private static void collectTables(ASTNode node, Set<String> tables) {
