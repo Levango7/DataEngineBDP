@@ -16,8 +16,8 @@
 | B-7 | 12 骨架 + 4 dormant 组件仍占 chart 与 CI 矩阵（`platform/` 40 目录） | CI 107 作业/5h；读者把"有 chart"误读为"能用" | `ls platform \| wc -l` ≤ 12；`Chart.yaml` ≤ 40 | B2 | OPEN |
 | B-8 | APISIX values 声明 5 插件但 0 条路由绑定；其中 `keycloak-oidc` / `circuit-breaker` / `audit-log` 三个名字不在 APISIX 官方插件集（官方为 `openid-connect` / `api-breaker` / 无同名 log 插件） | 策略声明与生效不一致；若接入启用列表可能使 APISIX 启动失败 | 插件名全部可信（`scripts/check-apisix-plugins.py` 绿）+ B3 绑定 | B1/B3 | OPEN |
 | B-9 | registry `DeploymentManager.mock_mode=True`：不启容器即标 running 并伪造 endpoint | 假闭环，最容易被演示误导 | 目录删除（已降级为规划） | B2 | OPEN |
-| B-10 | 主树 `F:/Nexus/DataEngineBDP` 有 193 项已暂存改动，归属未定 | 工作成果有丢失风险；分支无法回归 main | 暂存改动分类提交或显式丢弃，`git status` 干净 | 人工 | OPEN |
-| B-11 | 47 个孤儿 checkout（`.git` 指针断、git 不可用，无法判断是否有未提交成果）+ 4 个普通目录；677 分支（远程 438 / 本地 239，300 已合并） | 仓库卫生崩坏；孤儿副本可能占数十 GB 且藏有未提交成果 | worktree 元数据已 prune（49→2）；分支清单已出（本地 189 / 远程 299）；孤儿逐个 repair 后确认再删 | B1 | PARTIAL |
+| B-10 | 主树 `F:/Nexus/DataEngineBDP` 有 193 项已暂存改动，归属未定 | 工作成果有丢失风险；分支无法回归 main | 对账结论：暂存内容是 **origin/main 的同源快照**（工作区文件反而是旧 HEAD 版本），直接提交会在落后 210 提交的父节点上造准重复提交 ⇒ 已落为分支 `wip/staged-snapshot-20261214`（commit `a9543a9d`）；主树已 `git reset` 并回到 `feat/llmops-version-register-ui`，`git status --porcelain` = **0**；23 MB 构建产物 `release-go-binaries/` 移出至 `_trash/`（非仓库内容，可还原） | B1 | DONE |
+| B-11 | 47 个孤儿 checkout + 4 个普通目录；677 个分支（远程 438 / 本地 239，300 已合并） | 仓库卫生崩坏；盲删有丢掉未提交成果的风险 | 已查明根因：目录内 `.git` 存的是 **Windows 绝对路径**（`F:/Nexus/...`），WSL 无法解析 ⇒ 上一条"指针断、git 不可用"的判断需修正（Windows 端可能一直是可用的）。已改为两阶段安全脚本（阶段 A 用 origin/main 干净副本逐文件对账、有差异则抢救补丁；阶段 B 只删零差异目录，并加 HEAD 祖先守卫）。**脚本已落地，执行被执行环境中断（shell 返回编码异常），尚未实际删除任何目录** | B1 | PARTIAL |
 | B-12 | 模块数五套口径（49/47/42/42/39）同时出现在对外文档 | 表述成本高，易被读成数字注水 | README 内模块数只出现 `verified_components` 一个值 | B0 | OPEN |
 | B-13 | 对外文档 24 条无证据完成度断言（README/ROADMAP/component-maturity/环境验证状态） | 系统性高估完成度，审查方据此误判 | `check-completion-claims.py --ratchet` 违规数逐批下降至 0 | B0 | OPEN |
 | B-14 | 台账曾为单文件 1.34 MB / 772 行，单条（#89）上万字不可操作 | 新人无法判断"今天卡在哪" | 拆为 blocking（≤20 项）+ archive；预算门禁 | B1 | DONE |

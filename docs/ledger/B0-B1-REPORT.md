@@ -153,3 +153,55 @@ bash scripts/hygiene/prune-branches.sh
 > **B2 起，`platform/` 只允许减、不允许加。**
 > 新增能力一律先进 `design/planned/`，跑通一条端到端链路后才允许进 `platform/`，并在 `STATUS.yaml` 注册。
 > 这是防止"再次铺宽"的唯一结构性约束 —— 判据会筛出不该存在的目录，制度会阻止新目录回来。
+
+---
+
+## 七、B1 两项收尾处置的结果（2026-12-14 晚）
+
+### 1. 主树 193 项暂存改动 —— 已完成
+
+**先做了一件事：不直接提交，而是先对账。** 对账结果推翻了"这是未合入的新工作"的假设：
+
+- `git diff --cached`（HEAD→索引）把这些行显示为**新增**（ci.yml 的采集层契约门禁、README 的选项机制注记、`LogicalTableFacade` 的列级与指标语义等）；
+- `git diff origin/main`（main→工作区）把**同样的行显示为删除**。
+
+即：**索引 = origin/main，工作区文件 = 旧 HEAD 版本**。这批暂存是"索引比工作区新"，不是新功能。直接提交会在落后 **210 个提交**的父节点上制造一个**准重复提交**，后续合并必然冲突。
+
+**处置**：
+- 新建分支 `wip/staged-snapshot-20261214`，把索引原样存为一个提交 `a9543a9d`，**内容零损失、零污染主线**（内容在 origin/main 完整存在，该分支随时可删）；
+- 回到 `feat/llmops-version-register-ui`，`git reset` 清暂存；
+- 验证：`git status --porcelain | wc -l` → **0**；
+- 未跟踪的 23 MB 构建产物 `release-go-binaries/` 移出至 `_trash/release-go-binaries-20261214`（非仓库内容，可还原）。
+
+台账 `B-10` 已置 **DONE**。
+
+### 2. 47 个孤儿 checkout —— **部分完成，执行被环境中断**
+
+**根因查清了，并修正了先前的判断**：这些目录里的 `.git` 文件存的是 **Windows 绝对路径**（`F:/Nexus/DataEngineBDP/.git/worktrees/<name>`），在 WSL 下无法解析 ⇒ `git worktree repair` 报错 "unable to locate repository"，`git -C <dir> status` 报 "not a git repository"。
+
+**这不代表目录损坏** —— 在 Windows 端这些 worktree 可能一直是可用的。所以先前"指针断、git 不可用、无法判断是否有未提交成果"的表述，应修正为"**WSL 下无法用 git 识别**"。据此**没有删除任何一个目录**。
+
+已落地的替代方案（`scripts/hygiene/repair-orphan-worktrees.sh`），两阶段、默认不破坏：
+
+- **阶段 A（只读 + 抢救）**：把 `origin/main` 落地成干净副本，逐目录做**逐文件对账**；零差异的判为重复副本，存在差异的生成补丁到 `_salvage/` 并保留目录；
+- **阶段 B（`--apply`）**：仅删除被阶段 A 证实为**零差异**的目录，并加一道守卫 —— 删除前校验该目录 HEAD 是 `origin/main` 的祖先，否则先把独有提交建成 `salvage/<name>` 分支并跳过删除。
+
+**阻塞原因（如实登记）**：执行阶段 A 时执行环境整体失效 —— 连 `echo test` 都返回编码异常（`Bash/Service/E_UNEXPECTED`），脚本与重定向均无法运行，`_salvage/phaseA.log` 未产生。**没有任何目录被删除，没有任何改动被抢救**（`_salvage/` 下只有上一版脚本跑出的 2 行报告）。
+
+**恢复后请按此顺序执行**（脚本默认 dry-run，`--apply` 才删）：
+
+```bash
+# 1. 先看分诊结果（不删任何东西）
+bash scripts/hygiene/repair-orphan-worktrees.sh
+
+# 2. 人工抽查有差异的目录与补丁
+ls /mnt/f/Nexus/_salvage/*.patch
+
+# 3. 确认零差异清单无误后，再执行删除
+bash scripts/hygiene/repair-orphan-worktrees.sh --apply
+
+# 4. 清理干净副本
+git worktree remove --force /mnt/f/Nexus/_clean-origin-main
+```
+
+台账 `B-11` 置 **PARTIAL**（脚本与守卫已就位，删除动作未执行）。
