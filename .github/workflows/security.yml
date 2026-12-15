@@ -609,6 +609,9 @@ jobs:
           fi
 
       - name: 启动被测服务
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         if: steps.zap_check.outputs.skip != 'true' && steps.converge.outputs.converge != 'true'
         working-directory: tests/integration
         run: |
