@@ -69,6 +69,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 启动 docker-compose 后端栈（失败直接阻断）
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         working-directory: tests/integration
         # 与 ci.yml integration-test 相同的门禁语义：栈起不来则 E2E 无意义，硬失败不跳过；
         # --wait 等待全部 healthcheck 通过，--wait-timeout 兜底防止无限等待
@@ -196,6 +199,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 启动扩栈精简栈（encaps-layer + prometheus + 9 个 nightly-extra 服务）
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         working-directory: tests/integration
         # #397 给 Java 服务补的 mem_limit 是 cgroup 边界（JVM 不再按宿主机 ≈7GB 算堆），
         # 但仍不足以把 ~30 个容器的完整栈塞进标准 runner（本批 dispatch run 38015350893

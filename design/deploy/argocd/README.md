@@ -39,6 +39,7 @@ design/deploy/argocd/
 │   └── root-prod.yaml                 # prod 根 Application
 ├── applicationsets/
 │   └── platform-engines.yaml          # ApplicationSet 多环境批量生成
+├── applications-finops.yaml           # finops 子看板 opt-in Applications（台账 #85；不加入 kustomization）
 ├── kustomize/                         # Kustomize 环境分离
 │   ├── base/                          # 基础资源
 │   │   ├── kustomization.yaml

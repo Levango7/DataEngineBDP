@@ -172,14 +172,29 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+      - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
+        # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
+        #   python3 scripts/ci-push-converge.py --self-test
+        # 本作业是 2026-12-14 批补接的 5 个重活作业之一（台账 #102 残余ⓑ）：main push 上
+        # 若该 commit 是已合并 PR 的产物且 tree 与 PR 头一致、PR 侧 CI 已成功 ⇒ 跳过重活。
+        # fail-closed：任一取数异常 ⇒ 不收敛（照常执行）；收敛也在作业内部，结论照出。
+        id: converge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
+          grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
 
       - name: 安装 Python 3.11
+        if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-python@v7
         with:
           python-version: '3.11'
           cache: 'pip'
 
       - name: 安装 lint 工具集（版本锁定）
+        if: steps.converge.outputs.converge != 'true'
         # 唯一真源：requirements-lint.txt。原为不锁版本（pip install pylint black
         # isort flake8 mypy），CI 每次装当时最新版——工具一升级即造成全量重排
         # （black 切片补空格）或参数不兼容（pylint logging-format-style 取值移除），
@@ -187,6 +202,7 @@ jobs:
         run: pip install -r requirements-lint.txt -q
 
       - name: 对每个 Python 组件执行 lint
+        if: steps.converge.outputs.converge != 'true'
         run: |
           py_count=$(find platform -name pyproject.toml 2>/dev/null | wc -l)
           if [ "$py_count" -eq 0 ]; then
@@ -246,8 +262,22 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+      - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
+        # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
+        #   python3 scripts/ci-push-converge.py --self-test
+        # 本作业是 2026-12-14 批补接的 5 个重活作业之一（台账 #102 残余ⓑ）：main push 上
+        # 若该 commit 是已合并 PR 的产物且 tree 与 PR 头一致、PR 侧 CI 已成功 ⇒ 跳过重活。
+        # fail-closed：任一取数异常 ⇒ 不收敛（照常执行）；收敛也在作业内部，结论照出。
+        id: converge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
+          grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
 
       - name: 安装 Node.js 22
+        if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -255,6 +285,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: 安装依赖
+        if: steps.converge.outputs.converge != 'true'
         run: |
           if [ -f "package-lock.json" ]; then
             npm ci
@@ -263,15 +294,19 @@ jobs:
           fi
 
       - name: ESLint 检查（阻断）
+        if: steps.converge.outputs.converge != 'true'
         run: npm run lint
 
       - name: Prettier 格式检查（阻断）
+        if: steps.converge.outputs.converge != 'true'
         run: npx --no-install prettier --check "src/**/*.{ts,tsx,vue,js,jsx,css,scss,json,md}"
 
       - name: TypeScript 类型检查（阻断）
+        if: steps.converge.outputs.converge != 'true'
         run: npm run type-check
 
       - name: 设计契约门禁（对比度 AA + 契约同步 + 硬编码色棘轮）
+        if: steps.converge.outputs.converge != 'true'
         # 先跑夹具再跑真值：三条都必须"发现集非空"，否则角色令牌改名 / YAML 区块写坏
         # / 扫描路径写错会让门禁悄悄变成常绿摆设（本轮实测过：外部 wcag 工具直读
         # --ds-* 时解析到 0 组配对仍报 ALL PASS）。
@@ -296,8 +331,22 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+      - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
+        # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
+        #   python3 scripts/ci-push-converge.py --self-test
+        # 本作业是 2026-12-14 批补接的 5 个重活作业之一（台账 #102 残余ⓑ）：main push 上
+        # 若该 commit 是已合并 PR 的产物且 tree 与 PR 头一致、PR 侧 CI 已成功 ⇒ 跳过重活。
+        # fail-closed：任一取数异常 ⇒ 不收敛（照常执行）；收敛也在作业内部，结论照出。
+        id: converge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
+          grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
 
       - name: 安装 JDK 17 (Temurin)
+        if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
@@ -308,9 +357,11 @@ jobs:
       # Maven Central 回 429 就直接红（job 150592336878：`Unexpected HTTP response: 429`，一行 Java
       # 检查都没跑）。脚本自带重试 + Apache 归档兜底 + sha512 钉死，自测挂在 Bash Syntax Check。
       - name: 安装 Maven 3.9.9（仓内脚本：重试 + 归档兜底 + sha512）
+        if: steps.converge.outputs.converge != 'true'
         run: bash scripts/setup-maven.sh 3.9.9
 
       - name: 对每个 Java 组件执行 checkstyle:check + pmd:check
+        if: steps.converge.outputs.converge != 'true'
         run: |
           java_count=$(find platform -name pom.xml -not -path "*/target/*" | wc -l)
           if [ "$java_count" -eq 0 ]; then
@@ -999,13 +1050,28 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+      - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
+        # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
+        #   python3 scripts/ci-push-converge.py --self-test
+        # 本作业是 2026-12-14 批补接的 5 个重活作业之一（台账 #102 残余ⓑ）：main push 上
+        # 若该 commit 是已合并 PR 的产物且 tree 与 PR 头一致、PR 侧 CI 已成功 ⇒ 跳过重活。
+        # fail-closed：任一取数异常 ⇒ 不收敛（照常执行）；收敛也在作业内部，结论照出。
+        id: converge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
+          grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
 
       - name: 安装 Go
+        if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-go@v7
         with:
           go-version: '1.26.6'
 
       - name: 安装 JDK 17 + Maven
+        if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
@@ -1013,6 +1079,7 @@ jobs:
           cache: 'maven'
 
       - name: 安装 MySQL 客户端（Doris 探测前置；缺失不阻断）
+        if: steps.converge.outputs.converge != 'true'
         run: |
           if command -v mysql >/dev/null 2>&1; then
             echo "mysql 已安装"
@@ -1022,6 +1089,7 @@ jobs:
           fi
 
       - name: 运行 smoke-local.sh
+        if: steps.converge.outputs.converge != 'true'
         run: bash scripts/smoke-local.sh
 
   # ============================================================
@@ -2829,6 +2897,9 @@ jobs:
           fi
 
       - name: 启动 docker-compose 服务
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         if: env.it_skip != 'true' && steps.converge.outputs.converge != 'true'
         working-directory: tests/integration
         # 门禁收紧（2026-08-26）：compose 启动失败直接 exit 1 阻断 CI，不再置跳过标记；
@@ -3801,13 +3872,28 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+      - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
+        # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
+        #   python3 scripts/ci-push-converge.py --self-test
+        # 本作业是 2026-12-14 批补接的 5 个重活作业之一（台账 #102 残余ⓑ）：main push 上
+        # 若该 commit 是已合并 PR 的产物且 tree 与 PR 头一致、PR 侧 CI 已成功 ⇒ 跳过重活。
+        # fail-closed：任一取数异常 ⇒ 不收敛（照常执行）；收敛也在作业内部，结论照出。
+        id: converge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
+          grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
 
       - name: 安装CycloneDX
+        if: steps.converge.outputs.converge != 'true'
         run: |
           curl -sL https://github.com/CycloneDX/cyclonedx-cli/releases/latest/download/cyclonedx-linux-amd64 -o /usr/local/bin/cyclonedx
           chmod +x /usr/local/bin/cyclonedx
 
       - name: 生成Java SBOM
+        if: steps.converge.outputs.converge != 'true'
         run: |
           # 对 encaps-layer 模块生成 SBOM
           cd platform/encaps-layer
@@ -3816,6 +3902,7 @@ jobs:
           fi
 
       - name: 生成前端SBOM
+        if: steps.converge.outputs.converge != 'true'
         run: |
           cd frontend
           if [ -f package.json ]; then

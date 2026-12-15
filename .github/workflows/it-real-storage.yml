@@ -45,6 +45,9 @@ jobs:
         run: echo "REAL_STORAGE_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: 启动真实存储最小栈（base + real-storage override）
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         working-directory: tests/integration
         # 最小栈：只起 catalog + postgresql + rustfs（compose 自动带上依赖），
         # 不拉满 32 服务全栈——本泳道验证的是存储面真实贯通，省下的时长如实记入台账。
