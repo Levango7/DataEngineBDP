@@ -2897,6 +2897,9 @@ jobs:
           fi
 
       - name: 启动 docker-compose 服务
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '2'
+          UPSTREAM_RATE_LIMIT_WAIT: '120'
         if: env.it_skip != 'true' && steps.converge.outputs.converge != 'true'
         working-directory: tests/integration
         # 门禁收紧（2026-08-26）：compose 启动失败直接 exit 1 阻断 CI，不再置跳过标记；
