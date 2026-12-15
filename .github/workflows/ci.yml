@@ -2730,8 +2730,8 @@ jobs:
         # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试），持续限流时最多多付约 5 分钟，不会把
         # 90 分钟的作业预算拖成 cancelled。
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           fail_count=0
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——
@@ -2898,8 +2898,8 @@ jobs:
 
       - name: 启动 docker-compose 服务
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         if: env.it_skip != 'true' && steps.converge.outputs.converge != 'true'
         working-directory: tests/integration
         # 门禁收紧（2026-08-26）：compose 启动失败直接 exit 1 阻断 CI，不再置跳过标记；
