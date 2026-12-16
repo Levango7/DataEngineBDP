@@ -9,7 +9,7 @@
 |---|---|---|---|---|---|
 | B-1 | **网关路由从未生效**：`apisix-routes` ConfigMap 未被 Deployment 挂载（模板无任何 volume/mount），160 条路由与 ip-restriction 全为空转 | 网关只是装饰；多租户越权面完全敞开 | **已修**：产 standalone 正文 `files/apisix.yaml`（含 `#END`）+ subPath 挂载至 `conf/apisix.yaml` + `APISIX_STAND_ALONE`；limit-req 已绑全部非受限路由，真 APISIX 3.11 实测 8/8（洪泛 598/600 得 429）。**残余**：jwt 强制暂关——AK/SK 的 invoke 与管理端点共用 `/api/v1/apis/**`，前缀级路由无法只豁免前者 ⇒ 需更细粒度路由或 forward-auth | B1/B3 | PARTIAL |
 | B-2 | 四环境交付 1/4：`values/env/staging-{xinchuang,publiccloud,privatecloud}/` 仓库实际不存在 | "一套主代码四环境零改动"无真机证据；招标即失分 | 第二个环境真机部署 + `env-deploy-smoke-test.sh` 退出 0 + 链路报告 | B6 | OPEN |
-| B-3 | 端到端主链路无 ≤30 天证据：唯一 E2E 报告（2026-09-15）只到 Trino→PostgreSQL | 无法回答"今天能不能装一次"；`verified` 组件数为 0 | `scripts/e2e/run-chain.sh` 退出 0 且产出带时间戳报告 | B4 | OPEN |
+| B-3 | 端到端主链路曾无 ≤30 天证据：旧 E2E 报告（2026-09-15）只到 Trino→PostgreSQL | 无法回答"今天能不能装一次"；`verified` 组件数为 0 | **已达成**：`scripts/e2e/run-chain.sh` 退出 0 且产出带时间戳报告。实测两轮——完整模式起栈 112s（15 服务全 healthy）后 6/6 段通过；`--only` 复用栈 6/6。链路含**写→读回**（创建租户后读回同名）与**跨 3 服务**调用（encaps-layer / catalog / sql-gateway），并验证鉴权为拒绝优先（无 token 401）。报告：`reports/e2e/chain-20261217-044620.md` | B4 | DONE |
 | B-4 | 维护模式名存实亡：2026-10-03 后 1548 次提交中 237 条 `feat` | 口径与事实冲突，对外承诺不可信 | `docs/维护模式口径说明.md` 改为「冻结发版，允许纵深修」，或停止 feat | B0 | OPEN |
 | B-5 | 默认持久层 H2/SQLite，PostgreSQL 路径无 CI 覆盖 | 只能 demo，不能承压；数据可靠性无证据 | 核心 6 组件 PG 化 + `it-real-storage.yml` required 全绿 | B5 | OPEN |
 | B-6 | 覆盖率 Java ~44%/28%、Go ~45%、Py ~66%；门禁 40/18、30、55；GA 要求 85% | 门禁为"能过"而非"够用"，覆盖率债只增不减 | 门禁升至 50/35/65 并保持 3 个绿周 | B5 | OPEN |
