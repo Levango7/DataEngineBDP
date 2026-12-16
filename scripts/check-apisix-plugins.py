@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 APISIX_VALUES = REPO_ROOT / "design" / "deploy" / "charts" / "apisix" / "values.yaml"
-ROUTES_FILE = REPO_ROOT / "design" / "deploy" / "charts" / "apisix" / "templates" / "configmap-routes.yaml"
+STANDALONE_FILE = REPO_ROOT / "design" / "deploy" / "charts" / "apisix" / "files" / "apisix.yaml"
 LEDGER = REPO_ROOT / "docs" / "ledger" / "blocking.md"
 
 # APISIX 3.x 官方内置插件（常用子集；不在此集合即需人工验证 + 台账登记）
@@ -83,18 +83,18 @@ def declared_plugins() -> list[tuple[str, str]]:
     if APISIX_VALUES.is_file():
         values = yaml.safe_load(APISIX_VALUES.read_text(encoding="utf-8")) or {}
         _walk_plugin_lists(values, "values.yaml", out)
-    if ROUTES_FILE.is_file():
-        doc = yaml.safe_load(ROUTES_FILE.read_text(encoding="utf-8")) or {}
+    if STANDALONE_FILE.is_file():
+        raw = STANDALONE_FILE.read_text(encoding="utf-8")
         try:
-            routes = yaml.safe_load(doc["data"]["routes.json"])["routes"]
-        except (KeyError, TypeError):
+            routes = (yaml.safe_load(raw.replace("#END", "").rstrip()) or {}).get("routes") or []
+        except yaml.YAMLError:
             routes = []
         seen = set()
         for route in routes:
             for name in (route.get("plugins") or {}):
                 if name not in seen:
                     seen.add(name)
-                    out.append((name, "configmap-routes.yaml:route.plugins"))
+                    out.append((name, "files/apisix.yaml:route.plugins"))
     return out
 
 
@@ -124,10 +124,10 @@ def main() -> int:
             unknown.append((name, source))
 
     # 绑定态统计：声明 vs 实际挂到路由
-    document = yaml.safe_load(ROUTES_FILE.read_text(encoding="utf-8")) if ROUTES_FILE.is_file() else {}
+    raw = STANDALONE_FILE.read_text(encoding="utf-8") if STANDALONE_FILE.is_file() else ""
     try:
-        routes = yaml.safe_load(document["data"]["routes.json"])["routes"]
-    except (KeyError, TypeError):
+        routes = (yaml.safe_load(raw.replace("#END", "").rstrip()) or {}).get("routes") or []
+    except yaml.YAMLError:
         routes = []
     bound_names = {n for r in routes for n in (r.get("plugins") or {})}
     declared_names = {n for n, _ in entries if n in OFFICIAL_PLUGINS}

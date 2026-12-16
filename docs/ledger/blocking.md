@@ -7,14 +7,14 @@
 
 | # | 阻塞项 | 阻塞什么 | 出口（可证伪） | 批次 | 状态 |
 |---|---|---|---|---|---|
-| B-1 | 网关 203 条路由零认证、零限流：`configmap-routes.yaml` 中 `"plugins"` 出现 0 次 | 多租户越权、任何服务遗漏鉴权即公网可直连、无平台级限流 | 网关路由 `jwt-auth` + `limit-req` 绑定；契约测试断言无 token 全 401（白名单 4 条除外） | B3 | OPEN |
+| B-1 | **网关路由从未生效**：`apisix-routes` ConfigMap 未被 Deployment 挂载（模板无任何 volume/mount），160 条路由与 ip-restriction 全为空转 | 网关只是装饰；多租户越权面完全敞开 | **已修**：改产 standalone 正文 `files/apisix.yaml`（含 `#END`）+ subPath 挂载至 `conf/apisix.yaml` + `APISIX_STAND_ALONE=true`；limit-req 已绑全部非受限路由。真 APISIX 3.11 实测 8/8（洪泛 598/600 得 429）。**残余**：jwt-auth 需 token 带 `key` claim，平台现仅签 sub/tenantId/iss/exp ⇒ `enforce_jwt` 暂关（STATUS.yaml 开关），补 claim 即开 | B1/B3 | PARTIAL |
 | B-2 | 四环境交付 1/4：`values/env/staging-{xinchuang,publiccloud,privatecloud}/` 仓库实际不存在 | "一套主代码四环境零改动"无真机证据；招标即失分 | 第二个环境真机部署 + `env-deploy-smoke-test.sh` 退出 0 + 链路报告 | B6 | OPEN |
 | B-3 | 端到端主链路无 ≤30 天证据：唯一 E2E 报告（2026-09-15）只到 Trino→PostgreSQL | 无法回答"今天能不能装一次"；`verified` 组件数为 0 | `scripts/e2e/run-chain.sh` 退出 0 且产出带时间戳报告 | B4 | OPEN |
 | B-4 | 维护模式名存实亡：2026-10-03 后 1548 次提交中 237 条 `feat` | 口径与事实冲突，对外承诺不可信 | `docs/维护模式口径说明.md` 改为「冻结发版，允许纵深修」，或停止 feat | B0 | OPEN |
 | B-5 | 默认持久层 H2/SQLite，PostgreSQL 路径无 CI 覆盖 | 只能 demo，不能承压；数据可靠性无证据 | 核心 6 组件 PG 化 + `it-real-storage.yml` required 全绿 | B5 | OPEN |
 | B-6 | 覆盖率 Java ~44%/28%、Go ~45%、Py ~66%；门禁 40/18、30、55；GA 要求 85% | 门禁为"能过"而非"够用"，覆盖率债只增不减 | 门禁升至 50/35/65 并保持 3 个绿周 | B5 | OPEN |
 | B-7 | 资产收窄：karmada 域 + 5 个 enabled:false 骨架已迁出（`platform/` 40→36，骨架 9→4） | CI 107 作业/5h；"有 chart"被误读为"能用" | **已完成**：karmada 整域退役；llmops/ml-platform/llm-gateway(含 evaluation)/vector-engine/knowledge-engine 移入 `design/planned/b2c/`，逐轮清 umbrella/dependabot/compose/conftest/e2e/perf/k3s/告警/workflow 后六门禁全绿。**待决策**：master-data/data-standard/operations-api（umbrella `enabled:true`，已部署能力，搬走即功能退化）；industry-templates（9 套模板 chart 有 P-05 运行中门禁，搬走即删证据） | B2 | PARTIAL |
-| B-8 | APISIX values 声明 5 插件但 0 条路由绑定；其中 `keycloak-oidc` / `circuit-breaker` / `audit-log` 三个名字不在 APISIX 官方插件集（官方为 `openid-connect` / `api-breaker` / 无同名 log 插件） | 策略声明与生效不一致；若接入启用列表可能使 APISIX 启动失败 | 插件名全部可信（`scripts/check-apisix-plugins.py` 绿）+ B3 绑定 | B1/B3 | OPEN |
+| B-8 | APISIX values 声明 5 插件，其中 3 个非官方名（`keycloak-oidc` / `circuit-breaker` / `audit-log`）且 0 条路由绑定 | 策略声明与生效不一致；接入启用列表可能启动失败 | **已修**：values 只留官方 2 项（limit-req / prometheus），三个非官方名删除；`check-apisix-plugins.py` 绿（声明 4 项、实际绑定 2 项）；limit-req 已绑全部非受限路由并有运行时 429 证据 | B1/B3 | DONE |
 | B-9 | registry `DeploymentManager.mock_mode=True`：不启容器即标 running 并伪造 endpoint | 假闭环，最容易被演示误导 | 目录删除（已降级为规划） | B2 | OPEN |
 | B-10 | 主树 `F:/Nexus/DataEngineBDP` 有 193 项已暂存改动，归属未定 | 工作成果有丢失风险；分支无法回归 main | 对账结论：暂存内容是 **origin/main 的同源快照**（工作区文件反而是旧 HEAD 版本），直接提交会在落后 210 提交的父节点上造准重复提交 ⇒ 已落为分支 `wip/staged-snapshot-20261214`（commit `a9543a9d`）；主树已 `git reset` 并回到 `feat/llmops-version-register-ui`，`git status --porcelain` = **0**；23 MB 构建产物 `release-go-binaries/` 移出至 `_trash/`（非仓库内容，可还原） | B1 | DONE |
 | B-11 | 47 个孤儿 checkout + 4 个普通目录；677 个分支（远程 438 / 本地 239，300 已合并） | 仓库卫生崩坏；盲删有丢掉未提交成果的风险 | 已查明根因：`.git` 存 **Windows 绝对路径**，WSL 不可解析 ⇒ 真实 HEAD/index 随元数据删除而丢失，**无法确定基线**。实测"拿 origin/main 对账"生成 89k~103k 行补丁（全是历史漂移，非未提交改动）⇒ 该方案作废。改用**可回收归档**（整目录 mv 到 `_trash/worktrees-<日期>/`，同盘秒级、可 `--restore` 还原）：`scripts/hygiene/archive-orphan-worktrees.sh`。**尚未执行，47 个目录仍在原处** | B1 | PARTIAL |

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -8,7 +9,8 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 GENERATOR = REPO / "scripts" / "gen-apisix-routes.py"
-CONFIGMAP = REPO / "design" / "deploy" / "charts" / "apisix" / "templates" / "configmap-routes.yaml"
+STANDALONE_FILE = REPO / "design" / "deploy" / "charts" / "apisix" / "files" / "apisix.yaml"
+CHARTS_TEMPLATE = REPO / "design" / "deploy" / "charts" / "apisix" / "templates" / "configmap-routes.yaml"
 CHART_VALUES = REPO / "design" / "deploy" / "charts" / "apisix" / "values.yaml"
 
 
@@ -20,6 +22,10 @@ def generator():
     spec.loader.exec_module(module)
     return module
 
+
+def _load_standalone(raw: str) -> dict:
+    """解析 standalone 配置正文（去掉末尾 #END 终止符）。"""
+    return yaml.safe_load(raw.replace("#END", "").rstrip())
 
 def _route_nodes(routes: list[dict]) -> dict[str, dict]:
     by_uri = {route["uri"]: route for route in routes}
@@ -141,8 +147,9 @@ def test_production_generator_and_configmap_cover_every_exact_prefix(generator) 
         assert by_uri[uri]["upstream"]["nodes"] == {f"{target}:{chart_ports[target]}": 1}
 
     # B2-b 方案一：karmada/failover 前缀已随域退役落入 unmapped，不再生成路由。
-    document = yaml.safe_load(CONFIGMAP.read_text(encoding="utf-8"))
-    assert yaml.safe_load(document["data"]["routes.json"]) == {"routes": routes}
+    raw = STANDALONE_FILE.read_text(encoding="utf-8")
+    live = _load_standalone(raw)
+    assert live["routes"] == routes
 
 
 def test_chart_uses_runtime_validated_apisix_debian_image() -> None:
@@ -170,24 +177,79 @@ def test_restricted_states_are_not_publicly_exposed(generator) -> None:
         assert "0.0.0.0/0" not in whitelist, f"{chart} 白名单含 0.0.0.0/0，等于未限制"
 
     # 非受限 chart 不得被加上限制（否则会把已验证服务误挡在公网外）
-    assert not generator.route_plugins("sql-gateway"), "partial 组件不应被 ip-restriction 限制"
-    assert not generator.route_plugins("__unknown_chart__"), "未知 chart 不应被静默限制"
+    # B3：非受限组件不再是"零插件" —— 必须带 limit-req；受限组件不得带 limit-req。
+    partial = generator.route_plugins("sql-gateway")
+    assert "limit-req" in partial, "非受限组件必须绑定 limit-req（B3）"
+    assert "ip-restriction" not in partial, "partial 组件不应被 ip-restriction 限制"
+    unknown = generator.route_plugins("__unknown_chart__")
+    assert "ip-restriction" not in unknown, "未知 chart 不应被静默限制"
 
 
 def test_production_configmap_binds_plugins_for_restricted_charts_only(generator) -> None:
     """生产生成物里，插件绑定必须与 STATUS.yaml 策略逐条一致（防手工改回）。"""
-    document = yaml.safe_load(CONFIGMAP.read_text(encoding="utf-8"))
-    routes = yaml.safe_load(document["data"]["routes.json"])["routes"]
+    raw = STANDALONE_FILE.read_text(encoding="utf-8")
+    live = _load_standalone(raw)
+    routes = live["routes"]
 
-    bound, unbound = [], []
+    restricted_bound, unrestricted_without_limit = [], []
     for route in routes:
-        chart = route["upstream"]["nodes"].popitem()[0].rsplit(":", 1)[0]
-        (bound if route.get("plugins") else unbound).append(chart)
+        chart = next(iter(route["upstream"]["nodes"])).rsplit(":", 1)[0]
+        plugins = route.get("plugins") or {}
+        if "ip-restriction" in plugins:
+            restricted_bound.append(chart)
+        elif "limit-req" not in plugins:
+            unrestricted_without_limit.append(route["uri"])
 
-    assert bound, "生产路由一条插件都没绑 —— B1 暴露策略未落到生成物"
-    assert set(bound) <= generator.RESTRICTED_CHARTS, (
-        f"有非受限 chart 被绑了插件：{sorted(set(bound) - generator.RESTRICTED_CHARTS)}"
+    assert restricted_bound, "受限 chart 一条 ip-restriction 都没绑 —— B1 暴露策略未落到生成物"
+    assert set(restricted_bound) <= generator.RESTRICTED_CHARTS, (
+        f"有非受限 chart 被绑了 ip-restriction：{sorted(set(restricted_bound) - generator.RESTRICTED_CHARTS)}"
     )
-    assert set(unbound) & generator.RESTRICTED_CHARTS == set(), (
-        f"有受限 chart 未绑插件：{sorted(set(unbound) & generator.RESTRICTED_CHARTS)}"
+    assert not unrestricted_without_limit, (
+        f"有非受限路由没绑 limit-req（B3）：{unrestricted_without_limit[:5]}"
     )
+
+
+def test_standalone_config_loads_consumers_and_terminates(generator) -> None:
+    """B3：生成物必须是真能被 APISIX standalone 加载的形态（本文件头部的三条硬约束）。"""
+    raw = STANDALONE_FILE.read_text(encoding="utf-8")
+
+    assert raw.rstrip().endswith("#END"), "standalone 配置必须以 #END 结尾，否则 APISIX 拒绝加载"
+
+    live = _load_standalone(raw)
+    consumers = live["consumers"]
+    assert consumers, "缺少 consumers —— jwt-auth 无 consumer 可用"
+
+    consumer = consumers[0]
+    # 实测约束①：APISIX 对 username 强制 ^[a-zA-Z0-9_]+$
+    assert re.fullmatch(r"[a-zA-Z0-9_]+", consumer["username"]), (
+        f"consumer.username 不满足 APISIX 的 ^[a-zA-Z0-9_]+$：{consumer['username']}"
+    )
+    auth = consumer["plugins"]["jwt-auth"]
+    # 实测约束②：jwt-auth 的 key 是**标识符**，HMAC 密钥在 secret 字段
+    # （容器内 plugins/jwt-auth.lua 的 get_secret() 只读 conf.secret）
+    assert "key" in auth and "secret" in auth, "jwt-auth 必须同时给出 key（标识符）与 secret（HMAC 密钥）"
+    assert auth["algorithm"] == "HS256"
+    # 生成物里必须是标记值：密钥由 chart 渲染期以 required 注入，绝不写死进仓库
+    assert auth["secret"] == "__B3_JWT_SECRET__", (
+        f"consumer.secret 应是 __B3_JWT_SECRET__ 标记（渲染期注入），实际 {auth['secret']!r}"
+    )
+    # 模板必须做替换且用 required（fail-closed），否则标记会被原样下发到网关
+    tpl = CHARTS_TEMPLATE.read_text(encoding="utf-8")
+    assert "replace \"__B3_JWT_SECRET__\"" in tpl, "configmap-routes.yaml 未做密钥替换"
+    assert "required" in tpl, "密钥注入必须是 required（fail-closed），否则可能下发空密钥"
+    assert auth["key"] == generator.CONSUMER_KEY
+
+
+def test_jwt_enforcement_follows_status_switch(generator) -> None:
+    """B3：jwt-auth 是否绑到路由必须与 STATUS.yaml 的开关一致（唯一事实源）。"""
+    raw = STANDALONE_FILE.read_text(encoding="utf-8")
+    routes = _load_standalone(raw)["routes"]
+
+    for route in routes:
+        plugins = route.get("plugins") or {}
+        if "ip-restriction" in plugins:
+            continue
+        assert ("jwt-auth" in plugins) is generator.ENFORCE_JWT, (
+            f"{route['uri']} 的 jwt-auth 绑定（{('jwt-auth' in plugins)}）"
+            f"与 STATUS gateway.auth.enforce_jwt（{generator.ENFORCE_JWT}）不一致"
+        )

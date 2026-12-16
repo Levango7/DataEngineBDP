@@ -746,7 +746,7 @@ jobs:
 
       - name: APISIX 生产路由与代码前缀一致性（防"生产 404"）
         # 历史缺陷：APISIX 只配了 4 条路由，其余 40+ 前缀在生产网关后不可达，
-        # 而本地开发用 vite 代理所以看不出来。本校验确保 routes.json 由代码前缀生成且不漂移。
+        # 而本地开发用 vite 代理所以看不出来。本校验确保 chart 的 files/apisix.yaml 由代码前缀生成且不漂移。
         run: python3 scripts/gen-apisix-routes.py --check
 
       # ---------------- B0/B1 基线与预算门禁（2026-12-14） ----------------
@@ -1230,6 +1230,7 @@ jobs:
           # 掩盖了 fail-fast；本 PR 刷新 vendored 包后暴露，属预期的收紧。
           helm template sq design/deploy/charts/dataenginebdp-umbrella \
             --set catalog.auth.jwtSigningKey=ci-smoke-only-value-0123456789abcdef \
+            --set apisix.auth.jwtSigningKey=ci-smoke-only-value-0123456789abcdef \
             > /tmp/umbrella-rendered.yaml
 
           echo "=== 提取自研镜像（ghcr.io/levango7/sq-*） ==="

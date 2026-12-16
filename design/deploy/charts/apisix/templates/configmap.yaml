@@ -5,9 +5,18 @@ metadata:
   labels:
     {{- include "apisix.labels" . | nindent 4 }}
 data:
+  # B3：只把**标量**搬成环境变量。此前 range 遍历 .Values.config 时把
+  # etcd / gateway / plugins / ingressController 这些嵌套 map 也 toString 成
+  # "map[...]"，在容器里变成一批同名垃圾 env（APISIX 不读、排障时误导）。
+  # 这些声明式结构由 values 承载，不应伪装成环境变量。
+  # 注：Sprig 的 kindOf 对字符串返回 "string" 而非 "scalar"，故用排除法。
   {{- range $key, $val := .Values.env }}
+  {{- if and (not (kindIs "map" $val)) (not (kindIs "slice" $val)) }}
   {{ $key }}: {{ $val | toString | quote }}
   {{- end }}
+  {{- end }}
   {{- range $key, $val := .Values.config }}
+  {{- if and (not (kindIs "map" $val)) (not (kindIs "slice" $val)) }}
   {{ $key }}: {{ $val | toString | quote }}
+  {{- end }}
   {{- end }}

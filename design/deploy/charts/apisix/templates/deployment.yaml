@@ -47,6 +47,13 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "apisix.configmapName" . }}
+          # B3：把生成的路由挂进 standalone 配置路径。此前 apisix-routes ConfigMap
+          # 从头到尾没有被任何模板引用 ⇒ 160 条路由与 B1 的 ip-restriction 全部空转。
+          volumeMounts:
+            - name: routes
+              mountPath: /usr/local/apisix/conf/apisix.yaml
+              subPath: apisix.yaml
+              readOnly: true
           {{- if .Values.probes.liveness.enabled }}
           livenessProbe:
             httpGet:
@@ -80,3 +87,12 @@ spec:
                 - {{ . }}
 {{- end }}
 {{- end }}
+      # B3：路由配置文件卷（与上面 volumeMounts 配合，subPath 只覆盖单个文件，
+      # 不遮蔽镜像内 conf/ 的其余内容）。
+      volumes:
+        - name: routes
+          configMap:
+            name: apisix-routes
+            items:
+              - key: apisix.yaml
+                path: apisix.yaml

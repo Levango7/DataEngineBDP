@@ -12,7 +12,7 @@ vite 代理所以看不出来）。手工维护 routes.json 必然会再次漂�
   2. 上游清单：design/deploy/charts/<chart>/values.yaml 的 service.port
 
 用法：
-    python scripts/gen-apisix-routes.py            # 生成（覆盖 configmap-routes.yaml）
+    python scripts/gen-apisix-routes.py            # 生成（覆盖 chart 的 files/apisix.yaml）
     python scripts/gen-apisix-routes.py --check    # 只校验，不一致则退出 1
     python scripts/gen-apisix-routes.py --report   # 打印前缀覆盖报告（含未映射前缀）
 
@@ -36,7 +36,7 @@ except ImportError:  # pragma: no cover
 REPO_ROOT = Path(__file__).resolve().parents[1]
 PLATFORM = REPO_ROOT / "platform"
 CHARTS_DIR = REPO_ROOT / "design" / "deploy" / "charts"
-ROUTES_FILE = CHARTS_DIR / "apisix" / "templates" / "configmap-routes.yaml"
+STANDALONE = CHARTS_DIR / "apisix" / "files" / "apisix.yaml"
 STATUS_FILE = REPO_ROOT / "STATUS.yaml"
 
 # 网关暴露策略的兜底白名单（当 STATUS.yaml 缺失时使用，保持与 STATUS.yaml 默认值一致）。
@@ -83,6 +83,10 @@ def load_exposure_policy() -> tuple[set[str], list[str]]:
 
 
 RESTRICTED_CHARTS, EXPOSURE_WHITELIST = load_exposure_policy()
+
+# B3：网关限流参数（可按需调整；契约测试会断言每条非受限路由都带上）。
+LIMIT_RATE = 100      # 每秒允许请求数
+LIMIT_BURST = 50      # 允许的突发余量
 
 # 多服务声明同一前缀时的显式裁决（必须写明理由，否则脚本报冲突并退出）
 # key = 前缀，value = 承接该前缀的 chart 名
@@ -355,16 +359,53 @@ def resolve_chart(module: str, chart_ports: dict[str, int]) -> str | None:
     return module if module in chart_ports else None
 
 
-def route_plugins(chart: str) -> dict:
-    """按 STATUS.yaml 暴露策略返回该上游需要的 APISIX 插件（空 dict 表示不限制）。
+def load_gateway_auth_policy() -> dict:
+    """读 STATUS.yaml 的 gateway.auth（B3 开关）。
 
-    只对 skeleton / planned / dormant 的 chart 加 ip-restriction：
-    这些组件的主链路尚未闭环（或已决策不装），不应经网关对公网可达。
-    verified / partial 的组件不加 —— 认证与限流由 B3 统一加，不在 B1 里抢跑。
+    enforce_jwt=False 时路由只绑 limit-req；True 时再加 jwt-auth。
+    默认 False 是**有据的保守**：平台 token 目前没有 key claim，打开即全量 401，
+    详见 STATUS.yaml 该段注释与台账 B-1。
+    """
+    default = {"enforce_jwt": False, "consumer_key": "platform",
+               "consumer_username": "platform_user"}
+    if not STATUS_FILE.is_file():
+        return default
+    doc = yaml.safe_load(STATUS_FILE.read_text(encoding="utf-8")) or {}
+    cfg = ((doc.get("gateway") or {}).get("auth") or {})
+    merged = dict(default)
+    merged.update({k: v for k, v in cfg.items() if v is not None})
+    return merged
+
+
+GATEWAY_AUTH = load_gateway_auth_policy()
+ENFORCE_JWT = bool(GATEWAY_AUTH.get("enforce_jwt"))
+CONSUMER_KEY = str(GATEWAY_AUTH.get("consumer_key") or "platform")
+CONSUMER_USERNAME = str(GATEWAY_AUTH.get("consumer_username") or "platform_user")
+
+
+def route_plugins(chart: str) -> dict:
+    """返回该上游需要的 APISIX 插件。
+
+    B1 止血：skeleton / planned / dormant 的 chart 只要 ip-restriction（不进公网）。
+    B3 统一接入：其余（真实暴露的）chart 加 limit-req；jwt-auth 由开关控制。
+    两条策略互斥：受限组件连认证都不该被调用，先拦住来源比验 token 更早生效。
     """
     if chart in RESTRICTED_CHARTS:
         return {"ip-restriction": {"whitelist": EXPOSURE_WHITELIST}}
-    return {}
+    plugins: dict = {
+        "limit-req": {
+            "rate": LIMIT_RATE,
+            "burst": LIMIT_BURST,
+            "key": "remote_addr",
+            "key_type": "var",
+            "rejected_code": 429,
+            "rejected_msg": "rate limit exceeded",
+        },
+    }
+    if ENFORCE_JWT:
+        # 空对象 = 用 consumer 上登记的 key/secret 校验（见文件尾部 consumers 段）
+        plugins["jwt-auth"] = {}
+    return plugins
 
 
 def make_route(uri: str, target: str, chart_ports: dict[str, int]) -> dict:
@@ -470,26 +511,87 @@ def route_segment(uri: str) -> str:
     return "/" + parts[0] if parts else ""
 
 
+def _render_plugins(plugins: dict) -> list[str]:
+    """把插件字典渲染为 YAML 行（保持确定性顺序）。
+
+    缩进基准：ConfigMap 的 block scalar 占 4 格，routes 占 4，条目 "- uri" 占 6，
+    "plugins:" 占 8 ⇒ 插件名 10、插件字段 12。
+    """
+    lines: list[str] = []
+    for name in sorted(plugins):
+        cfg = plugins[name]
+        if not cfg:
+            lines.append(f"          {name}: {{}}")
+            continue
+        lines.append(f"          {name}:")
+        for key in sorted(cfg):
+            val = cfg[key]
+            if isinstance(val, str):
+                lines.append(f"            {key}: {json.dumps(val, ensure_ascii=False)}")
+            elif isinstance(val, list):
+                lines.append(f"            {key}:")
+                for item in val:
+                    lines.append(f'              - "{item}"')
+            else:
+                lines.append(f"            {key}: {val}")
+    return lines
+
+
 def render_configmap(routes: list[dict]) -> str:
-    """按既有文件格式渲染 ConfigMap（保留头注释与 JSON 结构）。"""
-    body = json.dumps({"routes": routes}, ensure_ascii=False, indent=2)
-    indented = "\n".join(f"    {line}" for line in body.splitlines())
-    return (
-        "apiVersion: v1\n"
-        "kind: ConfigMap\n"
-        "metadata:\n"
-        "  name: apisix-routes\n"
-        "  labels:\n"
-        "    app.kubernetes.io/name: apisix\n"
-        "    app.kubernetes.io/part-of: shuqing-bigdata\n"
-        "data:\n"
-        "  # 由 scripts/gen-apisix-routes.py 从代码路由前缀生成，勿手工编辑；\n"
-        "  # 新增服务后运行：python scripts/gen-apisix-routes.py\n"
-        "  # 上游名按 chart 名（约定：单独 helm install <chart> 或以 fullnameOverride 固定）；\n"
-        "  # 若整套以同一 release 名部署，需相应调整上游名。\n"
-        "  routes.json: |\n"
-        f"{indented}\n"
-    )
+    """渲染 APISIX **standalone** 配置正文（纯 YAML，写到 chart 的 files/apisix.yaml）。
+
+    B3 关键订正（两条都是实测出来的）：
+      ① 原产物的 data 键是 `routes.json`，而 APISIX standalone 只读 conf/apisix.yaml
+         的 YAML（顶层 routes/consumers + 末尾 #END）；
+      ② 更严重的是该 ConfigMap **从未被 Deployment 挂载** ⇒ 160 条路由在生产网关上
+         0 条生效，B1 的 ip-restriction 与 B3 的插件绑定也一并空转。
+    故此处产出可直接挂载的正文，由 configmap-routes.yaml 以 .Files.Get 读入并注入密钥。
+
+    密钥不进生成物：consumer.secret 写 `__B3_JWT_SECRET__` 标记，渲染期替换成
+    chart 的 required auth.jwtSigningKey。这样本文件始终是**合法 YAML**，静态门禁、
+    编辑器与 CI 都能直接解析；同时仍是 fail-closed（未设密钥则 chart 渲染失败）。
+    """
+    lines: list[str] = []
+    lines.append("# 由 scripts/gen-apisix-routes.py 从代码路由前缀生成，勿手工编辑；")
+    lines.append("# 新增服务后运行：python scripts/gen-apisix-routes.py")
+    lines.append("#")
+    lines.append("# B3：APISIX standalone 配置正文（由 chart 挂到容器 conf/apisix.yaml）。")
+    lines.append("#   - 非受限组件：limit-req（已生效）；jwt-auth 由 STATUS.yaml")
+    lines.append("#     gateway.auth.enforce_jwt 控制（当前 "
+                 + ("**开启**" if ENFORCE_JWT else "**关闭**，需先给 token 加 key claim")
+                 + "）")
+    lines.append("#   - skeleton/planned/dormant：ip-restriction（私网白名单）")
+    lines.append("# 末尾 #END 是 standalone 模式的必需终止符，缺少会让 APISIX 拒绝加载。")
+    lines.append("routes:")
+
+    for route in routes:
+        uri = route["uri"]
+        upstream = route["upstream"]
+        nodes: dict = upstream["nodes"]
+        lines.append(f'  - uri: "{uri}"')
+        lines.append("    upstream:")
+        lines.append(f'      type: "{upstream.get("type", "roundrobin")}"')
+        lines.append("      nodes:")
+        for node, weight in nodes.items():
+            lines.append(f'        "{node}": {weight}')
+        plugins = route.get("plugins") or {}
+        if plugins:
+            lines.append("    plugins:")
+            lines.extend(_render_plugins(plugins))
+
+    lines.append("consumers:")
+    # B3 实测两点，静态检查抓不到、只有真 APISIX 会报：
+    #  ① consumer.username 必须匹配 ^[a-zA-Z0-9_]+$（连字符会被 config_yaml 拒绝）
+    #  ② jwt-auth 的 `key` 是**标识符**（须等于 token 里 key claim），HMAC 密钥在
+    #     `secret` 字段（容器内 plugins/jwt-auth.lua 的 get_secret() 只读 conf.secret）
+    lines.append(f"  - username: {CONSUMER_USERNAME}")
+    lines.append("    plugins:")
+    lines.append("      jwt-auth:")
+    lines.append(f'        key: "{CONSUMER_KEY}"')
+    lines.append('        secret: "__B3_JWT_SECRET__"')
+    lines.append("        algorithm: HS256")
+    lines.append("#END")
+    return "\n".join(lines) + "\n"
 
 
 def main() -> int:
@@ -544,17 +646,17 @@ def main() -> int:
             print("      裁决后写入 PREFIX_OWNER_OVERRIDES（归属）或 ACCEPTED_SHARED_PREFIXES（不路由），"
                   "并运行 python scripts/gen-apisix-routes.py 重新生成")
             return 1
-        current = ROUTES_FILE.read_text(encoding="utf-8") if ROUTES_FILE.is_file() else ""
+        current = STANDALONE.read_text(encoding="utf-8") if STANDALONE.is_file() else ""
         if current != rendered:
-            print(f"FAIL: {ROUTES_FILE.relative_to(REPO_ROOT)} 与代码前缀不一致")
+            print(f"FAIL: {STANDALONE.relative_to(REPO_ROOT)} 与代码前缀不一致")
             print("      运行 python scripts/gen-apisix-routes.py 重新生成并提交")
             return 1
         print(f"OK: APISIX 路由与代码前缀一致（{len(routes)} 条；无未裁决冲突）")
         return 0
 
-    ROUTES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    ROUTES_FILE.write_bytes(rendered.encode("utf-8"))
-    print(f"已生成 {ROUTES_FILE.relative_to(REPO_ROOT)}：{len(routes)} 条路由")
+    STANDALONE.parent.mkdir(parents=True, exist_ok=True)
+    STANDALONE.write_bytes(rendered.encode("utf-8"))
+    print(f"已生成 {STANDALONE.relative_to(REPO_ROOT)}：{len(routes)} 条路由")
     if unmapped:
         print(f"提示：{len(unmapped)} 个前缀未映射到 chart（--report 查看明细）")
     if uncovered:

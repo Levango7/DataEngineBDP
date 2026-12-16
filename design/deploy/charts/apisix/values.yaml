@@ -13,6 +13,22 @@ image:
 # ---- 副本数 ----
 replicas: 1
 
+# ---- B3：网关鉴权 ----
+# jwt-auth consumer 的 HS256 密钥必须与后端各服务的 JWT_SECRET 完全一致，
+# 否则网关放行、后端拒签，或反之。空值会让 chart 渲染直接失败（required），
+# 这是**刻意的 fail-closed**：不允许部署一个"看起来有网关、实际零认证"的网关。
+# 生产请由环境 values（design/deploy/values/env/<env>/apisix-values.yaml）注入，
+# 或用外部 Secret + --set 传入。
+auth:
+  jwtSigningKey: ""
+
+# ---- B3：standalone 模式 ----
+# APISIX 以 standalone（无 etcd）加载 conf/apisix.yaml 里生成的路由。
+# 之所以不依赖 etcd：本 chart 的 Deployment 从未实现 etcd 侧（原 values 里的
+# etcd/ingressController 仅是声明），而 standalone 只需一个配置文件即可生效。
+env:
+  APISIX_STAND_ALONE: "true"
+
 # ---- Service 配置 ----
 service:
   type: ClusterIP
@@ -85,20 +101,18 @@ config:
       storageClass: fast-ssd
   plugins:
     enabled:
-      # ⚠️ B1 审计（2026-12-14）：以下 5 个声明里只有 2 个是 APISIX 官方插件名。
-      #   limit-req ✅ / prometheus ✅
-      #   circuit-breaker ❌ 官方名为 api-breaker（语义相近但配置字段不同）
-      #   keycloak-oidc   ❌ 官方名为 openid-connect；该名字不存在于官方插件集
-      #   audit-log       ❌ 官方无同名插件（最接近的是 http-logger / file-logger）
-      # 现状：以上名字**一条路由都没绑定**（203 条路由 plugins 计数曾为 0），
-      # 所以当前不产生运行时行为；但若有人把它们接进 config-default 启用列表，
-      # APISIX 可能因未知插件启动失败。处置见 docs/ledger/blocking.md B-8（B3 批次）。
-      # 门禁：scripts/check-apisix-plugins.py 校验插件名与台账登记，未登记的未知名字即红。
-      - keycloak-oidc
+      # B3（2026-12-17）：只保留 APISIX 官方插件名，且只保留**路由实际绑定**的。
+      #   limit-req  ✅ 官方；B3 已对全部非受限路由绑定
+      #   prometheus ✅ 官方；用于网关指标采集
+      # 以下三个名字不在官方插件集，已在 B3 移除（原先声明但 0 条路由绑定，
+      # 属于"声明了但永不生效"，留着只会误导读者，且若有人接进启用列表可能
+      # 使 APISIX 因未知插件启动失败 —— 台账 B-8）：
+      #   keycloak-oidc   → 官方为 openid-connect（本批未接入 OIDC，故不启用）
+      #   circuit-breaker → 官方为 api-breaker（未配置熔断规则，故不启用）
+      #   audit-log       → 官方无同名插件（审计走 http-logger/file-logger，另案）
+      # 门禁：scripts/check-apisix-plugins.py 校验插件名 ⊆ 官方集 或已在台账登记。
       - limit-req
-      - circuit-breaker
       - prometheus
-      - audit-log
 
 # ---- 引用提示 ----
 # 完整配置请通过 -f design/deploy/values/apisix-values.yaml 覆盖
