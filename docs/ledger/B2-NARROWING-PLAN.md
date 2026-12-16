@@ -109,3 +109,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\repo\narrow-b2.ps1 -
 执行删除需要：① 移动目录（进程）；② 跑 `helm template` / `pytest` 验证（进程）。本会话两条通道均不可用（WSL `/bin/bash` 缺失；cua 审批被自动拒绝）。
 
 **结论**：B2-a 可立即落（纯文件编辑）；B2-b/B2-c 必须在能跑 CI 的环境里做，**盲改会打断流水线**。
+
+---
+
+## 六、两个容易踩的坑（实测补充）
+
+### 6.1 骨架 ≠ 未装：`master-data` / `data-standard` 在 umbrella 里是 `enabled: true`
+
+`design/deploy/charts/dataenginebdp-umbrella/values.yaml:60,66` 两者都是 `enabled: true`，
+注释写明 2026-11-12 补入的理由：**APISIX 路由 `/api/v1/master-data/**`、`/api/v1/standard-categories/**`
+已指向这两个服务，不进 umbrella 则这些前缀生产不可达（404）**。
+
+而 `docs/component-maturity.md:87-88` 把两者定为"骨架（CRUD 骨架）"。
+两者并不矛盾：**判据（能否交付）与装载体（是否部署）是两个维度**。B0 判据判它们 skeleton 是对的
+（缺审批流/分发/校验引擎），但**不能因此顺手把它们从 umbrella 关掉** —— 关掉的直接后果是路由 404。
+
+⇒ B2-c 移动这两个组件时，必须**同时**处理 APISIX 路由（删路由或改指向），否则是"功能退化"而不是"收窄资产"。
+
+### 6.2 CI 矩阵是动态的，但**点名引用**不是
+
+`ci.yml` 用 `find platform -name pom.xml|go.mod|pyproject.toml` 遍历（`ci.yml:1303`、`build.yml:201`），
+目录移走作业数自动下降；但仍有 6 个 workflow 硬编码组件名（见 §2.2），
+其中 `it-k3s.yml:44`、`nightly-e2e.yml:352,389`、`local-e2e.yml:123`、`ci.yml:2702` 是**运行期点名**，
+不改必红。
