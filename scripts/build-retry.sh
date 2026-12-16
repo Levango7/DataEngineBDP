@@ -60,13 +60,15 @@ set -uo pipefail
 #  https://<accel>/v2/.../manifests/<tag>: 500 Internal Server Error`。实证：main `5ab02ca3`
 # 的 Build run 42157747248 里 Go(job 127715521150) 与 Java(job 127715521171) 同时吃这一条，
 # 当时的表里没有 ⇒ 打印「未命中传输类签名 ⇒ 代码/依赖类失败，不重试」并以 exit 1 红掉整条 Build。
-# 只认 5xx：**404 不能进表**（那是钉错 tag／发布线被挤出，属内容类，见台账 #112），
-# 401/403 也不进（鉴权配错，换源无用）。
+# 只认 5xx：**404 不能进表**（那是钉错 tag／发布线被挤出，属内容类，见台账 #112）。
+# 401 原判「鉴权配错、换源无用」，2026-12-16 Kind Smoke Test（job 153308276226）推翻：
+# daocloud 的 token 端点抖动时会对**公共镜像**的 manifest HEAD 回 401，换 docker.io 可救 ⇒ 纳入；
+# 403 仍不进（权限类，换源无用）。
 # 2026-12-11：镜像源侧的 **429 也进表**（`unexpected status from ...: 429`）。与 5xx 同族
 # （源侧问题），且换源确实能绕开——不同源的配额彼此独立。注意它与 Maven Central 的 429
 # 不是一回事：后者打的是 `status code: 429`，换 base 镜像源无效，单独归入下面的
 # UPSTREAM_RATE_LIMIT_PATTERN（exit 3，不重试）。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429)'
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)'
 
 # 上游依赖仓库限流签名（Maven Central / npm / PyPI 等**构建期下载依赖**的仓库）。
 #

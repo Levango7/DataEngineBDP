@@ -49,7 +49,9 @@ set -uo pipefail
 # `failed to resolve source metadata …: unexpected status from GET|HEAD request to URL: 500 Internal
 # Server Error`。build-retry.sh 早已收录该形态，compose 侧漏了 ⇒ Integration Test（run
 # 49636571487 / job 152891006633）被判「代码/配置类失败」不重试。两脚本口径已对齐。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429)'
+# 2026-12-16 再补：daocloud 的 token 端点抖动时 manifest HEAD 会回 401（Kind Smoke Test job
+# 153308276226 实证），对已认证公共镜像等价于「本波拿不到鉴权」⇒ 同样归传输类，换源可救。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)'
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
 # 上游依赖仓库签名（2026-12-15，见文件头）：429 与「Central 回 404」都属「换源救不了」；
