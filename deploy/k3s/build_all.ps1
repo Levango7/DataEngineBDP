@@ -17,7 +17,6 @@ $modules = @(
     @{Name="infra-provider-baremetal"; Path="$base\infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"},
     @{Name="business-portal"; Path="$base\business-portal"; Image="sq/business-portal:0.1.0"},
     @{Name="industry-templates"; Path="$base\industry-templates"; Image="sq/industry-templates:0.1.0"},
-    @{Name="knowledge-engine"; Path="$base\knowledge-engine"; Image="sq/knowledge-engine:0.1.0"},
     @{Name="open-api-catalog"; Path="$base\open-api-catalog"; Image="sq/open-api-catalog:0.1.0"},
     @{Name="nl2sql"; Path="$base\nl2sql"; Image="sq/nl2sql:0.1.0"}
 )

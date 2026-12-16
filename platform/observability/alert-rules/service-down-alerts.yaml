@@ -7,7 +7,7 @@
 # 覆盖核心服务：
 #   encaps-layer / encaps-gateway / encaps-tenant / encaps-data
 #   sql-gateway / rule-engine / nl2sql / llm-gateway
-#   knowledge-engine / catalog / chunker / business-portal
+#   catalog / chunker / business-portal
 #   tag-engine / operations-api / open-api-catalog
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -141,25 +141,6 @@ spec:
             description: "LLM 网关 llm-gateway 已持续 5 分钟无心跳，所有大模型调用链路中断。"
             value: "{{ $value }}"
             runbook_url: "https://wiki.shuqing.bigdata/runbook/llm-gateway-down"
-
-        # ---------------------------------------------------------------------------
-        # knowledge-engine 知识引擎宕机
-        # ---------------------------------------------------------------------------
-        - alert: KnowledgeEngineDown
-          expr: |
-            up{job="knowledge-engine"} == 0
-          for: 5m
-          labels:
-            severity: critical
-            service: knowledge-engine
-            component: engine
-            category: service-availability
-            impact: medium
-          annotations:
-            summary: "knowledge-engine 服务宕机"
-            description: "知识引擎 knowledge-engine 已持续 5 分钟无心跳，知识库检索与 RAG 能力不可用。"
-            value: "{{ $value }}"
-            runbook_url: "https://wiki.shuqing.bigdata/runbook/knowledge-engine-down"
 
         # ---------------------------------------------------------------------------
         # catalog 元数据目录服务宕机

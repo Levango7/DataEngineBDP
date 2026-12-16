@@ -41,7 +41,6 @@
     "skeleton": [
       "data-standard",
       "industry-templates",
-      "knowledge-engine",
       "master-data",
       "operations-api"
     ],
@@ -51,10 +50,10 @@
     "dormant": 0,
     "partial": 29,
     "planned": 3,
-    "skeleton": 5,
+    "skeleton": 4,
     "verified": 0
   },
   "criteria_version": "B0-v1",
-  "loc_total": 199067,
+  "loc_total": 196145,
   "verified_loc": 0
 }

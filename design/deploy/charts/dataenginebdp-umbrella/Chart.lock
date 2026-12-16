@@ -41,9 +41,6 @@ dependencies:
 - name: ai-assistant
   repository: file://../ai-assistant
   version: 2.0.0
-- name: knowledge-engine
-  repository: file://../knowledge-engine
-  version: 2.0.0
 - name: nl2sql
   repository: file://../nl2sql
   version: 2.0.0

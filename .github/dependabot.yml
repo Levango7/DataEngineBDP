@@ -428,10 +428,6 @@ updates:
       include: scope
 
   # knowledge-engine
-  - package-ecosystem: pip
-    directory: /platform/knowledge-engine
-    schedule:
-      interval: weekly
       day: thursday
       time: '03:00'
       timezone: Asia/Shanghai

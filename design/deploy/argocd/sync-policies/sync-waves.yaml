@@ -31,7 +31,7 @@
 #   wave   0 │ 业务服务层
 #            │ encaps-layer, sql-gateway, catalog, rule-engine,
 #            │ governance, lineage-analyzer, metadata-collector,
-#            │ tag-engine, knowledge-engine, nl2sql,
+#            │ tag-engine, nl2sql,
 #            │ dqctl, data-quality, asset-catalog, asset-exchange,
 #            │ open-api-catalog, business-portal, chunker
 #

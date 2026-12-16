@@ -40,7 +40,6 @@ env:
     sql-gateway
     nl2sql
     infra-orchestrator
-    knowledge-engine
     industry-templates
     lineage-analyzer
 

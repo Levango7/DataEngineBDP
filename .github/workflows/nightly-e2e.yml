@@ -349,7 +349,7 @@ jobs:
           BASE_REGISTRY="$(bash scripts/pick-base-registry.sh || true)"
           BASE_REGISTRY="${BASE_REGISTRY:-docker.io}"
           images=""
-          for comp in encaps-layer sql-gateway nl2sql infra-orchestrator knowledge-engine industry-templates lineage-analyzer; do
+          for comp in encaps-layer sql-gateway nl2sql infra-orchestrator industry-templates lineage-analyzer; do
             dir=$(find platform -maxdepth 2 -type d -name "$comp" | head -1)
             if [ -z "$dir" ] || [ ! -f "$dir/Dockerfile" ]; then
               echo "::warning::$comp 未找到 Dockerfile，跳过"
@@ -386,7 +386,7 @@ jobs:
             # （run 36345945597 实测）。改为硬失败并打印现场。
             echo "等待链路组件 Deployment 可用（每个最多 300s）"
             notready=""
-            for comp in encaps-layer sql-gateway nl2sql infra-orchestrator knowledge-engine lineage-analyzer; do
+            for comp in encaps-layer sql-gateway nl2sql infra-orchestrator lineage-analyzer; do
               if ! kubectl -n shuqing wait --for=condition=Available "deployment/${comp}" --timeout=300s; then
                 notready="$notready $comp"
               fi

@@ -2729,7 +2729,7 @@ jobs:
         run: |
           # 集成测试以子进程方式启动 Python 组件，需在 CI Python 环境中安装其依赖
           # model-finetuning 已降级为规划（移至 design/planned/），不再参与集成测试
-          for comp in asset-exchange business-portal open-api-catalog industry-templates knowledge-engine; do
+          for comp in asset-exchange business-portal open-api-catalog industry-templates; do
             # 优先使用 requirements-test.txt（轻量级测试依赖），回退到 requirements.txt
             req_test="platform/$comp/requirements-test.txt"
             req="platform/$comp/requirements.txt"
@@ -3084,19 +3084,6 @@ jobs:
             echo "::warning::platform/industry-templates/ 下无 .md 文件，跳过"
           fi
 
-      - name: 校验 platform/knowledge-engine/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
-        # 第二批逐目录扩门禁：knowledge-engine/ 此前不在任何门禁覆盖内，改坏了不红。
-        # 本批先清零该目录 markdownlint 0.49.1 实测的 10 处违规（当前仅 README.md
-        # 一个 .md），再整目录纳入 markdown-lint；判空同样显式开启 globstar
-        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
-        run: |
-          shopt -s globstar
-          if compgen -G "platform/knowledge-engine/**/*.md" > /dev/null; then
-            markdownlint 'platform/knowledge-engine/**/*.md'
-            echo "platform/knowledge-engine/ 文档 lint 通过（$(compgen -G 'platform/knowledge-engine/**/*.md' | wc -l) 个文件）"
-          else
-            echo "::warning::platform/knowledge-engine/ 下无 .md 文件，跳过"
-          fi
 
       - name: 校验 platform/governance/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
         # 第三批逐目录扩门禁：governance/ 此前不在任何门禁覆盖内，改坏了不红。

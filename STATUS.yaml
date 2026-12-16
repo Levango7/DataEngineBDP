@@ -452,20 +452,6 @@ components:
     notes: "成本归集依赖 Prometheus/K8s 真实采集"
 
   # ---------------- 骨架：代码/接口在，主链路未闭环 ----------------
-  knowledge-engine:
-    lang: python
-    loc: 2922
-    chart: knowledge-engine
-    state: skeleton
-    c1_up: false
-    c2_real_dep: false
-    c3_down: false
-    c4_recent_run: false
-    evidence:
-      - tests: 56（def test_）
-      - fail_fast: Dockerfile 不烘焙 mock，未配置 Nebula 则启动失败
-    notes: "需真实 NebulaGraph + LLM 抽取"
-
   industry-templates:
     lang: python
     loc: 9952
