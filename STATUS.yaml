@@ -452,21 +452,6 @@ components:
     notes: "成本归集依赖 Prometheus/K8s 真实采集"
 
   # ---------------- 骨架：代码/接口在，主链路未闭环 ----------------
-  vector-engine:
-    lang: go
-    loc: 2853
-    chart: vector-engine
-    state: skeleton
-    c1_up: true
-    c2_real_dep: false
-    c3_down: true
-    c4_recent_run: false
-    evidence:
-      - tests: 117（func Test）
-      - compose: tests/integration/docker-compose.yml
-      - build_tag: 真实 Milvus 需 -tags milvus_enabled；未启用即 fail-fast
-    notes: "compose 在册但真实实现需专用构建产物"
-
   knowledge-engine:
     lang: python
     loc: 2922

@@ -16,7 +16,6 @@ $batches = @(
         @{Name="knowledge-engine"; Path="$base\knowledge-engine"; Image="sq/knowledge-engine:0.1.0"},
     ),
     @(
-        @{Name="vector-engine"; Path="$base\vector-engine"; Image="sq/vector-engine:0.1.0"},
         @{Name="infra-provider-baremetal"; Path="$base\infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"},
         @{Name="infra-orchestrator"; Path="$base\infra-orchestrator"; Image="sq/infra-orchestrator:0.1.0"},
         @{Name="infra-provider-cloud"; Path="$base\infra-provider-cloud"; Image="sq/infra-provider-cloud:0.1.0"}

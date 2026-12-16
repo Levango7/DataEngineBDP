@@ -302,11 +302,6 @@ updates:
       prefix: '[deps-go]'
       include: scope
 
-  # vector-engine
-  - package-ecosystem: gomod
-    directory: /platform/vector-engine
-    schedule:
-      interval: weekly
       day: wednesday
       time: '03:00'
       timezone: Asia/Shanghai

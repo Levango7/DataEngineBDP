@@ -43,8 +43,7 @@
       "industry-templates",
       "knowledge-engine",
       "master-data",
-      "operations-api",
-      "vector-engine"
+      "operations-api"
     ],
     "verified": []
   },
@@ -52,10 +51,10 @@
     "dormant": 0,
     "partial": 29,
     "planned": 3,
-    "skeleton": 6,
+    "skeleton": 5,
     "verified": 0
   },
   "criteria_version": "B0-v1",
-  "loc_total": 201920,
+  "loc_total": 199067,
   "verified_loc": 0
 }

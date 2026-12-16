@@ -50,9 +50,6 @@ dependencies:
 - name: tag-engine
   repository: file://../tag-engine
   version: 2.0.0
-- name: vector-engine
-  repository: file://../vector-engine
-  version: 2.0.0
 - name: spark
   repository: file://../spark
   version: 2.0.0

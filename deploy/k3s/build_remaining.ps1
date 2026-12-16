@@ -9,7 +9,6 @@ $batches = @(
     @(
         # Python + Go 快速构建(6个并行)
         @{Name="knowledge-engine"; Path="$base\knowledge-engine"; Image="sq/knowledge-engine:0.1.0"; Type="Python"},
-        @{Name="vector-engine"; Path="$base\vector-engine"; Image="sq/vector-engine:0.1.0"; Type="Go"},
         @{Name="infra-provider-baremetal"; Path="$base\infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"; Type="Go"}
     ),
     @(

@@ -1520,44 +1520,6 @@ data:
           }
         },
         {
-          "uri": "/api/v1/vector",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "vector-engine:8086": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/vector/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "vector-engine:8086": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
           "uri": "/api/v1/virtual-tables",
           "upstream": {
             "type": "roundrobin",

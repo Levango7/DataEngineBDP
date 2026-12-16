@@ -109,7 +109,7 @@ def test_production_generator_and_configmap_cover_every_exact_prefix(generator) 
     assert unmapped == ["/api/v1/propagation-policies", "/api/v1/failover-policies",
                         "/api/v1/clusters/health", "/api/v1/failover-events",
                         "/api/finops/v1/billing", "/api/v1/replica-plans",
-                        "/api/v1/mcp/servers", "/api/v1/audit"]
+                        "/api/v1/mcp/servers", "/api/v1/vector", "/api/v1/audit"]
     assert accepted == [
         f"{prefix} —— {generator.ACCEPTED_SHARED_PREFIXES[prefix]}"
         for prefix in sorted(generator.ACCEPTED_SHARED_PREFIXES)

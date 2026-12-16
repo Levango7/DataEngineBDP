@@ -98,10 +98,6 @@ nl2sql:
 tag-engine:
   enabled: false  # 标签引擎 - 标签计算与画像
   # 详细配置见 design/deploy/charts/tag-engine/values.yaml
-vector-engine:
-  enabled: false  # 向量引擎 - 向量检索服务
-  # 详细配置见 design/deploy/charts/vector-engine/values.yaml
-
 # ===== 大数据引擎（默认禁用，按需启用） =====
 spark:
   enabled: false  # Spark - 统一内存计算引擎

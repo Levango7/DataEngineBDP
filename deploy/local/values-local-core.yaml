@@ -133,8 +133,6 @@ chunker:
   enabled: false
 ai-assistant:
   enabled: false
-vector-engine:
-  enabled: false
 knowledge-engine:
   enabled: false
 model-finetuning:

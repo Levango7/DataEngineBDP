@@ -128,9 +128,6 @@ CHARTS = [
      "vscode,ide,dev", 1, "0.5", "1Gi", "1", "2Gi"),
 
     # ===== 智能数据层类 (6) =====
-    ("vector-engine", "向量检索引擎 - 嵌入向量存储与检索", "0.1.0",
-     "sq-vector-engine", "0.1.0", 8080, "intelligent", "sq-intelligent",
-     "vector,embedding,intelligent", 2, "1", "2Gi", "2", "4Gi"),
     ("knowledge-engine", "知识工程引擎 - RAG 与知识图谱融合", "0.1.0",
      "sq-knowledge-engine", "0.1.0", 8080, "intelligent", "sq-intelligent",
      "knowledge,rag,intelligent", 2, "1", "2Gi", "2", "4Gi"),
