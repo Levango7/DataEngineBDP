@@ -199,7 +199,7 @@ SLA_THRESHOLDS: Dict[str, Dict[str, Any]] = {
     "sql_query_p99": {"target": 5.0, "unit": "s", "desc": "SQL查询P99 ≤ 5s"},
     "ai_inference_latency": {"target": 2.0, "unit": "s", "desc": "AI推理延迟 ≤ 2s"},
     "finetuning_throughput": {"target": 100, "unit": "samples/s", "desc": "微调吞吐量 ≥ 100 samples/s"},
-    "federated_query_latency": {"target": 10.0, "unit": "s", "desc": "跨集群查询延迟 ≤ 10s"},
+    "federated_query_latency": {"target": 10.0, "unit": "s", "desc": "跨集群查询延迟 ≤ 10s", "retired": "B2-b 方案一：karmada 域退役，无被测对象",},
     "stream_processing_delay": {"target": 1.0, "unit": "s", "desc": "流处理延迟 ≤ 1s"},
     "concurrent_tenants": {"target": 100, "unit": "tenants", "desc": "100租户并发无异常"},
     "data_governance_throughput": {"target": 50, "unit": "ops/s", "desc": "治理管道吞吐量 ≥ 50 ops/s"},

@@ -28,38 +28,40 @@ def _route_nodes(routes: list[dict]) -> dict[str, dict]:
 
 
 def test_normal_and_fixup_prefixes_emit_exact_and_wildcard_routes(generator) -> None:
+    # B2-b 方案一：karmada 域已退役，原 /api/v1/clusters/health → failover-api 的
+    # 直连裁决已移除；本用例改用仍在册的 finops 直连裁决（/api/v1/pricing）。
     routes, unmapped, conflicts, _ = generator.build_routes(
         {
             "/api/v1/widgets": ["widgets"],
-            "/api/v1/clusters": ["infra-orchestrator"],
-            "/api/v1/clusters/health": ["karmada/failover"],
+            "/api/v1/pricing": ["finops/cost-model"],
         },
-        {"widgets": 8080, "infra-orchestrator": 8080, "failover-api": 8094},
+        {"widgets": 8080, "cost-model": 8090},
     )
 
     by_uri = _route_nodes(routes)
     assert by_uri["/api/v1/widgets"]["upstream"]["nodes"] == {"widgets:8080": 1}
     assert by_uri["/api/v1/widgets/**"]["upstream"] == by_uri["/api/v1/widgets"]["upstream"]
-    assert by_uri["/api/v1/clusters/health"]["upstream"]["nodes"] == {"failover-api:8094": 1}
-    assert by_uri["/api/v1/clusters/health/**"]["upstream"] == by_uri["/api/v1/clusters/health"]["upstream"]
+    assert by_uri["/api/v1/pricing"]["upstream"]["nodes"] == {"cost-model:8090": 1}
+    assert by_uri["/api/v1/pricing/**"]["upstream"] == by_uri["/api/v1/pricing"]["upstream"]
     assert not unmapped
     assert not conflicts
 
 
-def test_cluster_health_exact_route_does_not_take_over_parent(generator) -> None:
+def test_exact_route_does_not_take_over_parent(generator) -> None:
+    """精确基线路径与其父级通配必须各自独立，互不抢占（radixtree 优先级）。"""
     routes, _, conflicts, _ = generator.build_routes(
         {
             "/api/v1/clusters": ["infra-orchestrator"],
-            "/api/v1/clusters/health": ["karmada/failover"],
+            "/api/v1/clusters/health": ["health-svc"],
         },
-        {"infra-orchestrator": 8080, "failover-api": 8094},
+        {"infra-orchestrator": 8080, "health-svc": 8094},
     )
 
     by_uri = _route_nodes(routes)
     assert by_uri["/api/v1/clusters"]["upstream"]["nodes"] == {"infra-orchestrator:8080": 1}
     assert by_uri["/api/v1/clusters/**"]["upstream"]["nodes"] == {"infra-orchestrator:8080": 1}
-    assert by_uri["/api/v1/clusters/health"]["upstream"]["nodes"] == {"failover-api:8094": 1}
-    assert by_uri["/api/v1/clusters/health/**"]["upstream"]["nodes"] == {"failover-api:8094": 1}
+    assert by_uri["/api/v1/clusters/health"]["upstream"]["nodes"] == {"health-svc:8094": 1}
+    assert by_uri["/api/v1/clusters/health/**"]["upstream"]["nodes"] == {"health-svc:8094": 1}
     assert not conflicts
 
 
@@ -77,18 +79,22 @@ def test_excluded_and_conflicting_prefixes_do_not_emit_prefix_routes(generator) 
     assert not unmapped
 
 
-def test_dynamic_cluster_health_route_targets_failover_api(generator) -> None:
-    routes, unmapped, conflicts, _ = generator.build_routes(
-        {
-            "/api/v1/clusters": ["infra-orchestrator"],
-            "/api/v1/clusters/health": ["karmada/failover"],
-        },
-        {"infra-orchestrator": 8080, "failover-api": 8094},
-    )
+def test_explicit_radixtree_route_is_emitted(generator) -> None:
+    """EXPLICIT_ROUTES 单段通配机制：karmada 退役后常量为空，机制本身仍需覆盖。"""
+    assert generator.EXPLICIT_ROUTES == {}, "karmada 域已退役，显式通配路由应已清空"
+
+    saved = generator.EXPLICIT_ROUTES
+    generator.EXPLICIT_ROUTES = {"/api/v1/clusters/*/health": "health-svc"}
+    try:
+        routes, unmapped, conflicts, _ = generator.build_routes(
+            {"/api/v1/clusters": ["infra-orchestrator"]},
+            {"infra-orchestrator": 8080, "health-svc": 8094},
+        )
+    finally:
+        generator.EXPLICIT_ROUTES = saved
 
     by_uri = _route_nodes(routes)
-    assert by_uri["/api/v1/clusters/*/health"]["upstream"]["nodes"] == {"failover-api:8094": 1}
-    assert by_uri["/api/v1/clusters/health"]["upstream"]["nodes"] == {"failover-api:8094": 1}
+    assert by_uri["/api/v1/clusters/*/health"]["upstream"]["nodes"] == {"health-svc:8094": 1}
     assert by_uri["/api/v1/clusters"]["upstream"]["nodes"] == {"infra-orchestrator:8080": 1}
     assert not unmapped
     assert not conflicts
@@ -100,8 +106,10 @@ def test_production_generator_and_configmap_cover_every_exact_prefix(generator) 
     routes, unmapped, conflicts, accepted = generator.build_routes(prefixes, generator.collect_chart_ports())
 
     assert not conflicts
-    assert unmapped == ["/api/finops/v1/billing", "/api/v1/mcp/servers",
-                        "/api/v1/audit"]
+    assert unmapped == ["/api/v1/propagation-policies", "/api/v1/failover-policies",
+                        "/api/v1/clusters/health", "/api/v1/failover-events",
+                        "/api/finops/v1/billing", "/api/v1/replica-plans",
+                        "/api/v1/mcp/servers", "/api/v1/audit"]
     assert accepted == [
         f"{prefix} —— {generator.ACCEPTED_SHARED_PREFIXES[prefix]}"
         for prefix in sorted(generator.ACCEPTED_SHARED_PREFIXES)
@@ -132,8 +140,7 @@ def test_production_generator_and_configmap_cover_every_exact_prefix(generator) 
     for uri, target in generator.EXPLICIT_ROUTES.items():
         assert by_uri[uri]["upstream"]["nodes"] == {f"{target}:{chart_ports[target]}": 1}
 
-    assert by_uri["/api/v1/clusters/health"]["upstream"]["nodes"] == {"failover-api:8094": 1}
-    assert by_uri["/api/v1/clusters"]["upstream"]["nodes"] == {"infra-orchestrator:8080": 1}
+    # B2-b 方案一：karmada/failover 前缀已随域退役落入 unmapped，不再生成路由。
     document = yaml.safe_load(CONFIGMAP.read_text(encoding="utf-8"))
     assert yaml.safe_load(document["data"]["routes.json"]) == {"routes": routes}
 

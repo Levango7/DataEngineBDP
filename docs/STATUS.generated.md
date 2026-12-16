@@ -10,10 +10,10 @@
 | verified | 0 | 四条判据全真且证据 ≤30 天 |
 | partial | 29 | 至少可起或可对真实依赖验证 |
 | skeleton | 9 | 代码/接口在，主链路未闭环 |
-| dormant | 1 | 已裁「不装」，资产仍在 |
+| dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**239,478** 行；其中 verified 部分 **0** 行（占 0.0%）。
+- 非测试源码合计：**220,565** 行；其中 verified 部分 **0** 行（占 0.0%）。
 
 ## partial（29）
 
@@ -62,12 +62,6 @@
 | `ml-platform` | python | 4,217 | ml-platform | ·/·/·/· | 训练/实验的真实规模运行需外部 MLflow/Spark |
 | `operations-api` | python | 852 | operations-api | ·/·/·/· | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
 | `vector-engine` | go | 2,853 | vector-engine | ✓/·/✓/· | compose 在册但真实实现需专用构建产物 |
-
-## dormant（1）
-
-| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
-|---|---|---|---|---|---|
-| `karmada` | java+go | 18,913 | karmada-api, failover-api, failover-engine, federated-query | ·/·/·/· | 2026-10-31 主理人裁：冻结保留（dormant）。B2 处置：移出 platform/ 或整删 |
 
 ## planned（3）
 

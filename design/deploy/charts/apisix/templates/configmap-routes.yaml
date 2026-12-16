@@ -410,25 +410,6 @@ data:
           }
         },
         {
-          "uri": "/api/v1/clusters/*/health",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
           "uri": "/api/v1/clusters/cloud",
           "upstream": {
             "type": "roundrobin",
@@ -443,44 +424,6 @@ data:
             "type": "roundrobin",
             "nodes": {
               "infra-provider-cloud:8080": 1
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/clusters/health",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/clusters/health/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
             }
           }
         },
@@ -779,82 +722,6 @@ data:
           }
         },
         {
-          "uri": "/api/v1/failover-events",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/failover-events/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/failover-policies",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/failover-policies/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
           "uri": "/api/v1/feature-groups",
           "upstream": {
             "type": "roundrobin",
@@ -879,158 +746,6 @@ data:
             "type": "roundrobin",
             "nodes": {
               "ml-platform:8080": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/governance",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/governance/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/scheduling",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/scheduling/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/transactions",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/federated/transactions/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "federated-query:8094": 1
             }
           },
           "plugins": {
@@ -1521,44 +1236,6 @@ data:
           }
         },
         {
-          "uri": "/api/v1/override-policies",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/override-policies/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
           "uri": "/api/v1/pricing",
           "upstream": {
             "type": "roundrobin",
@@ -1609,44 +1286,6 @@ data:
             "type": "roundrobin",
             "nodes": {
               "encaps-tenant:8081": 1
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/propagation-policies",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "karmada-api:8090": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/propagation-policies/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "karmada-api:8090": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
             }
           }
         },
@@ -1719,44 +1358,6 @@ data:
             "type": "roundrobin",
             "nodes": {
               "encaps-layer:8080": 1
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/replica-plans",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/replica-plans/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "failover-api:8094": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
             }
           }
         },

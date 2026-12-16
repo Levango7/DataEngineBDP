@@ -154,19 +154,10 @@ def test_req_finetuning(
 
 @pytest.mark.p0
 @pytest.mark.requirement("P0-4 数据联邦")
-def test_req_data_federation(
-    e2e_api_client,
-    karmada_url,
-    karmada_available,
-):
-    """P0-4 数据联邦：跨集群查询。"""
-    _skip_unless(karmada_available, "Karmada 服务不可用")
-
-    resp = e2e_api_client.get(
-        karmada_url + "/api/v1/federated-query",
-        params={"tenantId": "e2e-tenant", "sql": "SELECT 1"},
-    )
-    assert resp.status_code in (200, 202), f"联邦查询失败: {resp.text}"
+def test_req_data_federation():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 @pytest.mark.p0
@@ -266,16 +257,10 @@ def test_req_cost_management(
 
 @pytest.mark.p0
 @pytest.mark.requirement("P0-10 多集群管理")
-def test_req_multi_cluster(
-    e2e_api_client,
-    karmada_url,
-    karmada_available,
-):
-    """P0-10 多集群管理：Karmada。"""
-    _skip_unless(karmada_available, "Karmada 服务不可用")
-
-    resp = e2e_api_client.get(karmada_url + "/api/v1/clusters")
-    assert resp.status_code == 200, f"集群列表查询失败: {resp.text}"
+def test_req_multi_cluster():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 @pytest.mark.p0
@@ -314,16 +299,10 @@ def test_req_serverless_runtime(
 
 @pytest.mark.p1
 @pytest.mark.requirement("P1-13 多集群故障迁移")
-def test_req_failover(
-    e2e_api_client,
-    karmada_url,
-    karmada_available,
-):
-    """P1-13 多集群故障迁移。"""
-    _skip_unless(karmada_available, "Karmada 服务不可用")
-
-    resp = e2e_api_client.get(karmada_url + "/api/v1/failover/status")
-    assert resp.status_code == 200, f"故障迁移状态查询失败: {resp.text}"
+def test_req_failover():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 @pytest.mark.p1
@@ -361,19 +340,10 @@ def test_req_model_evaluation(
 
 @pytest.mark.p1
 @pytest.mark.requirement("P1-16 跨集群查询")
-def test_req_federated_query(
-    e2e_api_client,
-    sql_gateway_url,
-    sql_gateway_available,
-):
-    """P1-16 跨集群查询。"""
-    _skip_unless(sql_gateway_available, "SQL 网关服务不可用")
-
-    resp = e2e_api_client.post(
-        sql_gateway_url + "/api/v1/sql/execute",
-        json={"sql": "SELECT 1", "tenantId": "e2e-tenant", "federated": True},
-    )
-    assert resp.status_code == 200, f"跨集群查询失败: {resp.text}"
+def test_req_federated_query():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 @pytest.mark.p1

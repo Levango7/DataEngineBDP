@@ -565,21 +565,11 @@ components:
       - tests: 90（@Test）
     notes: "模型定义/记录 CRUD；审批流与分发未做"
 
-  # ---------------- 休眠：决策为「不装」但资产仍在 ----------------
-  karmada:
-    lang: java+go
-    loc: 18913
-    chart: [karmada-api, failover-api, failover-engine, federated-query]
-    state: dormant
-    c1_up: false
-    c2_real_dep: false
-    c3_down: false
-    c4_recent_run: false
-    evidence:
-      - ruling: 台账 #90「控制面不做/不装」；chore/retire-karmada-controlplane
-      - chart_controlplane: design/deploy/charts/karmada-controlplane（dormant）
-      - compose: tests/integration/docker-compose.yml（karmada-extra profile，四服务在册）
-    notes: "2026-10-31 主理人裁：冻结保留（dormant）。B2 处置：移出 platform/ 或整删"
+  # ---------------- 已退役：B2-b 方案一整体移出 ----------------
+  # karmada 域（karmada-api / failover-api / failover-engine / federated-query）
+  # 连同其 5 张 chart、4 个 compose 服务、集成/e2e/perf 用例已于 B2-b 方案一
+  # （台账 #90「裁不装」+ 实测联邦查询运行时依赖 karmada-api）一并退役，
+  # 资产移入 design/planned/b2b-karmada-archive/。此处不再登记为组件。
 
 # 规划态（已移至 design/planned/ 或以设计文档存在）：不参与任何构建/CI/网关暴露
 planned:

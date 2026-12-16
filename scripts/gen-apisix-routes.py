@@ -200,11 +200,6 @@ MODULE_CHART_OVERRIDES: dict[str, str] = {
     # finops/dashboard 的 chart 名取目录 basename（dashboard）。注意：/api/v1/dashboards 已按载荷契约裁决给 business-portal（见上方 T1 详注），本映射只为让 finops/dashboard 的其余前缀（/allocation、/suggestions 等）在 chart 就位后可路由。
     "finops/dashboard": "dashboard",
     "finops/cost-model": "cost-model",
-    # karmada 系（2026-10-11 方案 A 改名后的目录）：chart 名 = 目录 basename
-    "karmada/karmada-api": "karmada-api",
-    "karmada/failover/failover-api": "failover-api",
-    "karmada/failover/failover-engine": "failover-engine",
-    "karmada/federated-query": "federated-query",
     # Python 组件的 contract module 名是两级目录形式（<组件目录>/<包名>）；Go 部分
     # 则是 <目录>/<文件>.go（gen-api-contract.py 的 module 名取前两段路径）。带 "/" 的
     # module 一律只认本显式映射，于是这些前缀即使 chart 明明就位也曾整体进 unmapped。
@@ -280,31 +275,17 @@ PREFIX_CHART_FIXUPS: dict[str, tuple[str, str]] = {
     "/api/v1/pricing": ("finops/cost-model", "cost-model"),  # .../finops/controller/PricingController.java:39
     "/api/v1/finops/billing": ("finops/cost-model", "cost-model"),  # .../finops/controller/BillingController.java:32
     "/api/v1/finops/metering": ("finops/cost-model", "cost-model"),  # .../finops/controller/MeteringController.java:40
-    # karmada 系：四个子模块的 module 名已由新口径直接生成（karmada/failover、karmada/karmada-api、karmada/federated-query）
-    "/api/v1/override-policies": ("karmada/failover", "failover-api"),  # .../failover-api/main.go:102 + internal/handler/override_policy.go:35
-    "/api/v1/failover-events": ("karmada/failover", "failover-api"),  # .../failover-api/internal/handler/failover.go:47
-    "/api/v1/replica-plans": ("karmada/failover", "failover-api"),  # .../failover-api/internal/handler/failover.go:62
-    "/api/v1/failover-policies": ("karmada/failover", "failover-api"),  # .../failover-api/internal/handler/failover.go:71
-    "/api/v1/clusters/health": ("karmada/failover", "failover-api"),  # .../failover-api/internal/handler/failover.go:55-57
-    "/api/v1/propagation-policies": ("karmada/karmada-api", "karmada-api"),  # .../karmada-api/main.go:129 + internal/handler/propagation_policy.go:35
-    "/api/v1/federated": ("karmada/federated-query", "federated-query"),  # .../federated/controller/FederatedQueryController.java:37
-    "/api/v1/federated/transactions": ("karmada/federated-query", "federated-query"),  # .../federated/transaction/TransactionController.java:51
-    "/api/v1/federated/governance": ("karmada/federated-query", "federated-query"),  # .../federated/governance/GovernanceController.java:58
-    "/api/v1/federated/scheduling": ("karmada/federated-query", "federated-query"),  # .../federated/scheduling/SchedulingController.java:48
 }
 
 # 静态前缀生成器无法表达路径参数；显式保留后端既有 API 的 radixtree 单段通配。
-EXPLICIT_ROUTES: dict[str, str] = {
-    "/api/v1/clusters/*/health": "failover-api",
-}
+# B2-b 方案一：karmada 域已退役，原 /api/v1/clusters/*/health → failover-api 的显式路由一并移除。
+EXPLICIT_ROUTES: dict[str, str] = {}
 
 # 禁止作为路由上游的 chart：这些 chart 部署的是第三方/基础设施组件，
 # 其 Service 并不提供平台 REST 前缀（把平台前缀指过去必然 404/错误响应）。
-CHART_FALLBACK_DENY: set[str] = {
-    # chart 镜像为 registry.k8s.io/karmada/karmada-apiserver（上游 Karmada 控制面），
-    # 不提供 /api/v1/federated-queries 等平台接口；平台侧 karmada-api 子模块目前无 chart
-    "karmada",
-}
+# B2-b 方案一：上游 Karmada 控制面 chart（karmada-controlplane）已随 karmada 域一并退役，
+# 本集合的 karmada 条目移除。
+CHART_FALLBACK_DENY: set[str] = set()
 
 
 def load_contract_module():

@@ -111,58 +111,10 @@ def _register_and_publish_api(client, base_url: str) -> str:
 # ---------------------------------------------------------------------------
 @pytest.mark.cross_domain
 @pytest.mark.requirement("NL2SQL+数据联邦")
-def test_nl2sql_to_federated_query(
-    e2e_api_client,
-    nl2sql_url,
-    sql_gateway_url,
-    karmada_url,
-    e2e_services_ready,
-):
-    """NL2SQL → 联邦查询全链路：自然语言 → SQL 生成 → 跨集群查询 → 结果返回。
-
-    链路步骤：
-    1. 调用 NL2SQL 服务将自然语言转换为 SQL；
-    2. 将生成的 SQL 提交至 SQL 网关执行；
-    3. SQL 网关通过 Karmada 联邦查询跨集群数据；
-    4. 返回统一结果。
-    """
-    _skip_if_missing(
-        e2e_services_ready,
-        ["nl2sql", "sql_gateway"],
-        reason_prefix="NL2SQL→联邦查询链路缺少服务",
-    )
-
-    # 1. NL2SQL：自然语言 → SQL
-    nl_question = "查询过去 7 天各集群的 CPU 平均使用率"
-    nl2sql_resp = e2e_api_client.post(
-        nl2sql_url + "/api/v1/nl2sql",
-        json={"question": nl_question, "dialect": "trino", "tenantId": "e2e-tenant"},
-    )
-    assert nl2sql_resp.status_code == 200, f"NL2SQL 转换失败: {nl2sql_resp.text}"
-    nl2sql_body = nl2sql_resp.json()
-    generated_sql = nl2sql_body.get("sql") or nl2sql_body.get("generatedSql")
-    assert generated_sql, "NL2SQL 未返回有效 SQL"
-    assert "SELECT" in generated_sql.upper(), "生成的 SQL 应为 SELECT 语句"
-
-    # 2. SQL 网关执行生成的 SQL（路由到联邦查询）
-    exec_resp = e2e_api_client.post(
-        sql_gateway_url + "/api/v1/sql/execute",
-        json={"sql": generated_sql, "tenantId": "e2e-tenant", "federated": True},
-    )
-    assert exec_resp.status_code == 200, f"联邦查询执行失败: {exec_resp.text}"
-    exec_body = exec_resp.json()
-    assert "queryId" in exec_body, "应返回查询 ID"
-    assert exec_body["status"] in ("SUCCESS", "DEGRADED"), (
-        f"联邦查询状态异常: {exec_body.get('status')}"
-    )
-
-    # 3. 若返回 queryId，尝试获取结果（容忍异步执行）
-    query_id = exec_body.get("queryId")
-    if query_id:
-        result_resp = e2e_api_client.get(
-            sql_gateway_url + f"/api/v1/sql/results/{query_id}",
-        )
-        assert result_resp.status_code in (200, 202), "查询结果获取异常"
+def test_nl2sql_to_federated_query():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 # ---------------------------------------------------------------------------
@@ -170,64 +122,10 @@ def test_nl2sql_to_federated_query(
 # ---------------------------------------------------------------------------
 @pytest.mark.cross_domain
 @pytest.mark.requirement("数据联邦+物化视图")
-def test_federated_query_to_materialized_view(
-    e2e_api_client,
-    sql_gateway_url,
-    materialized_view_url,
-    catalog_url,
-    e2e_services_ready,
-):
-    """联邦查询 → 物化视图：跨集群查询 → 物化加速 → 查询重写。
-
-    链路步骤：
-    1. 在 Catalog 注册一张物化视图元数据；
-    2. 通过物化视图服务创建物化视图（基于联邦查询 SQL）；
-    3. 再次执行相同 SQL，验证 SQL 网关将其重写为物化视图查询。
-    """
-    _skip_if_missing(
-        e2e_services_ready,
-        ["sql_gateway", "materialized_view"],
-        reason_prefix="联邦查询→物化视图链路缺少服务",
-    )
-
-    mv_name = _unique_id("e2e_mv")
-    federated_sql = "SELECT cluster, AVG(cpu_usage) FROM metrics GROUP BY cluster"
-
-    # 1. 创建物化视图
-    create_resp = e2e_api_client.post(
-        materialized_view_url + "/api/v1/materialized-views",
-        json={
-            "name": mv_name,
-            "sourceSql": federated_sql,
-            "refreshMode": "INCREMENTAL",
-            "tenantId": "e2e-tenant",
-        },
-    )
-    assert create_resp.status_code in (200, 201), f"物化视图创建失败: {create_resp.text}"
-    mv_body = create_resp.json()
-    mv_id = mv_body.get("id") or mv_body.get("viewId") or mv_name
-
-    try:
-        # 2. 执行原 SQL，期望被重写为物化视图查询
-        exec_resp = e2e_api_client.post(
-            sql_gateway_url + "/api/v1/sql/execute",
-            json={"sql": federated_sql, "tenantId": "e2e-tenant"},
-        )
-        assert exec_resp.status_code == 200, f"SQL 执行失败: {exec_resp.text}"
-        exec_body = exec_resp.json()
-        # 验证查询成功（可能被重写为物化视图，也可能降级为原查询）
-        assert exec_body["status"] in ("SUCCESS", "DEGRADED"), (
-            f"查询状态异常: {exec_body.get('status')}"
-        )
-        # 若返回重写信息，验证重写指向物化视图
-        rewritten = exec_body.get("rewritten") or exec_body.get("rewriteInfo")
-        if rewritten is not None:
-            assert rewritten is not None
-    finally:
-        # 清理物化视图
-        e2e_api_client.delete(
-            materialized_view_url + f"/api/v1/materialized-views/{mv_id}"
-        )
+def test_federated_query_to_materialized_view():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 # ---------------------------------------------------------------------------
@@ -482,51 +380,10 @@ def test_cost_collection_to_finops_dashboard(
 # ---------------------------------------------------------------------------
 @pytest.mark.cross_domain
 @pytest.mark.requirement("多集群故障迁移")
-def test_multi_cluster_failover_to_query_recovery(
-    e2e_api_client,
-    karmada_url,
-    sql_gateway_url,
-    e2e_services_ready,
-):
-    """多集群故障迁移 → 查询恢复：故障检测 → 迁移 → 查询恢复。
-
-    链路步骤：
-    1. 查询多集群状态；
-    2. 模拟触发故障迁移；
-    3. 验证查询能在新集群上恢复执行。
-    """
-    _skip_if_missing(
-        e2e_services_ready,
-        ["karmada"],
-        reason_prefix="多集群故障迁移链路缺少服务",
-    )
-
-    # 1. 查询集群状态
-    clusters_resp = e2e_api_client.get(
-        karmada_url + "/api/v1/clusters",
-        params={"tenantId": "e2e-tenant"},
-    )
-    assert clusters_resp.status_code == 200, f"集群列表获取失败: {clusters_resp.text}"
-    clusters_body = clusters_resp.json()
-    clusters = clusters_body.get("items") or clusters_body.get("clusters") or []
-    assert isinstance(clusters, list), "集群列表应为数组"
-
-    # 2. 触发故障迁移演练（标记为演练，不真正下线集群）
-    failover_resp = e2e_api_client.post(
-        karmada_url + "/api/v1/failover/drill",
-        json={"tenantId": "e2e-tenant", "targetCluster": "cluster-drill", "dryRun": True},
-    )
-    assert failover_resp.status_code in (200, 201, 202, 404), (
-        f"故障迁移演练响应异常: {failover_resp.text}"
-    )
-
-    # 3. 若 SQL 网关可用，验证查询仍可执行
-    if e2e_services_ready.get("sql_gateway"):
-        exec_resp = e2e_api_client.post(
-            sql_gateway_url + "/api/v1/sql/execute",
-            json={"sql": "SELECT 1", "tenantId": "e2e-tenant"},
-        )
-        assert exec_resp.status_code == 200, f"故障迁移后查询失败: {exec_resp.text}"
+def test_multi_cluster_failover_to_query_recovery():
+    # B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    # 资产已移入 design/planned/b2b-karmada-archive/。
+    pytest.skip("karmada 域已退役（B2-b 方案一）")
 
 
 # ---------------------------------------------------------------------------

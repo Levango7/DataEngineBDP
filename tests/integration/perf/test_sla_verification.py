@@ -7,7 +7,7 @@
  3. test_sla_sql_query_p99             — SQL 查询 P99 ≤ 5s
  4. test_sla_ai_inference_latency      — AI 推理延迟 ≤ 2s
  5. test_sla_finetuning_throughput     — 微调吞吐量 ≥ 100 samples/s
- 6. test_sla_federated_query_latency   — 跨集群查询延迟 ≤ 10s
+ 6. test_sla_federated_query_latency   — 跨集群查询延迟 ≤ 10s（B2-b 已退役，转跳过）
  7. test_sla_stream_processing_delay   — 流处理延迟 ≤ 1s
  8. test_sla_concurrent_tenants        — 100 租户并发无异常
  9. test_sla_data_governance_throughput — 治理管道吞吐量 ≥ 50 ops/s
@@ -290,52 +290,13 @@ def test_sla_finetuning_throughput(
 # ===========================================================================
 @pytest.mark.sla
 @pytest.mark.perf
-def test_sla_federated_query_latency(
-    perf_api_client,
-    sla_thresholds,
-    sql_gateway_available,
-    sql_gateway_url,
-):
+def test_sla_federated_query_latency():
     """SLA-6：跨集群查询延迟 ≤ 10s。
 
-    通过 SQL 网关执行跨集群联邦查询，验证延迟不超过 10s。
+    B2-b 方案一（台账 #90 裁「不装」）：karmada 域连同联邦查询一并退役，
+    跨集群查询端点不再存在，本 SLA 失去被测对象。需求标记保留，用例转跳过。
     """
-    _skip_unless(sql_gateway_available, "SQL 网关服务不可用，跳过跨集群查询延迟 SLA 测试")
-
-    # 联邦查询：跨 catalog 查询
-    payload = {
-        "sql": "SELECT 1",
-        "catalog": "federated",
-        "crossCluster": True,
-    }
-    latencies = _measure_latency_samples(
-        perf_api_client,
-        sql_gateway_url + "/api/v1/sql/execute",
-        method="POST",
-        json_payload=payload,
-        count=20,
-    )
-
-    if len(latencies) == 0:
-        # 联邦查询端点可能不支持，降级为普通查询
-        payload = {"sql": "SELECT 1", "catalog": "default"}
-        latencies = _measure_latency_samples(
-            perf_api_client,
-            sql_gateway_url + "/api/v1/sql/execute",
-            method="POST",
-            json_payload=payload,
-            count=20,
-        )
-
-    assert len(latencies) > 0, "跨集群查询测试无成功请求"
-
-    avg_latency = statistics.mean(latencies)
-    threshold = sla_thresholds["federated_query_latency"]["target"]
-    # 跨集群查询延迟使用宽松断言（阈值 × 2）
-    relaxed_threshold = threshold * 2
-    assert avg_latency <= relaxed_threshold, (
-        f"跨集群查询平均延迟 {avg_latency:.4f}s 超过宽松阈值 {relaxed_threshold}s"
-    )
+    pytest.skip("karmada 域已退役（B2-b 方案一），跨集群查询 SLA 无被测对象")
 
 
 # ===========================================================================
