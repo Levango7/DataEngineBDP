@@ -106,7 +106,7 @@ UPSTREAM_RATE_LIMIT_PATTERN='status code: 429'
 #   · 但重试耗尽后按**依赖类**红（exit 1），不冒充「限流」（exit 3）——排查看得到两种可能。
 # 只认 `... in central (https://repo.maven.apache.org/maven2)` 的 Maven Central 措辞；
 # 镜像源的 `unexpected status ...: 404` 是内容类，仍在 TRANSPORT_PATTERN 之外、不走这里。
-UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ in central \(https://repo\.maven\.apache\.org/maven2\)'
+UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ (in|from/to) central \(https://repo\.maven\.apache\.org/maven2\)'
 
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
@@ -319,7 +319,59 @@ main() {
     log "换源重试成功（源 ${current} → ${FALLBACK}，重试 1 次）——这是一次真实的源抖动，值得记一笔"
     return 0
   fi
-  rm -f "$RUN_LOG_PATH"
+
+  # 2026-12-16（Kind Smoke job 153527754178 实证）：换源重试后仍可能命中 **Maven Central** 的
+  # 429/404（镜像内的 mvn 与 base 镜像源无关）。此前该路径只看 transport 就 exit 2，把
+  # 「上游限流」报成了基础设施失败。这里补一次同口径的冷却重试（沿用换源后的参数）。
+  local retry_log="$RUN_LOG_PATH" rl2=0 rl2f=0 kind=""
+  kind_of() {
+    if grep -qE "$UPSTREAM_RATE_LIMIT_PATTERN" "$1" 2>/dev/null; then
+      echo rate
+    elif grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$1" 2>/dev/null; then
+      echo notfound
+    else
+      echo ""
+    fi
+  }
+  kind="$(kind_of "$retry_log")"
+  while [ "$rc" -ne 0 ] && [ -n "$kind" ] && [ "$RATE_LIMIT_RETRIES" -gt 0 ] && [ ! -e "$RATE_LIMIT_BREAKER" ]; do
+    if [ "$kind" = "rate" ]; then
+      [ "$rl2" -lt "$RATE_LIMIT_RETRIES" ] || break
+      rl2=$((rl2 + 1))
+      tag="rl2_${rl2}"
+      log "换源重试后又命中上游限流签名（429）⇒ 非代码问题；冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl2}/${RATE_LIMIT_RETRIES} 次）"
+    else
+      [ "$rl2f" -lt "$RATE_LIMIT_RETRIES" ] || break
+      rl2f=$((rl2f + 1))
+      tag="nf2_${rl2f}"
+      log "换源重试后又命中「Central 对已声明坐标回 404」签名 ⇒ 冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl2f}/${RATE_LIMIT_RETRIES} 次）"
+    fi
+    rm -f "$retry_log"
+    if [ "$RATE_LIMIT_WAIT" -gt 0 ]; then sleep "$RATE_LIMIT_WAIT"; fi
+    run_once "$tag" "${retry_args[@]}"
+    rc=$RUN_RC
+    retry_log="$RUN_LOG_PATH"
+    kind="$(kind_of "$retry_log")"
+  done
+
+  if [ "$rc" -eq 0 ]; then
+    rm -f "$retry_log"
+    log "换源重试 + 上游冷却后成功（源 ${current} → ${FALLBACK}；429 ${rl2} 次 / 404 ${rl2f} 次）"
+    return 0
+  fi
+  if [ "$kind" = "rate" ]; then
+    if [ "$rl2" -gt 0 ]; then touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true; fi
+    rm -f "$retry_log"
+    log "换源重试后仍命中上游限流签名（429）⇒ 非代码问题，换源无效（冷却重试已用 ${rl2}/${RATE_LIMIT_RETRIES} 次；exit 3）；建议重跑"
+    return 3
+  fi
+  if [ "$kind" = "notfound" ]; then
+    if [ "$rl2f" -gt 0 ]; then touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true; fi
+    rm -f "$retry_log"
+    log "换源重试后仍命中「Central 回 404」⇒ 可能是瞬时异常也可能是坐标写错（冷却重试已用 ${rl2f}/${RATE_LIMIT_RETRIES} 次；exit 1）"
+    return 1
+  fi
+  rm -f "$retry_log"
   log "换源重试仍失败（源 ${current} → ${FALLBACK}，重试 1 次，exit 2）"
   return 2
 }
