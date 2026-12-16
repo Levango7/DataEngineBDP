@@ -25,6 +25,9 @@ services:
       - "15432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+      # B5：core 组件的独立 schema 由初始化脚本显式创建
+      # （currentSchema 只是搜索路径，不会自动建 schema）
+      - ./pg-init-b5.sql:/docker-entrypoint-initdb.d/10-b5-schemas.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U it -d catalog"]
       interval: 5s
@@ -74,6 +77,58 @@ services:
   catalog:
     environment:
       - CATALOG_DB=postgres://it:it-test-password@postgresql:5432/catalog?sslmode=disable
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  # ---- B5：核心 Java 组件切换到真实 PostgreSQL ----
+  # 依据各组件 application.yml 的默认值（H2 文件库）与 application-prod.yml 的
+  # 生产形态（jdbc:postgresql://postgresql:5432/shuqing?currentSchema=<自己>）。
+  # 此处不改代码，只注入 DB_URL / DB_USERNAME / DB_PASSWORD / DB_DRIVER / DB_DIALECT
+  # ——即验证「代码里已有 PG 通路，换上真 PG 就能跑」，这正是 B-5 要证明的那件事。
+  #
+  # 口令沿用本栈既有 IT 一次性口令（非生产凭据）；各组件用独立 schema 避免串表。
+
+  encaps-layer:
+    environment:
+      - DB_URL=jdbc:postgresql://postgresql:5432/catalog?currentSchema=encaps_layer
+      - DB_USERNAME=it
+      - DB_PASSWORD=it-test-password
+      - DB_DRIVER=org.postgresql.Driver
+      - DB_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  encaps-tenant:
+    environment:
+      - DB_URL=jdbc:postgresql://postgresql:5432/catalog?currentSchema=encaps_tenant
+      - DB_USERNAME=it
+      - DB_PASSWORD=it-test-password
+      - DB_DRIVER=org.postgresql.Driver
+      - DB_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  sql-gateway:
+    environment:
+      - DB_URL=jdbc:postgresql://postgresql:5432/catalog?currentSchema=sql_gateway
+      - DB_USERNAME=it
+      - DB_PASSWORD=it-test-password
+      - DB_DRIVER=org.postgresql.Driver
+      - DB_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  rule-engine:
+    environment:
+      - DB_URL=jdbc:postgresql://postgresql:5432/catalog?currentSchema=rule_engine
+      - DB_USERNAME=it
+      - DB_PASSWORD=it-test-password
+      - DB_DRIVER=org.postgresql.Driver
+      - DB_DIALECT=org.hibernate.dialect.PostgreSQLDialect
     depends_on:
       postgresql:
         condition: service_healthy

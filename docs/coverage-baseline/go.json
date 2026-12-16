@@ -1,15 +1,10 @@
 {
-  "_comment": "Go 模块覆盖率基线（2026-08-26 实测快照，coverprofile+go tool cover 口径）。CI 趋势阻断检查使用此文件，覆盖率下降 > 2% 阻断 CI。key 为相对 platform/ 的模块路径（避免 basename 冲突，如 karmada/api 与 karmada/failover/api）。",
+  "_comment": "Go 模块覆盖率基线（2026-08-26 实测快照，coverprofile+go tool cover 口径）。CI 趋势阻断检查使用此文件，覆盖率下降 > 2% 阻断 CI。key 为相对 platform/ 的模块路径（避免 basename 冲突，如 karmada/api 与 karmada/failover/api）。 [B6 清理：已移除 B2-b/B2-c 迁出的组件条目 karmada/failover/failover-api, karmada/failover/failover-engine, karmada/karmada-api, llm-gateway, vector-engine] [B6 2026-12-17：以下条目已替换为**全量测试实跑值**（scripts/coverage/measure-module.sh，逐模块 install 依赖后在模块目录跑 test jacoco:report）。旧快照系统性低报，例如 common-security 记 49% 实测 67.3%、query-api 记 32% 实测 55.7%。分支覆盖实跑值见 _branch_coverage_measured。]",
   "_source": "Phase E 覆盖率实测（go test -coverprofile + go tool cover -func）",
   "_threshold_note": "当前阈值：≥30%（2026-08-26 实测最低 observability/query-api=31.5%；历史35%因 go test -cover 无 total 行而空转）。目标 85% GA标准。",
   "catalog": 73,
   "dqctl": 65,
-  "vector-engine": 73,
-  "llm-gateway": 54,
-  "observability/query-api": 32,
+  "observability/query-api": 55.7,
   "infra-provider-baremetal": 47,
-  "ai-assistant": 37,
-  "karmada/karmada-api": 56,
-  "karmada/failover/failover-api": 30,
-  "karmada/failover/failover-engine": 30
+  "ai-assistant": 37
 }

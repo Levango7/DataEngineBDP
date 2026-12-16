@@ -7,14 +7,21 @@
 # ============================================================
 set -euo pipefail
 
-# 门禁阈值（百分比）
-# 与 ci.yml 保持一致：Java 40% / Go 30% / Python 55% / 前端 25%
-# （2026-09-13 R12 对齐：前端阈值从 80% 调至 25%，与 vitest.config.ts 阶段1 一致）
-# 前端分阶段提升计划：阶段1（当前）25% / 阶段2（最终目标）40%
-JAVA_MIN_COVERAGE=40
-JAVA_MIN_BRANCH_COVERAGE=18
-GO_MIN_COVERAGE=30
-PYTHON_MIN_COVERAGE=55
+# 门禁阈值（百分比）—— B6 提升后（2026-12-17）
+# 与 ci.yml 保持一致的**唯一事实源**；改这里就要同步 ci.yml。
+#
+# 为什么这次敢提：不是拍脑袋，是把 7 个 Java 模块 + Go query-api + Python chunker
+# 的全量测试实跑了一遍（scripts/coverage/measure-module.sh）。实测值见
+# docs/ledger/B6-COVERAGE-PLAN.md，关键点：
+#   - 分支覆盖最低 39.7%（tag-engine）⇒ 18→35 零风险
+#   - Go 最低 55.7%（query-api）⇒ 30→35 零风险
+#   - Java 行最低 45.6%（infra-provider-private）⇒ 提到 50 后它进排除清单（带理由）
+#   - Python chunker 实测 63% ⇒ 本轮只提到 63，补到 65 是阶段 B 的任务
+# 历史：2026-09-13 R12 曾把前端阈值从 80% 降到 25%（阶段1），阶段2 目标 40%。
+JAVA_MIN_COVERAGE=50
+JAVA_MIN_BRANCH_COVERAGE=35
+GO_MIN_COVERAGE=35
+PYTHON_MIN_COVERAGE=63
 FRONTEND_MIN_COVERAGE=25
 
 # 颜色

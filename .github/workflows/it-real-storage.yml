@@ -46,8 +46,11 @@ jobs:
 
       - name: 启动真实存储最小栈（base + real-storage override）
         working-directory: tests/integration
-        # 最小栈：只起 catalog + postgresql + rustfs（compose 自动带上依赖），
-        # 不拉满 32 服务全栈——本泳道验证的是存储面真实贯通，省下的时长如实记入台账。
+        # B5：栈从「catalog + 存储」扩到「核心 5 组件 + 存储」——
+        # catalog（Go/GORM）+ encaps-layer / encaps-tenant / sql-gateway / rule-engine
+        # （Java/Hibernate，各自独立 schema）。这四个 Java 组件此前默认落 H2 文件库，
+        # PG 通路**零 CI 覆盖**（台账 B-5 原文），本泳道现在把它们真的按到 PG 上。
+        # 仍不拉满全栈：验证的是存储面真实贯通，省下的时长如实记入台账。
         # R9：compose up 必须走 compose-retry.sh（换源重试一次，真失败仍按原语义阻断）。
         run: |
           BASE_REGISTRY="$(bash "$GITHUB_WORKSPACE/scripts/pick-base-registry.sh" || true)"
@@ -55,20 +58,23 @@ jobs:
           export BASE_REGISTRY
           if ! bash "$GITHUB_WORKSPACE/scripts/compose-retry.sh" \
               docker compose -f docker-compose.yml -f docker-compose.real-storage.yml \
-              up -d --wait --wait-timeout 600 catalog postgresql rustfs; then
+              up -d --wait --wait-timeout 900 \
+              catalog postgresql rustfs encaps-layer encaps-tenant sql-gateway rule-engine; then
             echo "::error::真实存储栈启动失败或健康检查超时，阻断"
             docker compose -f docker-compose.yml -f docker-compose.real-storage.yml ps -a || true
             docker compose -f docker-compose.yml -f docker-compose.real-storage.yml logs --tail=100 || true
             exit 1
           fi
-          echo "✓ catalog + postgresql + rustfs 已就绪"
+          echo "✓ 核心 5 组件 + postgresql + rustfs 已就绪"
 
       - name: 真实存储写→读内容级断言（含 restart 跨进程持久性实证）
         working-directory: tests/integration
         env:
           REAL_STORAGE: "1"
         run: |
-          python -m pytest -v --tb=short e2e/test_e2e_real_storage.py \
+          python -m pytest -v --tb=short \
+            e2e/test_e2e_real_storage.py \
+            e2e/test_b5_pg_core_components.py \
             --html=real-storage-report.html --self-contained-html
 
       - name: PG 侧举证（行真实落库，非 API 回显）
@@ -79,6 +85,27 @@ jobs:
             "select count(*) from databases where name like '%-probe-%';")
           echo "PG 中探针行数 = ${count}"
           test "${count:-0}" -ge 1
+
+      - name: PG 侧举证（B5：核心 Java 组件各自 schema 的表数）
+        # 独立于 pytest 的第二道证：直接问 PG「你这里有多少张表」。
+        # 若某组件静默回退 H2，它对应 schema 会是 0 张表，本步即红。
+        working-directory: tests/integration
+        run: |
+          ok=1
+          for pair in "encaps_layer:encaps-layer" "encaps_tenant:encaps-tenant" \
+                      "sql_gateway:sql-gateway" "rule_engine:rule-engine"; do
+            schema="${pair%%:*}"
+            comp="${pair#*:}"
+            n=$(docker compose -f docker-compose.yml -f docker-compose.real-storage.yml \
+              exec -T postgresql psql -U it -d catalog -t -A -c \
+              "select count(*) from information_schema.tables where table_schema='${schema}';")
+            echo "  ${comp} → schema ${schema}: ${n} 张表"
+            if [ "${n:-0}" -lt 1 ]; then
+              echo "::error::${comp} 的 schema ${schema} 无表 —— 未真正使用 PostgreSQL（台账 B-5）"
+              ok=0
+            fi
+          done
+          test "$ok" -eq 1
 
       - name: 泳道墙钟时长（如实记录，供 §四 Phase 1 CI 时长评估）
         if: always()
