@@ -112,6 +112,56 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\repo\narrow-b2.ps1 -
 
 ---
 
+## 六、实测纠偏：B2-b 不能按原方案单独切（2026-12-16）
+
+实测发现，把 karmada 单独移除**不成立**，已据此回滚全部尝试改动：
+
+### 6.1 `federated-query` 运行时依赖 karmada 控制面
+
+`tests/integration/docker-compose.yml` 原 639 行：
+
+```yaml
+federated-query:
+  profiles: ["karmada-extra"]
+  environment:
+    - KARMADA_API=http://karmada-api:8090
+  depends_on:
+    karmada-api:
+      condition: service_healthy
+```
+
+⇒ **联邦查询（P1-16 需求、`test_req_federated_query`、跨域 e2e `test_nl2sql_to_federated_query` /
+`test_federated_query_to_materialized_view`、perf SLA `federated_query_latency`）在运行时强依赖
+`karmada-api`**。拆掉 karmada，等于连带砍掉一个已声明需求，而非"收窄资产"。
+
+### 6.2 引用面远超原估计
+
+除 `platform/karmada` 与 4 张 chart 外，karmada 域实际触达：
+
+| 触达面 | 位置 |
+|---|---|
+| conftest URL / fixtures | `tests/integration/conftest.py:61-66,561-575`（含 `federated_query`） |
+| docker 集成测试 | `tests/integration/docker/test_karmada.py`、`test_federated_query.py` |
+| e2e 需求用例 | `test_e2e_all_requirements.py` 的 `test_req_data_federation` / `test_req_multi_cluster` / `test_req_failover` |
+| 跨域 e2e | `test_e2e_cross_domain.py` 两例 |
+| perf SLA | `tests/integration/perf/test_sla_verification.py`、`perf_report.py` |
+| workflow go.sum 缓存 | `_reusable-setup-go.yml:29-31`、`ci.yml:99-101,1665-1667` |
+| workflow 集成测试 profile | `ci.yml:2803-2842`（`--profile karmada-extra`） |
+| workflow markdown lint | `ci.yml:3158-3166`（`platform/karmada/**/*.md`） |
+
+### 6.3 修正后的 B2-b 方案（二选一，都需集成测试验证）
+
+- **方案一（推荐）：整域退役。** 连同 `federated-query` 一起移除，同时把 P1-16 / 跨域 e2e / perf SLA
+  对应的用例转为"已退役跳过桩"，并在需求台账登记"该需求随 karmada 域一并裁撤"。代价：需求覆盖减少，
+  需要逐条确认这些需求不再对外承诺。
+- **方案二：只摘控制面，保留联邦查询。** 保留 `federated-query` 模块与 chart，移除 `karmada-api` /
+  `failover-*`，并把 `federated-query` 的 `KARMADA_API` 依赖改造成可选/降级。代价：要改联邦查询运行时
+  语义，需真实控制面验证，工程量更大。
+
+**在能跑集成测试之前，两个方案都不落地。** 已执行的删除/移动尝试全部回滚，工作区恢复干净。
+
+---
+
 ## 六、两个容易踩的坑（实测补充）
 
 ### 6.1 骨架 ≠ 未装：`master-data` / `data-standard` 在 umbrella 里是 `enabled: true`
