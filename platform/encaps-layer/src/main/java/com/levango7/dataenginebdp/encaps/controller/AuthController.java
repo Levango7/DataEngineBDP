@@ -350,6 +350,10 @@ public class AuthController {
         Map<String, Object> claims = new LinkedHashMap<>();
         claims.put("tenantId", localTenantId);
         claims.put("role", "admin");
+        // B3（台账 B-1）：网关 consumer 标识。APISIX jwt-auth 用 token 里的 key claim
+        // 匹配 consumer，缺它则经网关的请求一律 401。值与 STATUS.yaml 的
+        // gateway.auth.consumer_key 必须一致（common-security 的 ServiceTokenMinter 同值）。
+        claims.put("key", "platform");
         // 鉴权只看 realm_access.roles：不带该声明会被 JwtAuthFilter 兜底成 ROLE_USER，
         // 导致本地管理员访问 /api/v1/tenants、/api/v1/invites 全部 403
         claims.put("realm_access", Map.of("roles", localAuthRoles));

@@ -7,7 +7,7 @@
 
 | # | 阻塞项 | 阻塞什么 | 出口（可证伪） | 批次 | 状态 |
 |---|---|---|---|---|---|
-| B-1 | **网关路由从未生效**：`apisix-routes` ConfigMap 未被 Deployment 挂载（模板无任何 volume/mount），160 条路由与 ip-restriction 全为空转 | 网关只是装饰；多租户越权面完全敞开 | **已修**：改产 standalone 正文 `files/apisix.yaml`（含 `#END`）+ subPath 挂载至 `conf/apisix.yaml` + `APISIX_STAND_ALONE=true`；limit-req 已绑全部非受限路由。真 APISIX 3.11 实测 8/8（洪泛 598/600 得 429）。**残余**：jwt-auth 需 token 带 `key` claim，平台现仅签 sub/tenantId/iss/exp ⇒ `enforce_jwt` 暂关（STATUS.yaml 开关），补 claim 即开 | B1/B3 | PARTIAL |
+| B-1 | **网关路由从未生效**：`apisix-routes` ConfigMap 未被 Deployment 挂载（模板无任何 volume/mount），160 条路由与 ip-restriction 全为空转 | 网关只是装饰；多租户越权面完全敞开 | **已修**：产 standalone 正文 `files/apisix.yaml`（含 `#END`）+ subPath 挂载至 `conf/apisix.yaml` + `APISIX_STAND_ALONE`；limit-req 已绑全部非受限路由，真 APISIX 3.11 实测 8/8（洪泛 598/600 得 429）。**残余**：jwt 强制暂关——AK/SK 的 invoke 与管理端点共用 `/api/v1/apis/**`，前缀级路由无法只豁免前者 ⇒ 需更细粒度路由或 forward-auth | B1/B3 | PARTIAL |
 | B-2 | 四环境交付 1/4：`values/env/staging-{xinchuang,publiccloud,privatecloud}/` 仓库实际不存在 | "一套主代码四环境零改动"无真机证据；招标即失分 | 第二个环境真机部署 + `env-deploy-smoke-test.sh` 退出 0 + 链路报告 | B6 | OPEN |
 | B-3 | 端到端主链路无 ≤30 天证据：唯一 E2E 报告（2026-09-15）只到 Trino→PostgreSQL | 无法回答"今天能不能装一次"；`verified` 组件数为 0 | `scripts/e2e/run-chain.sh` 退出 0 且产出带时间戳报告 | B4 | OPEN |
 | B-4 | 维护模式名存实亡：2026-10-03 后 1548 次提交中 237 条 `feat` | 口径与事实冲突，对外承诺不可信 | `docs/维护模式口径说明.md` 改为「冻结发版，允许纵深修」，或停止 feat | B0 | OPEN |

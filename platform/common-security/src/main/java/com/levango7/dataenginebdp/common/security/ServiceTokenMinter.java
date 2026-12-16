@@ -36,6 +36,17 @@ import java.util.UUID;
  */
 public final class ServiceTokenMinter {
 
+    /**
+     * 网关 consumer 标识符（台账 B-1 / B3）。
+     *
+     * <p>APISIX 的 jwt-auth 用 token 里的 {@code key} claim 去匹配 consumer
+     * （容器内 {@code plugins/jwt-auth.lua} 的 {@code consumers_kv(..., "key")}），
+     * 缺该 claim 时网关一律 401。此处与 STATUS.yaml 的
+     * {@code gateway.auth.consumer_key} 必须一致；改一处就要同步另一处，
+     * 由 {@code tests/contract/test_apisix_routes.py} 与契约测试守。
+     */
+    private static final String GATEWAY_CONSUMER_KEY = "platform";
+
     /** 服务端要求的最小 TTL 上限（对称密钥无吊销，短 TTL 是唯一现实约束）。 */
     private static final Duration DEFAULT_TTL = Duration.ofMinutes(5);
 
@@ -70,6 +81,8 @@ public final class ServiceTokenMinter {
                 .subject(serviceName)
                 .claim("tenantId", tenantId)
                 .claim("act", "service")
+                // B3：网关 consumer 标识（缺这条则 APISIX jwt-auth 无法匹配 consumer）
+                .claim("key", GATEWAY_CONSUMER_KEY)
                 .id(UUID.randomUUID().toString())
                 .issuedAt(new Date(now))
                 .expiration(new Date(now + ttl.toMillis()))
