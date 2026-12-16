@@ -92,9 +92,6 @@ ai-assistant:
 knowledge-engine:
   enabled: false  # 知识引擎 - 知识图谱与推理
   # 详细配置见 design/deploy/charts/knowledge-engine/values.yaml
-llm-gateway:
-  enabled: false  # LLM网关 - 大模型统一接入
-  # 详细配置见 design/deploy/charts/llm-gateway/values.yaml
 nl2sql:
   enabled: false  # NL2SQL - 自然语言转SQL
   # 详细配置见 design/deploy/charts/nl2sql/values.yaml

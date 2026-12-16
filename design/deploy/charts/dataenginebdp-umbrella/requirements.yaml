@@ -69,10 +69,6 @@ dependencies:
     version: "2.0.0"
     repository: "file://../knowledge-engine"
     condition: knowledge-engine.enabled
-  - name: llm-gateway
-    version: "2.0.0"
-    repository: "file://../llm-gateway"
-    condition: llm-gateway.enabled
   - name: nl2sql
     version: "2.0.0"
     repository: "file://../nl2sql"

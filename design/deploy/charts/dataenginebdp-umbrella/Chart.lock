@@ -44,9 +44,6 @@ dependencies:
 - name: knowledge-engine
   repository: file://../knowledge-engine
   version: 2.0.0
-- name: llm-gateway
-  repository: file://../llm-gateway
-  version: 2.0.0
 - name: nl2sql
   repository: file://../nl2sql
   version: 2.0.0

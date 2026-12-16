@@ -628,24 +628,6 @@ data:
           }
         },
         {
-          "uri": "/api/v1/eval",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "evaluation:8086": 1
-            }
-          }
-        },
-        {
-          "uri": "/api/v1/eval/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "evaluation:8086": 1
-            }
-          }
-        },
-        {
           "uri": "/api/v1/finops/billing",
           "upstream": {
             "type": "roundrobin",
@@ -1644,44 +1626,6 @@ data:
             "type": "roundrobin",
             "nodes": {
               "query-api:8090": 1
-            }
-          }
-        },
-        {
-          "uri": "/v1",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "llm-gateway:8084": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
-            }
-          }
-        },
-        {
-          "uri": "/v1/**",
-          "upstream": {
-            "type": "roundrobin",
-            "nodes": {
-              "llm-gateway:8084": 1
-            }
-          },
-          "plugins": {
-            "ip-restriction": {
-              "whitelist": [
-                "10.0.0.0/8",
-                "172.16.0.0/12",
-                "192.168.0.0/16",
-                "127.0.0.1"
-              ]
             }
           }
         }

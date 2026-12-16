@@ -96,7 +96,6 @@ jobs:
             platform/catalog/go.sum
             platform/dqctl/go.sum
             platform/infra-provider-baremetal/go.sum
-            platform/llm-gateway/go.sum
             platform/observability/query-api/go.sum
             platform/vector-engine/go.sum
 
@@ -1659,7 +1658,6 @@ jobs:
             platform/catalog/go.sum
             platform/dqctl/go.sum
             platform/infra-provider-baremetal/go.sum
-            platform/llm-gateway/go.sum
             platform/observability/query-api/go.sum
             platform/vector-engine/go.sum
 
@@ -2749,11 +2747,7 @@ jobs:
           if [ -f platform/open-api-catalog/pyproject.toml ]; then
             pip install -e platform/open-api-catalog -q 2>&1 || echo "::warning::open-api-catalog 包安装失败"
           fi
-          # evaluation 评测平台依赖（test_model_evaluation.py 直接导入 app 包）
-          if [ -f platform/llm-gateway/evaluation/requirements.txt ]; then
-            echo "安装 evaluation 评测平台依赖..."
-            pip install -r platform/llm-gateway/evaluation/requirements.txt -q 2>&1 || echo "::warning::evaluation 依赖安装部分失败"
-          fi
+          # B2-c：llm-gateway 及其 evaluation 子组件已移出 platform/，不再安装其依赖。
 
       - name: 启动 docker-compose 服务
         if: env.it_skip != 'true' && steps.converge.outputs.converge != 'true'
@@ -3135,20 +3129,6 @@ jobs:
             echo "::warning::platform/encaps-data/ 下无 .md 文件，跳过"
           fi
 
-      - name: 校验 platform/llm-gateway/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
-        # 第四批逐目录扩门禁：llm-gateway/ 此前不在任何门禁覆盖内，改坏了不红。
-        # 本批先清零该目录 markdownlint 0.49.1 实测的 3 处违规（2 个 .md：
-        # README.md 与 evaluation/README.md），再整目录纳入 markdown-lint；
-        # 判空显式开启 globstar（`**` 只匹配一层时实测只命中 1 个，
-        # 漏掉 evaluation/README.md ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
-        run: |
-          shopt -s globstar
-          if compgen -G "platform/llm-gateway/**/*.md" > /dev/null; then
-            markdownlint 'platform/llm-gateway/**/*.md'
-            echo "platform/llm-gateway/ 文档 lint 通过（$(compgen -G 'platform/llm-gateway/**/*.md' | wc -l) 个文件）"
-          else
-            echo "::warning::platform/llm-gateway/ 下无 .md 文件，跳过"
-          fi
 
       - name: 校验 platform/observability/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
         # 第四批逐目录扩门禁：observability/ 此前不在任何门禁覆盖内，改坏了不红。
