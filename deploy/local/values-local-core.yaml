@@ -137,8 +137,6 @@ vector-engine:
   enabled: false
 knowledge-engine:
   enabled: false
-ml-platform:
-  enabled: false
 model-finetuning:
   enabled: false
 registry:

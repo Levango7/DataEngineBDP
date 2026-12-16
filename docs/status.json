@@ -44,7 +44,6 @@
       "knowledge-engine",
       "llm-gateway",
       "master-data",
-      "ml-platform",
       "operations-api",
       "vector-engine"
     ],
@@ -54,10 +53,10 @@
     "dormant": 0,
     "partial": 29,
     "planned": 3,
-    "skeleton": 8,
+    "skeleton": 7,
     "verified": 0
   },
   "criteria_version": "B0-v1",
-  "loc_total": 214803,
+  "loc_total": 210586,
   "verified_loc": 0
 }

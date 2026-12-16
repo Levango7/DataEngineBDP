@@ -22,7 +22,6 @@ $modules = @(
     @{Name="business-portal"; Image="sq/business-portal:0.1.0"; Port=8088; Type="Python"; HealthPath="/health"},
     @{Name="industry-templates"; Image="sq/industry-templates:0.1.0"; Port=8091; Type="Python"; HealthPath="/health"},
     @{Name="knowledge-engine"; Image="sq/knowledge-engine:0.1.0"; Port=8080; Type="Python"; HealthPath="/health"},
-    @{Name="ml-platform"; Image="sq/ml-platform:0.1.0"; Port=8080; Type="Python"; HealthPath="/health"},
     @{Name="open-api-catalog"; Image="sq/open-api-catalog:0.1.0"; Port=8090; Type="Python"; HealthPath="/health"},
     @{Name="nl2sql"; Image="sq/nl2sql:0.1.0"; Port=8093; Type="Python"; HealthPath="/api/v1/health"}
 )

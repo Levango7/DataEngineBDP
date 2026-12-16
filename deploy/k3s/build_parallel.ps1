@@ -14,7 +14,6 @@ $batches = @(
     ),
     @(
         @{Name="knowledge-engine"; Path="$base\knowledge-engine"; Image="sq/knowledge-engine:0.1.0"},
-        @{Name="ml-platform"; Path="$base\ml-platform"; Image="sq/ml-platform:0.1.0"},
         @{Name="llm-gateway"; Path="$base\llm-gateway"; Image="sq/llm-gateway:0.1.0"}
     ),
     @(

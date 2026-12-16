@@ -9,11 +9,11 @@
 |---|---|---|
 | verified | 0 | 四条判据全真且证据 ≤30 天 |
 | partial | 29 | 至少可起或可对真实依赖验证 |
-| skeleton | 8 | 代码/接口在，主链路未闭环 |
+| skeleton | 7 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**214,803** 行；其中 verified 部分 **0** 行（占 0.0%）。
+- 非测试源码合计：**210,586** 行；其中 verified 部分 **0** 行（占 0.0%）。
 
 ## partial（29）
 
@@ -49,7 +49,7 @@
 | `stream-batch-scheduler` | java | 5,896 | stream-batch-scheduler | ✓/✓/✓/· | Flink/Spark 真实提交仅自评 |
 | `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |
 
-## skeleton（8）
+## skeleton（7）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -58,7 +58,6 @@
 | `knowledge-engine` | python | 2,922 | knowledge-engine | ·/·/·/· | 需真实 NebulaGraph + LLM 抽取 |
 | `llm-gateway` | go | 8,666 | llm-gateway | ✓/·/✓/· | 五 Provider 适配器已备；开箱响应为 mock 输出 |
 | `master-data` | java | 1,168 | master-data | ·/·/·/· | 模型定义/记录 CRUD；审批流与分发未做 |
-| `ml-platform` | python | 4,217 | ml-platform | ·/·/·/· | 训练/实验的真实规模运行需外部 MLflow/Spark |
 | `operations-api` | python | 852 | operations-api | ·/·/·/· | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
 | `vector-engine` | go | 2,853 | vector-engine | ✓/·/✓/· | compose 在册但真实实现需专用构建产物 |
 

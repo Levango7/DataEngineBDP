@@ -482,20 +482,6 @@ components:
       - mock_fallback: internal/config/config.go:158（未配置 Provider 时兜底 mock）
     notes: "五 Provider 适配器已备；开箱响应为 mock 输出"
 
-  ml-platform:
-    lang: python
-    loc: 4217
-    chart: ml-platform
-    state: skeleton
-    c1_up: false
-    c2_real_dep: false
-    c3_down: false
-    c4_recent_run: false
-    evidence:
-      - tests: 15（def test_）
-      - default: ML_BACKEND_TYPE=sklearn；MLflow 总开关默认 false
-    notes: "训练/实验的真实规模运行需外部 MLflow/Spark"
-
   knowledge-engine:
     lang: python
     loc: 2922
