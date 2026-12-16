@@ -3730,7 +3730,10 @@ jobs:
   trivy-scan:
     name: Trivy FS Scan (依赖漏洞扫描)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 2026-12-16（台账 #86 续）：15 分钟被「预解析所有 Maven 依赖」吃满（job 153389435342
+    # 11:49:53→12:05:03 cancelled，卡在某 pom 的 Central 重试）⇒ 抬到 30 分钟，并在该步
+    # 加 12 分钟预热总预算（超出即把剩余 pom 计为未预热，继续扫描）。
+    timeout-minutes: 30
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -3744,6 +3747,11 @@ jobs:
 
       - name: 预解析所有 Maven 依赖
         run: |
+          # 2026-12-16（台账 #86 续）：本步曾把 job 的 15 分钟预算吃满（job 153389435342
+          # 11:49:53→12:05:03 cancelled，卡在某 pom 的 Central 重试）。预热设 12 分钟总预算，
+          # 超出即把剩余 pom 计为「未预热」继续后面的扫描；job 超时同步抬到 30 分钟。
+          budget_start=$SECONDS
+          warm_budget_sec=720
           # 先安装 parent POM（所有子模块的 <parent> 引用）
           if [ -f "pom.xml" ]; then
             # 2026-12-14（台账 #86 第三条腿）：同 Java Build & Test——parent POM 安装辨认限流并提前结束，
@@ -3771,6 +3779,10 @@ jobs:
             platform/encaps-data/pom.xml \
             platform/sql-gateway/pom.xml; do
             [ -f "$lib_pom" ] || continue
+            if [ $((SECONDS - budget_start)) -ge "$warm_budget_sec" ]; then
+              echo "::warning::已用满 ${warm_budget_sec}s 预热预算，剩余库模块不再预装（从 $lib_pom 起）"
+              break
+            fi
             mvn -f "$lib_pom" install -B -q -DskipTests -U \
               -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn
           done
@@ -3783,6 +3795,12 @@ jobs:
           warm_log="$(mktemp)"
           while IFS= read -r pom; do
             if [ "$warm_rate_limited" -eq 1 ]; then
+              warm_fail=$((warm_fail + 1))
+              warm_failed+=("$pom")
+              continue
+            fi
+            if [ $((SECONDS - budget_start)) -ge "$warm_budget_sec" ]; then
+              echo "::warning::$pom 跳过预热：已用满 ${warm_budget_sec}s 预热预算（剩余条目计为未预热）"
               warm_fail=$((warm_fail + 1))
               warm_failed+=("$pom")
               continue
