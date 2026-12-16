@@ -790,6 +790,15 @@ jobs:
           python3 scripts/check-deployable-coverage.py --self-test
           python3 scripts/check-deployable-coverage.py
 
+      - name: 构建清单一致性校验（pom 模块 / compose 构建上下文必须存在）
+        # B2 资产收窄的回归守卫：把组件目录移进 design/planned/ 后，若根 pom.xml 的
+        # 子模块声明，或 docker-compose 的构建上下文没同步，Maven 连项目都读不了、
+        # 镜像构建必失败——而这两处不被任何既有门禁覆盖，实测一路带进了提交。
+        # 先跑自测证明它在该报红时真的报红，再跑真树。
+        run: |
+          python3 scripts/check-module-manifests.py --self-test
+          python3 scripts/check-module-manifests.py
+
       - name: Spring 组件扫描覆盖校验（Bean 落在扫描根之外 ⇒ 运行期静默 404）
         # rule-engine 的编排包在 ...rule.engine.orchestrator，启动类却在 ...ruleengine，
         # 默认扫描够不着 ⇒ OrchestratorController 从未注册，GET /api/v1/orchestrator/dags

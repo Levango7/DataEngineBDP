@@ -266,7 +266,6 @@
         <module>platform/infra-provider-cloud</module>
         <module>platform/infra-provider-private</module>
         <module>platform/infra-provider-xinchang</module>
-        <module>platform/karmada/federated-query</module>
 
         <module>platform/data-standard</module>
         <module>platform/master-data</module>
