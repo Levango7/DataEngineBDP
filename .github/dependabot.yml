@@ -458,12 +458,6 @@ updates:
     commit-message:
       prefix: '[deps-pip]'
       include: scope
-
-  # llmops
-  - package-ecosystem: pip
-    directory: /platform/llmops
-    schedule:
-      interval: weekly
       day: thursday
       time: '03:00'
       timezone: Asia/Shanghai

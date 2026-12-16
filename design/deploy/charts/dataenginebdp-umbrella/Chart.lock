@@ -47,9 +47,6 @@ dependencies:
 - name: llm-gateway
   repository: file://../llm-gateway
   version: 2.0.0
-- name: llmops
-  repository: file://../llmops
-  version: 2.0.0
 - name: ml-platform
   repository: file://../ml-platform
   version: 2.0.0

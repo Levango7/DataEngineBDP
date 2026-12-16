@@ -67,7 +67,6 @@ jobs:
           - sq-dolphinscheduler
           - sq-vector
           - sq-kb
-          - sq-llmops
           - sq-llm-gateway
     steps:
       - uses: actions/checkout@v4
@@ -126,7 +125,6 @@ jobs:
           - sq-dolphinscheduler
           - sq-vector
           - sq-kb
-          - sq-llmops
           - sq-llm-gateway
     steps:
       - uses: actions/checkout@v4

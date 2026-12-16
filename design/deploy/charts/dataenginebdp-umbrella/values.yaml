@@ -95,9 +95,6 @@ knowledge-engine:
 llm-gateway:
   enabled: false  # LLM网关 - 大模型统一接入
   # 详细配置见 design/deploy/charts/llm-gateway/values.yaml
-llmops:
-  enabled: false  # LLMOps - 大模型运维平台
-  # 详细配置见 design/deploy/charts/llmops/values.yaml
 ml-platform:
   enabled: false  # ML平台 - 机器学习平台
   # 详细配置见 design/deploy/charts/ml-platform/values.yaml

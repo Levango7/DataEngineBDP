@@ -32,7 +32,7 @@
 #            │ encaps-layer, sql-gateway, catalog, rule-engine,
 #            │ governance, lineage-analyzer, metadata-collector,
 #            │ tag-engine, knowledge-engine, nl2sql, llm-gateway,
-#            │ llmops, dqctl, data-quality, asset-catalog, asset-exchange,
+#            │ dqctl, data-quality, asset-catalog, asset-exchange,
 #            │ open-api-catalog, business-portal, chunker
 #
 #   wave   1 │ 应用与可视化层

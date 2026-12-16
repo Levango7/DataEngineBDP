@@ -43,7 +43,6 @@
       "industry-templates",
       "knowledge-engine",
       "llm-gateway",
-      "llmops",
       "master-data",
       "ml-platform",
       "operations-api",
@@ -55,10 +54,10 @@
     "dormant": 0,
     "partial": 29,
     "planned": 3,
-    "skeleton": 9,
+    "skeleton": 8,
     "verified": 0
   },
   "criteria_version": "B0-v1",
-  "loc_total": 220565,
+  "loc_total": 214803,
   "verified_loc": 0
 }

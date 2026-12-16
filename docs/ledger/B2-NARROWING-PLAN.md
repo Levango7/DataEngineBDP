@@ -162,6 +162,28 @@ federated-query:
 
 ---
 
+## 七、B2-c 实测前置核查（2026-12-16）：9 骨架不能一刀切
+
+对 9 个骨架组件实测 umbrella 启用状态与前端接线，结论：
+
+| 组件 | umbrella enabled | 前端 api 层接线 | 处置 |
+|---|---|---|---|
+| master-data | **true** | 无 | **需产品决策，暂不动**（已部署） |
+| data-standard | **true** | 有（standard.ts /standard） | **需产品决策，暂不动**（已部署） |
+| operations-api | **true** | 无（但 /contracts 页面在用） | **需产品决策，暂不动**（已部署） |
+| ml-platform | false | 有（dev-ml.ts） | 可搬（端点默认即 404） |
+| llmops | false | 有（llmops.ts） | 可搬 |
+| llm-gateway | false | 有（dev-ml.ts） | 可搬 |
+| vector-engine | false | 有（vector.ts） | 可搬 |
+| knowledge-engine | false | 有（knowledge.ts） | 可搬 |
+| industry-templates | false | 有（template.ts） | 可搬 |
+
+**原则**：只搬 `enabled:false` 的 6 个。搬走后端不会让前端**构建/测试**失败——这些端点在默认部署下本来就是 404，前端接线属于"已失效的调用"，留作历史。`enabled:true` 的 3 个是**已部署能力**，搬走是功能退化，需单独决策（是否连同前端页面一起裁）。
+
+**为什么不算前端接线的破坏**：前端 api 模块是类型化 HTTP 封装，不 import 后端；后端目录移走不影响前端 `tsc`/`vitest` 通过，只影响运行时（而该运行时端点默认本就不可达）。
+
+---
+
 ## 六、两个容易踩的坑（实测补充）
 
 ### 6.1 骨架 ≠ 未装：`master-data` / `data-standard` 在 umbrella 里是 `enabled: true`

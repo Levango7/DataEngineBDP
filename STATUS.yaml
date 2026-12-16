@@ -482,21 +482,6 @@ components:
       - mock_fallback: internal/config/config.go:158（未配置 Provider 时兜底 mock）
     notes: "五 Provider 适配器已备；开箱响应为 mock 输出"
 
-  llmops:
-    lang: python
-    loc: 5762
-    chart: llmops
-    state: skeleton
-    c1_up: true
-    c2_real_dep: false
-    c3_down: true
-    c4_recent_run: false
-    evidence:
-      - tests: 147（def test_）
-      - compose: tests/integration/docker-compose.yml
-      - default: storeType=mlflow（MLflow 不在则不可用）
-    notes: "依赖外部 MLflow 实例"
-
   ml-platform:
     lang: python
     loc: 4217

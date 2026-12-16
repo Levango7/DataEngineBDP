@@ -89,10 +89,6 @@ dependencies:
     version: "2.0.0"
     repository: "file://../llm-gateway"
     condition: llm-gateway.enabled
-  - name: llmops
-    version: "2.0.0"
-    repository: "file://../llmops"
-    condition: llmops.enabled
   - name: ml-platform
     version: "2.0.0"
     repository: "file://../ml-platform"
