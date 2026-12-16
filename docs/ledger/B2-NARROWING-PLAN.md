@@ -1,0 +1,111 @@
+# B2 资产收窄 —— 决策与执行计划
+
+> 生成：2026-12-16（B2 规划，**未执行**）
+> 前置：`docs/COMPLETION-CRITERIA.md`（B0 判据）、`STATUS.yaml`（唯一事实源）
+> 原则：`platform/` 只减不增；每减一项，必须在同一提交里清掉它的所有引用，否则 CI 红。
+
+---
+
+## 一、事实纠正（相对最初的 B2 假设）
+
+| 原计划项 | 实际情况（实测） | 结论 |
+|---|---|---|
+| 删除 `platform/registry` | `platform/registry` **不存在**；`design/planned/registry` 存在，`tests/integration/docker-compose.yml:398` 已指向 `design/planned/registry` | **已完成**，无需动作 |
+| 删除 `platform/model-finetuning` | 同上，`design/planned/model-finetuning/loop`（compose:357） | **已完成** |
+| 删除 `knative` | 仅 `design/planned/` 下模板，`platform/` 无 | **已完成** |
+| 删除 karmada 全家 | **仍存在**：`platform/karmada/{karmada-api,failover/*,federated-query}`、`design/deploy/charts/{karmada-api,failover-api,failover-engine,federated-query,karmada-controlplane}` | **待做** |
+| 9 骨架移出 `platform/` | 全部仍存在 | **待做，但被引用** |
+
+---
+
+## 二、引用清单（决定迁移代价）
+
+### 2.1 已被停用（umbrella 中 `enabled: false`）
+
+`design/deploy/charts/dataenginebdp-umbrella/README.md:63,69` 明确列出禁用集：
+`ai-assistant / knowledge-engine / llm-gateway / llmops / ml-platform / nl2sql / tag-engine / vector-engine`
+`business-portal / asset-exchange / finance-template / industry-templates / finops / open-api-catalog / registry / storage-io / infra-orchestrator / infra-provider-* / dqctl / keycloak`
+
+⇒ **这些组件在生产装载体里已经不参与部署**，留在 `platform/` 只影响：CI 预算、阅读时的"看起来有 40 个组件"、以及镜像/测试维护成本。
+
+### 2.2 仍被运行时引用（迁移前必须同步改）
+
+| 组件 | 引用点 | 性质 |
+|---|---|---|
+| karmada 四服务 | `tests/integration/docker-compose.yml:543-656`（`profiles: ["karmada-extra"]`）+ `tests/integration/test_karmada_services.py` + ci.yml Integration Test 的 `--profile karmada-extra` | 集成测试 |
+| industry-templates | `it-k3s.yml:44`、`nightly-e2e.yml:352,389`、`ci.yml:2702`、`ci.yml:1087,1156`（chart roots） | 集成/E2E/chart 门禁 |
+| knowledge-engine | `ci.yml:2702`、`nightly-e2e.yml:352,389` | E2E |
+| nl2sql | `local-e2e.yml:123`、`nightly-e2e.yml:352,389` | 本地 E2E / nightly |
+| open-api-catalog | `ci.yml:2702`、`local-e2e.yml:123` | E2E |
+| data-standard / master-data / vector-engine / llm-gateway / llmops / ml-platform | `docker-compose.yml`（集成测试服务定义） | 集成测试 |
+
+### 2.3 CI 矩阵是动态的（重要）
+
+`ci.yml` 的 Java/Go/Python 构建腿用 `find platform -name pom.xml|go.mod|pyproject.toml` 遍历（如 `ci.yml:1303`、`build.yml:201`、`_reusable-setup-java-maven.yml:51`），**没有硬编码模块矩阵** ⇒ 目录移走，CI 作业数自动下降，无需改矩阵。
+
+但 2.2 的**点名引用**不会自动失效，必须同批修改。
+
+---
+
+## 三、分批方案
+
+### B2-a（零风险，可立即合入）
+
+无代码删除，只固化"哪些不该装"：
+
+1. `STATUS.yaml` 已标注 skeleton/dormant —— 已完成。
+2. umbrella `values.yaml` 把仍为 `enabled: true` 的骨架组件逐个关掉；核对 `requirements.yaml` 的 `condition` 拼写。
+3. 在 `README.md` 组件清单里把 skeleton 标注为"设计资产，不参与交付"。
+
+**验收**：`helm template` 渲染出的 Deployment 数不变（因为这些本来就没装）；README 组件表与 `STATUS.yaml` 的 state 一一对应。
+
+### B2-b（低风险，需一次 CI）
+
+移除 **karmada**（已裁"不装"、状态 dormant、且不在 umbrella）：
+
+1. 删 `platform/karmada/`、5 张 karmada chart
+2. 删 `tests/integration/docker-compose.yml` 的 4 个 `karmada-extra` 服务与 profile
+3. 删 `tests/integration/test_karmada_services.py`
+4. 删 ci.yml Integration Test 里的 `--profile karmada-extra`
+5. 删 `docs/karmada-federation.md` 或标注"已退役"
+
+**验收**：`pytest tests/integration -q` 全绿；`helm template` 全量渲染绿；`ls platform | wc -l` 39→38；chart 数 107→102。
+
+### B2-c（中风险，需多轮 CI）
+
+把 **9 个骨架** 移入 `design/planned/`，逐个组件、逐个引用点改：
+
+优先级（引用越少越先做）：`ml-platform`（仅 compose）→ `llmops` → `llm-gateway` → `vector-engine` → `master-data` → `data-standard` → `open-api-catalog` → `nl2sql` → `knowledge-engine` → `industry-templates`（引用最多，最后做）。
+
+每移动一个组件，同批改：compose 服务定义 → 对应 workflow 的点名 → chart roots 列表 → umbrella 条目 → `STATUS.yaml`。
+
+**验收**：每轮 PR 只动 1–2 个组件，CI 全绿后再下一个。**不要一次移 9 个**——引用链会互相掩盖。
+
+---
+
+## 四、执行脚本
+
+`scripts/repo/narrow-b2.ps1`（原生 PowerShell，不需要 WSL/bash）：
+
+```powershell
+# 只看会做什么
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\repo\narrow-b2.ps1
+
+# 只做 B2-b（karmada）
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\repo\narrow-b2.ps1 -Stage b -Apply
+
+# 做 B2-c 的某一个组件
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\repo\narrow-b2.ps1 -Stage c -Components ml-platform,llmops -Apply
+```
+
+脚本只做"移动"，不删数据：平台目录移到 `design/planned/platform-<name>/`，chart 移到 `design/planned/charts-<chart>/`。还原只需反向移动。
+
+**脚本不会自动改 workflow/compose** —— 那些是人工判断（点名引用散落在 6 个 workflow 里，且带条件与注释），由 `docs/ledger/B2-NARROWING-PLAN.md` §2.2 的清单逐条处理。
+
+---
+
+## 五、为什么现在不执行
+
+执行删除需要：① 移动目录（进程）；② 跑 `helm template` / `pytest` 验证（进程）。本会话两条通道均不可用（WSL `/bin/bash` 缺失；cua 审批被自动拒绝）。
+
+**结论**：B2-a 可立即落（纯文件编辑）；B2-b/B2-c 必须在能跑 CI 的环境里做，**盲改会打断流水线**。
