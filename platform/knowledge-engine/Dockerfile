@@ -4,7 +4,7 @@
 
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
-FROM ${BASE_REGISTRY}/library/python:3.12-slim AS builder
+FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 
 WORKDIR /build
 
@@ -24,7 +24,7 @@ RUN pip install --no-cache-dir --upgrade pip wheel setuptools \
     && pip install --no-cache-dir .
 
 # ---------- runtime ----------
-FROM ${BASE_REGISTRY}/library/python:3.12-slim AS runtime
+FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
 
 LABEL org.opencontainers.image.title="sq-knowledge-engine" \
       org.opencontainers.image.description="Shuqing Big Data Platform - Knowledge Engineering Engine (L4.5.2)" \
