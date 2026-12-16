@@ -45,7 +45,11 @@ set -uo pipefail
 # 只认这些才重试——否则会把"代码写错"再跑一遍，白烧一倍时间。
 # 2026-10-30（台账 #97①）：构建内部 `go mod download` 走 HTTP/2 被掐时打的是
 # `stream error: stream ID 235; INTERNAL_ERROR; received from peer`，与上面的传输类同族。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR'
+# 2026-12-16（台账 #116 同族）：加速器对 manifest 的 GET/HEAD 直接回 5xx 时，buildkit 打的是
+# `failed to resolve source metadata …: unexpected status from GET|HEAD request to URL: 500 Internal
+# Server Error`。build-retry.sh 早已收录该形态，compose 侧漏了 ⇒ Integration Test（run
+# 49636571487 / job 152891006633）被判「代码/配置类失败」不重试。两脚本口径已对齐。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429)'
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
 # 上游依赖仓库签名（2026-12-15，见文件头）：429 与「Central 回 404」都属「换源救不了」；
@@ -194,6 +198,8 @@ case "${STUB_MODE:-ok}" in
   transport) echo 'failed to do request: Head "https://docker.m.daocloud.io/v2/library/maven/manifests/3.9-eclipse-temurin-17": net/http: TLS handshake timeout' >&2; exit 1 ;;
   reset) echo 'Could not transfer artifact org.springframework:spring-core:jar:7.0.9: Connection reset' >&2; exit 1 ;;
   goproxy) echo 'go: github.com/go-playground/locales@v0.14.1: read "https://proxy.golang.org/github.com/go-playground/locales/@v/v0.14.1.zip": stream error: stream ID 235; INTERNAL_ERROR; received from peer' >&2; exit 1 ;;
+  manifest500) echo 'target federated-query: failed to solve: docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17: failed to resolve source metadata for docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/maven/manifests/17: 500 Internal Server Error' >&2; exit 1 ;;
+  manifest500once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'target x: failed to resolve source metadata for docker.m.daocloud.io/library/maven:3.9: unexpected status from GET request to https://docker.m.daocloud.io/v2/library/maven/manifests/sha256:abc: 500 Internal Server Error' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   maven429) echo 'Non-resolvable parent POM ... Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1 ;;
   maven429once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'Non-resolvable parent POM ... status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   maven404) echo 'Non-resolvable parent POM ... (absent): Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 in central (https://repo.maven.apache.org/maven2)' >&2; exit 1 ;;
@@ -252,6 +258,18 @@ STUB
     BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d 2>/dev/null
   check "Go 代理流错误且重试仍失败 ⇒ 2" 2 $?
   check "Go 代理流错误确实重试一次" 2 "$(attempts "$tmp/e5b")"
+
+  # 5c) 台账 #116 同族（2026-12-16）：加速器对 manifest 的 GET/HEAD 回 5xx 也属传输类
+  : >"$tmp/e5c"; STUB_ENV_FILE="$tmp/e5c" STUB_MODE=manifest500 \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "manifest 500 且重试仍失败 ⇒ 2" 2 $?
+  check "manifest 500 确实换源重试一次" 2 "$(attempts "$tmp/e5c")"
+  check "manifest 500 重试换到上游源" "BASE_REGISTRY=docker.io" "$(sed -n '2p' "$tmp/e5c")"
+
+  : >"$tmp/e5d"; STUB_ENV_FILE="$tmp/e5d" STUB_MODE=manifest500once \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "manifest 500 一次后恢复 ⇒ 0" 0 $?
+  check "manifest 500 恢复路径尝试 2 次" 2 "$(attempts "$tmp/e5d")"
 
   # 6) flaky：首次传输失败、重试成功 ⇒ 0，两次尝试
   cat >"$tmp/flaky.sh" <<'FLAKY'
