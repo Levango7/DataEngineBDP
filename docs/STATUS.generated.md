@@ -64,5 +64,5 @@
 |---|---|---|---|---|---|
 | `knative` | — | 0 | knative-serving | ·/·/·/· | 函数运行时模板集 |
 | `model-finetuning` | — | 0 | model-finetuning | ·/·/·/· | Mock 默认；降级为规划（component-maturity §三） |
-| `registry` | — | 0 | registry | ·/·/·/· | DeploymentManager mock_mode=True 伪造 endpoint —— B2 直接删除 |
+| `registry` | — | 0 | registry | ·/·/·/· | B-9：mock_mode=True 伪造 endpoint 的部署假闭环；已按 B2 降级为规划（design/planned/registry），不参与构建/CI/网关暴露 |
 

@@ -2,7 +2,12 @@
 
 > ⚠️ **项目状态：MAINTENANCE（2026-10-03 起）**
 >
-> 本仓库已转入维护模式：**不再新增功能**，仅修复 P0 缺陷与安全补丁。
+> 本仓库已转入维护模式：**冻结发版，允许纵深修**——不再新增服务形态功能或交付单元；
+> 允许在既有组件内按 `docs/维护模式口径说明.md` §2.2 补齐**已声明能力的实现缺口**
+> （如安全修复、测试补齐、部署可靠性、口径订正），此类提交须在信息中显式标注归类。
+> 事实核对（2026-12-17）：维护模式生效后仍有大量 `feat` 前缀提交（如 LLMOps 版本登记、
+> 语义层指标展开、B5 PG 化等）；它们均属既有组件内的纵深修补而非新增交付面，
+> 旧表述「不再新增功能」与实情不符，故按 B-4 订正口径为「冻结发版，允许纵深修」。
 >
 > 商业化主线已迁移至独立新项目 **燧火 FlintSpark**（`F:\Nexus\FlintSpark`）——独立品牌，与本项目无代码关联。
 >
@@ -34,15 +39,13 @@
 <!-- 姊妹仓库导航 -->
 > 📌 **作者姊妹项目**：[Levango7/Corps](https://github.com/Levango7/Corps)（团队协作 SaaS）· [Levango7/Interaction](https://github.com/Levango7/Interaction)（本地优先 PWA）· **DataEngineBDP**（本项目 · 大数据平台）
 >
-> 📐 **模块数口径说明**：本项目在不同维度下使用不同模块数计数，易混淆，统一定义见 [模块数口径定义](docs/模块数口径定义.md)：
+> 📐 **模块数口径（B-12 统一，2026-12-17）**：历史上不同维度使用过多套模块数（设计/自研/矩阵/服务形态/可部署单元/目录数），易被读成数字注水。自本版起，**README 中的模块数只出现一个权威值：`verified_components`**（来自 `STATUS.yaml` 的派生统计，含义为「通过四条判据的真实可用组件数」）。其余维度的口径定义见 [模块数口径定义](docs/模块数口径定义.md)，仅作背景参考、不再在 README 中并列展示。
 >
-> - **设计模块数 49**（产品原型 §3.3，含规划模块）→ **自研组件数 47**（platform/ 构建文件实测，含子模块拆分）→ **矩阵实列 42**（governance 3合1、finops 3合1、karmada failover 2合1 后）→ **服务形态组件 42**（扣 5 个库形态：common-security / flink-cdc / storage-io / chunker / encaps-shared-model）→ **有 Helm Chart 可部署单元 35**（另有 7 个服务无 Chart，详见口径文档第 6 节）→ **platform/ 目录数 39**（一级子目录）。
->
-> 🧭 **唯一事实源（2026-12-14 起，B0 批次）**：以上六种口径都是"按目录/构建文件数"，**不是"能用"**。
+> 🧭 **唯一事实源（2026-12-14 起，B0 批次）**：目录数/构建文件数**不是"能用"**。
 > 组件真实状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)，
 > 判据见 [`docs/COMPLETION-CRITERIA.md`](docs/COMPLETION-CRITERIA.md)。四条判据为：一条命令可起 / 有对真实依赖的
 > 自动化测试 / 一条命令可停可回滚 / 有 ≤30 天的真实运行记录。
-> **按此判据当前 `verified = 0`、`partial = 29`、`skeleton = 9`、`dormant = 1`** —— 本仓不再用目录数或 chart 数描述完成度。
+> **按此判据当前 `verified_components = 0`**（其余：partial = 29、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
 
 
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
@@ -60,7 +63,7 @@
 > - ⚠️ **以下三项均为项目自评口径，分母各异，不得横向相加或相互换算**。可核验的独立口径以 CI 各 job 结论、部署验证记录与 [KNOWN-FAILURES](docs/KNOWN-FAILURES.md) 台账为准。
 > - **80% 端到端可用** — 分母：无（估计值）｜来源：项目自评（含端到端联调、真实环境部署、外部依赖对接等因素）｜可复现性：无独立复现方法。相关实测：四环境交付验证 1/4（仅本地数据中心，见 [环境验证状态](docs/环境验证状态.md)）；GA 清单"四环境零改动"检查项 0/6 通过（台账 #9）
 > - **74.1% 功能模块完成** — 分母：54 项 GA 检查清单条目；分子：40 项通过｜来源：`releases/v2.0.0/ga-checklist.md`｜可复现性：可（按清单逐项核）
-> - **100% 本地基础功能** — 分母：22 个"真实可部署"组件（**不是 47 个自研组件**）｜来源：`docs/component-maturity.md` §一｜可复现性：可（按组件清单本地起服务）
+> - **100% 本地基础功能** — 分母：本地可起服务的组件（**不是全仓自研目录数**；口径见 `docs/component-maturity.md` §一）｜来源：`docs/component-maturity.md` §一｜可复现性：可（按组件清单本地起服务）
 > ⚠️ 勘误：v2.0.0 的 GA 定级已修订为 RC（候选版本），详见 [V2.0.0 勘误公告](releases/v2.0.0/ERRATUM.md)。
 > 详见 [路线图](ROADMAP.md)。
 
@@ -228,8 +231,7 @@ bash scripts/poc/run-poc.sh
 
 ## 组件清单
 
-平台共包含 47 个自研组件（Java 25 / Go 10 / Python 12，按构建文件 pom.xml / go.mod / pyproject.toml 实测口径，含子模块拆分），覆盖封装层、引擎层、治理层、智能数据层与产品层。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)。
-（注：其中约 1/2 具备真实实现，其余为骨架/半实现，详见 [项目体检报告](docs/项目体检报告.md)）
+平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源（派生视图 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)）。**当前 `verified_components = 0`**——即通过四条判据的真实可用组件数为 0；partial / skeleton / planned 的分布见派生视图。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考，不再在 README 并列多种数字）。
 
 ### Java 组件（24 个）
 
@@ -318,7 +320,7 @@ bash scripts/poc/run-poc.sh
 | [升级指南](docs/user-guide/upgrade-guide.md) | V1.0 → V2.0 升级流程、回滚、验证 |
 | [行业模板使用指南](docs/user-guide/industry-template-guide.md) | 金融、能源、政务三个行业模板使用说明 |
 | [文档索引](docs/README.md) | 设计文档与项目文档完整索引 |
-| [组件成熟度矩阵](docs/component-maturity.md) | 47 个自研组件的成熟度分级（真实可部署 / 服务级 / 骨架）、技术栈、默认持久层与关键缺口 |
+| [组件成熟度矩阵](docs/component-maturity.md) | 各组件的成熟度分级（真实可部署 / 服务级 / 骨架）、技术栈、默认持久层与关键缺口 |
 | [变更日志](CHANGELOG.md) | 版本变更记录 |
 | [贡献指南](CONTRIBUTING.md) | 开发规范，提交规范，PR 流程 |
 | [安全加固记录](CHANGELOG.md) | P0 登录漏洞修复、四服务统一 JWT、租户隔离强制层、CI 安全门禁（2026-08-25） |
@@ -332,9 +334,10 @@ bash scripts/poc/run-poc.sh
 
 | 指标 | 数值 |
 | --- | --- |
-| 自研组件目录 | 47 个（Java 25 / Go 10 / Python 12） |
-| 有 Chart 可部署单元 | 35 个（47 − 5 个库形态组件 − 7 个尚无 Helm Chart 的服务，口径见 [模块数口径定义](docs/模块数口径定义.md) §6） |
-| Helm Chart | 101 个（全部含 templates 与 values，生产化模板 HPA/PDB/Ingress 已补齐） |
+| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)（**verified = 0**；partial / skeleton / planned 分布以该文件为准） |
+| 构建组件目录 | 以 `STATUS.yaml` 为准（B2 收窄后 `platform/` 一级目录 36 个、骨架 4 个；数字随收窄变化，不在 README 硬编码） |
+| 有 Chart 可部署单元 | 以 `STATUS.yaml` 各组件 chart 字段为准（`verified_components` 与 namespace 口径见派生视图） |
+| Helm Chart | 以 `design/deploy/charts/` 实际 Chart.yaml 计数为准 |
 | 详细设计文档 | 52 份 |
 | 单元测试 | 约 6830（Java 4022 / Go 686 / Python 1936 / 前端 187，2026-09-01 grep 实测口径） |
 | 前端 Playwright E2E | 10 个测试文件（夜间回归门禁，2026-09-01 实跑口径） |

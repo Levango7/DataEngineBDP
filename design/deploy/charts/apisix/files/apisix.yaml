@@ -3,7 +3,7 @@
 #
 # B3：APISIX standalone 配置正文（由 chart 挂到容器 conf/apisix.yaml）。
 #   - 非受限组件：limit-req（已生效）；jwt-auth 由 STATUS.yaml
-#     gateway.auth.enforce_jwt 控制（当前 **关闭**，需先给 token 加 key claim）
+#     gateway.auth.enforce_jwt 控制（当前 **开启**）
 #   - skeleton/planned/dormant：ip-restriction（私网白名单）
 # 末尾 #END 是 standalone 模式的必需终止符，缺少会让 APISIX 拒绝加载。
 routes:
@@ -13,6 +13,7 @@ routes:
       nodes:
         "flink-cdc:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -26,6 +27,7 @@ routes:
       nodes:
         "flink-cdc:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -39,6 +41,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -52,6 +55,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -65,6 +69,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -78,6 +83,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -91,6 +97,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -104,6 +111,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -117,6 +125,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -130,6 +139,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -143,6 +153,7 @@ routes:
       nodes:
         "ai-assistant:18110": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -156,6 +167,7 @@ routes:
       nodes:
         "ai-assistant:18110": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -169,6 +181,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -182,6 +195,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -195,6 +209,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -203,6 +218,20 @@ routes:
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
   - uri: "/api/v1/apis/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "open-api-catalog:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/apis/*/call"
     upstream:
       type: "roundrobin"
       nodes:
@@ -221,6 +250,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -234,6 +264,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -247,6 +278,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -260,6 +292,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -273,6 +306,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -286,6 +320,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -299,6 +334,7 @@ routes:
       nodes:
         "tag-engine:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -312,6 +348,7 @@ routes:
       nodes:
         "tag-engine:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -325,6 +362,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -338,6 +376,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -351,6 +390,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -364,6 +404,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -377,6 +418,7 @@ routes:
       nodes:
         "data-quality:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -390,6 +432,7 @@ routes:
       nodes:
         "data-quality:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -403,6 +446,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -416,6 +460,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -429,6 +474,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -442,6 +488,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -455,6 +502,7 @@ routes:
       nodes:
         "business-portal:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -468,6 +516,7 @@ routes:
       nodes:
         "business-portal:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -481,6 +530,7 @@ routes:
       nodes:
         "infra-orchestrator:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -494,6 +544,7 @@ routes:
       nodes:
         "infra-orchestrator:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -507,6 +558,7 @@ routes:
       nodes:
         "catalog:8082": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -520,6 +572,7 @@ routes:
       nodes:
         "catalog:8082": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -533,6 +586,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -546,6 +600,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -559,6 +614,7 @@ routes:
       nodes:
         "infra-orchestrator:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -572,6 +628,7 @@ routes:
       nodes:
         "infra-orchestrator:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -585,6 +642,7 @@ routes:
       nodes:
         "infra-provider-cloud:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -598,6 +656,7 @@ routes:
       nodes:
         "infra-provider-cloud:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -611,6 +670,7 @@ routes:
       nodes:
         "infra-provider-private:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -624,6 +684,7 @@ routes:
       nodes:
         "infra-provider-private:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -637,6 +698,7 @@ routes:
       nodes:
         "infra-provider-xinchang:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -650,6 +712,7 @@ routes:
       nodes:
         "infra-provider-xinchang:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -687,6 +750,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -700,6 +764,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -713,6 +778,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -726,6 +792,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -739,6 +806,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -752,6 +820,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -765,6 +834,7 @@ routes:
       nodes:
         "business-portal:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -778,6 +848,7 @@ routes:
       nodes:
         "business-portal:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -791,6 +862,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -804,6 +876,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -817,6 +890,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -830,6 +904,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -843,6 +918,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -856,6 +932,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -869,6 +946,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -882,6 +960,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -895,6 +974,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -908,6 +988,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -921,6 +1002,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -934,6 +1016,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -947,6 +1030,7 @@ routes:
       nodes:
         "encaps-gateway:8082": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -960,6 +1044,7 @@ routes:
       nodes:
         "encaps-gateway:8082": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -973,6 +1058,7 @@ routes:
       nodes:
         "real-time-pipeline:18090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -986,6 +1072,7 @@ routes:
       nodes:
         "real-time-pipeline:18090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -999,6 +1086,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1012,6 +1100,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1025,6 +1114,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1038,6 +1128,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1051,6 +1142,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1064,6 +1156,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1077,6 +1170,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1090,6 +1184,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1103,6 +1198,7 @@ routes:
       nodes:
         "stream-batch-scheduler:18086": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1116,6 +1212,7 @@ routes:
       nodes:
         "stream-batch-scheduler:18086": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1129,6 +1226,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1142,6 +1240,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1155,6 +1254,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1168,6 +1268,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1181,6 +1282,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1194,6 +1296,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1207,6 +1310,7 @@ routes:
       nodes:
         "lineage-analyzer:8086": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1220,6 +1324,7 @@ routes:
       nodes:
         "lineage-analyzer:8086": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1281,6 +1386,7 @@ routes:
       nodes:
         "metadata-collector:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1294,6 +1400,7 @@ routes:
       nodes:
         "metadata-collector:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1307,6 +1414,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1320,6 +1428,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1333,6 +1442,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1346,6 +1456,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1359,6 +1470,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1372,6 +1484,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1385,6 +1498,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1398,6 +1512,7 @@ routes:
       nodes:
         "cost-model:8084": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1411,6 +1526,7 @@ routes:
       nodes:
         "tag-engine:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1424,6 +1540,7 @@ routes:
       nodes:
         "tag-engine:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1437,6 +1554,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1450,6 +1568,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1463,6 +1582,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1476,6 +1596,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1489,6 +1610,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1502,6 +1624,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1515,6 +1638,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1528,6 +1652,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1541,6 +1666,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1554,6 +1680,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1567,6 +1694,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1580,6 +1708,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1593,6 +1722,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1606,6 +1736,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1619,6 +1750,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1632,6 +1764,7 @@ routes:
       nodes:
         "rule-engine:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1645,6 +1778,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1658,6 +1792,7 @@ routes:
       nodes:
         "encaps-data:8083": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1671,6 +1806,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1684,6 +1820,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1697,6 +1834,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1710,6 +1848,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1723,6 +1862,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1736,6 +1876,7 @@ routes:
       nodes:
         "asset-exchange:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1749,6 +1890,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1762,6 +1904,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1799,6 +1942,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1812,6 +1956,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1825,6 +1970,7 @@ routes:
       nodes:
         "stream-batch-scheduler:18086": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1838,6 +1984,7 @@ routes:
       nodes:
         "stream-batch-scheduler:18086": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1851,6 +1998,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1864,6 +2012,7 @@ routes:
       nodes:
         "open-api-catalog:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1877,6 +2026,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1890,6 +2040,7 @@ routes:
       nodes:
         "dashboard:8085": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1903,6 +2054,7 @@ routes:
       nodes:
         "tag-engine:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1916,6 +2068,7 @@ routes:
       nodes:
         "tag-engine:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1953,6 +2106,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1966,6 +2120,7 @@ routes:
       nodes:
         "encaps-layer:8080": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1979,6 +2134,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -1992,6 +2148,7 @@ routes:
       nodes:
         "sql-gateway:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -2005,6 +2162,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -2018,6 +2176,7 @@ routes:
       nodes:
         "encaps-tenant:8081": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -2031,6 +2190,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -2044,6 +2204,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -2057,6 +2218,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"
@@ -2070,6 +2232,7 @@ routes:
       nodes:
         "query-api:8090": 1
     plugins:
+          jwt-auth: {}
           limit-req:
             burst: 50
             key: "remote_addr"

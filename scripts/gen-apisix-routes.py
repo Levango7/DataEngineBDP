@@ -285,6 +285,18 @@ PREFIX_CHART_FIXUPS: dict[str, tuple[str, str]] = {
 # B2-b 方案一：karmada 域已退役，原 /api/v1/clusters/*/health → failover-api 的显式路由一并移除。
 EXPLICIT_ROUTES: dict[str, str] = {}
 
+# B1 收口（2026-12-17）：AK/SK 认证的显式路由。
+#
+# 为什么需要这一条：open-api-catalog 的 invoke.py:29 的
+# `POST /apis/{api_id}/call` 走 X-API-Key + X-API-Secret（应用层鉴权），
+# 与 /api/v1/apis/** 上的管理端点（JWT）共用同一前缀。若对 /api/v1/apis/**
+# 整体开 jwt-auth，AK/SK 调用方会被网关 401 —— 这正是 B-1 之前「jwt 强制打不开」
+# 的根因。给它加一条更具体的显式路由（不带 jwt-auth）覆盖宽前缀即可。
+# 同型先例：/api/v1/apis/generate 已如此覆盖 /api/v1/apis/**。
+AKSK_AUTH_ROUTES: dict[str, str] = {
+    "/api/v1/apis/*/call": "open-api-catalog",
+}
+
 # 禁止作为路由上游的 chart：这些 chart 部署的是第三方/基础设施组件，
 # 其 Service 并不提供平台 REST 前缀（把平台前缀指过去必然 404/错误响应）。
 # B2-b 方案一：上游 Karmada 控制面 chart（karmada-controlplane）已随 karmada 域一并退役，
@@ -411,10 +423,31 @@ def route_plugins(chart: str) -> dict:
 def make_route(uri: str, target: str, chart_ports: dict[str, int]) -> dict:
     node = f"{target}:{chart_ports[target]}"
     route: dict = {"uri": uri, "upstream": {"type": "roundrobin", "nodes": {node: 1}}}
-    plugins = route_plugins(target)
+    plugins = route_plugins_for(uri, target)
     if plugins:
         route["plugins"] = plugins
     return route
+
+
+def route_plugins_for(uri: str, chart: str) -> dict:
+    """给定 URI 的插件集合。
+
+    AK/SK 认证的显式路由（AKSK_AUTH_ROUTES）只挂 limit-req、不挂 jwt-auth
+    —— 它的鉴权在应用层（X-API-Key/X-API-Secret），网关再叠一层 JWT 会把
+    AK/SK 调用方挡死。其余按 STATUS.yaml 的 gateway.auth 开关与暴露策略决定。
+    """
+    if uri in AKSK_AUTH_ROUTES:
+        return {
+            "limit-req": {
+                "rate": LIMIT_RATE,
+                "burst": LIMIT_BURST,
+                "key": "remote_addr",
+                "key_type": "var",
+                "rejected_code": 429,
+                "rejected_msg": "rate limit exceeded",
+            },
+        }
+    return route_plugins(chart)
 
 
 def prefix_routes(prefix: str, target: str, chart_ports: dict[str, int]) -> list[dict]:
@@ -494,6 +527,13 @@ def build_routes(prefixes: dict[str, list[str]], chart_ports: dict[str, int]):
         routes.extend(prefix_routes(prefix, target, chart_ports))
 
     for uri, target in EXPLICIT_ROUTES.items():
+        if target not in chart_ports:
+            conflicts.append(f"{uri} 显式路由目标 chart {target} 没有 Service 端口")
+            continue
+        routes.append(make_route(uri, target, chart_ports))
+
+    # B1：AK/SK 认证的显式路由（比宽前缀更具体，radixtree 会优先匹配它）
+    for uri, target in AKSK_AUTH_ROUTES.items():
         if target not in chart_ports:
             conflicts.append(f"{uri} 显式路由目标 chart {target} 没有 Service 端口")
             continue

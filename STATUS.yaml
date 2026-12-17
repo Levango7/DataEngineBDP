@@ -35,13 +35,15 @@ exposure:
   whitelist: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.1"]
 
 # B3：网关侧策略开关（唯一事实源，生成器读这里）。
-# 为什么 jwt-auth 默认关：APISIX 的 jwt-auth 用 token 里的 `key` claim 去匹配
-# consumer（见容器内 plugins/jwt-auth.lua 的 consumers_kv(..., "key")），而平台
-# 现在签发的 token 只有 sub/tenantId/iss/exp，没有 key ⇒ 打开即全量 401。
-# 打开前必须先让签发侧加 `key: platform` claim（台账 B-1），否则是"开了就挂"。
+# 为什么 jwt-auth 曾默认关：APISIX 的 jwt-auth 用 token 里的 `key` claim 去匹配
+# consumer（见容器内 plugins/jwt-auth.lua 的 consumers_kv(..., "key")）；平台
+# 签发侧已补 `key: platform`（B3，ServiceTokenMinter / AuthController）。
+# 2026-12-17（B1 收口）：enforce_jwt 打开。此前唯一阻碍是 AK/SK 的
+# /api/v1/apis/*/call 与管理端点共用 /api/v1/apis/** 前缀 —— 已用更具体的显式路由
+# （AKSK_AUTH_ROUTES，不带 jwt-auth）覆盖，故整体可开。
 gateway:
   auth:
-    enforce_jwt: false
+    enforce_jwt: true
     consumer_key: platform
     consumer_username: platform_user
 
@@ -517,8 +519,8 @@ planned:
     notes: "Mock 默认；降级为规划（component-maturity §三）"
   registry:
     chart: registry
-    moved_to: design/planned/
-    notes: "DeploymentManager mock_mode=True 伪造 endpoint —— B2 直接删除"
+    moved_to: design/planned/registry
+    notes: "B-9：mock_mode=True 伪造 endpoint 的部署假闭环；已按 B2 降级为规划（design/planned/registry），不参与构建/CI/网关暴露"
   knative:
     chart: knative-serving
     moved_to: design/planned/
