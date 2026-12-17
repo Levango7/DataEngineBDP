@@ -27,9 +27,9 @@ helm upgrade --install encaps-layer charts/encaps-layer -n dataengine-staging -f
 | 服务 | 就绪 | 说明 |
 |---|---|---|
 | catalog | **2/2 Running（Ready）** | 一次成功，镜像 `ghcr.io/levango7/sq-catalog:latest` 从 ghcr 拉取成功 |
-| sql-gateway | 0/1 Running（Restarts>0） | 已能启动到 Spring 上下文，但探针周期内未及就绪被杀 |
-| rule-engine | 0/1 Running（Restarts>0） | 同上 |
-| encaps-layer | 0/1 Running（Restarts>0） | 同上 |
+| rule-engine | **2/2 Running（Ready）** | 修复服务链接撞名 / tmp / data / JWT Secret 后经探针就绪 |
+| sql-gateway | 0/2（1 个 Running 缓慢启动，liveness 连接被拒重启中） | 能起 Spring 上下文，启动 >60s 探针周期先到 |
+| encaps-layer | 0/2（CrashLoop 后重启反复） | 启动链路已走到 JPA repository 扫描；仍被探针重启 |
 
 ## 3. 部署暴露并已修的真实缺陷
 
