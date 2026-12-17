@@ -66,6 +66,18 @@ def get(uri: str, token: str | None = None) -> int:
         return -1
 
 
+def post(uri: str) -> int:
+    """B1：AK/SK 调用为 POST，且不经网关 jwt-auth（应用层 X-API-Key 鉴权）。"""
+    req = urllib.request.Request(BASE + uri, data=b"{}", method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return r.status
+    except urllib.error.HTTPError as e:
+        return e.code
+    except Exception:
+        return -1
+
+
 def base_uri(uri: str) -> str:
     return uri.split("/**")[0].rstrip("/")
 
@@ -116,6 +128,16 @@ def main() -> int:
         uri = by_kind["ip-restriction"]
         code = get(uri)
         check(code != 403, f"{uri} 白名单来源不应 403（实际 {code}）")
+
+    # ---- B1：AK/SK 豁免路由（更具体路由不带 jwt-auth，POST 应放行）----
+    aksk_routes = [r for r in cfg["routes"]
+                   if r["uri"] == "/api/v1/apis/*/call"]
+    if aksk_routes:
+        uri = aksk_routes[0]["uri"]
+        check("jwt-auth" not in (aksk_routes[0].get("plugins") or {}),
+              f"{uri} 不应带 jwt-auth（AK/SK 走应用层鉴权）")
+        check(post("/api/v1/apis/foo/call") == 200,
+              f"{uri} 无 JWT 的 POST 应放行到上游（不是 401）")
 
     failed = [m for ok, m in results if not ok]
     print(f"\n结果：{len(results)-len(failed)} passed / {len(failed)} failed")
