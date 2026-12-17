@@ -45,6 +45,18 @@ securityContext:
 
 # ---- 健康检查 ----
 probes:
+  # 慢启动保护（K8s 先只跑 startup，成功后 liveness/readiness 才接管）：
+  # 为慢启动 JVM 提供保护——本集群实测 JVM 启动 60s+，liveness 默认 30s delay 会在启动完成前探失败并掐死容器。
+  # 默认关闭以兼容既有部署；慢环境（CI/本地 kind/k3s）开启。
+  startup:
+    enabled: false
+    httpGet:
+      path: /actuator/health
+      port: 8081
+    # 10s × 30 = 300s 启动上限；JVM 起来后由 liveness 接管
+    periodSeconds: 10
+    failureThreshold: 30
+    timeoutSeconds: 3
   liveness:
     enabled: true
     httpGet:

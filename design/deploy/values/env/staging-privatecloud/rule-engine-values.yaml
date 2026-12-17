@@ -37,6 +37,11 @@ ingress:
   tls: []
 
 env:
+  DB_URL: "jdbc:postgresql://postgresql:5432/catalog?currentSchema=rule_engine"
+  DB_USERNAME: it
+  DB_PASSWORD: it-test-password
+  DB_DRIVER: org.postgresql.Driver
+  DB_DIALECT: org.hibernate.dialect.PostgreSQLDialect
   LOG_LEVEL: info
   JAVA_OPTS: "-Xms1g -Xmx2g -XX:+UseG1GC"
 
@@ -63,3 +68,8 @@ data:
 auth:
   jwtSecretName: dataengine-jwt-secret
   jwtSecretKey: jwt-secret
+
+# 慢启动保护（chart probes.startup）：JVM 启动 60s+，liveness initialDelay 30s 会在就绪前掐死容器
+probes:
+  startup:
+    enabled: true

@@ -92,6 +92,17 @@ spec:
                   name: {{ .Values.auth.jwtSecretName }}
                   key: {{ .Values.auth.jwtSecretKey | default "jwt-secret" }}
           {{- end }}
+          {{- if and .Values.probes .Values.probes.startup .Values.probes.startup.enabled }}
+          # 慢启动保护：startup 未通过前 liveness/readiness 不生效，
+          # 避免 JVM 启动期（本集群实测 60s+）被 liveness 掐死
+          startupProbe:
+            httpGet:
+              path: {{ .Values.probes.startup.httpGet.path | quote }}
+              port: {{ .Values.probes.startup.httpGet.port | int }}
+            periodSeconds: {{ .Values.probes.startup.periodSeconds | int }}
+            failureThreshold: {{ .Values.probes.startup.failureThreshold | int }}
+            timeoutSeconds: {{ .Values.probes.startup.timeoutSeconds | int }}
+          {{- end }}
           {{- if .Values.probes.liveness.enabled }}
           livenessProbe:
             httpGet:

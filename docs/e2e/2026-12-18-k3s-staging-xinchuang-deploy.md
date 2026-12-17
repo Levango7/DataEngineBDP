@@ -48,5 +48,5 @@ helm upgrade --install encaps-layer charts/encaps-layer -n dataengine-staging -f
 
 - **信创真机未验证**：无鲲鹏/海光/飞腾 + openEuler/麒麟/统信 + 国密证书/TLCP（本次仅 x86_64 WSL2 k3s）。
 - `env-deploy-smoke-test.sh` 未跑通：它硬编码 dev/staging/pre-prod/prod 轴（context `kind-dataengine-dev` 等 + `*.dataengine.internal` 域名），与四环境交付轴不是一套口径。
-- staging values 的 `application.conf` 指向 `pg-*.staging.svc` 的 PostgreSQL，本次未部署 PG；服务以默认 H2 跑通（data emptyDir），仅验证启动/就绪链路，未验证 PostgreSQL 持久化链路。
+- PG 链路**已验证**：集群内部署 postgres:16，4 服务切到各自 schema，`/api/v1/health` 全 200，写租户 201→读回 200→PG 直查行在位（见 `2026-12-18-k3s-pg-chain-verify.md`）；PG 用 emptyDir，未验证持久化可靠性。
 - 其余 8 个有 values 的 chart（cost-model/dashboard/doris/flink/kafka/spark/superset/trino）本次未部署。

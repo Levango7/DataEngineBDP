@@ -37,6 +37,11 @@ ingress:
   tls: []
 
 env:
+  DB_URL: "jdbc:postgresql://postgresql:5432/catalog?currentSchema=encaps_layer"
+  DB_USERNAME: it
+  DB_PASSWORD: it-test-password
+  DB_DRIVER: org.postgresql.Driver
+  DB_DIALECT: org.hibernate.dialect.PostgreSQLDialect
   LOG_LEVEL: info
   JAVA_OPTS: "-Xms1g -Xmx2g -XX:+UseG1GC"
 
