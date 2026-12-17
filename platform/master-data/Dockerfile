@@ -45,7 +45,7 @@ FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine AS runtime
 # brotli-libs 基座为 1.2.0-r1（CVE-2026-111497），Alpine 仓库已有修复版 1.2.1-r0；
 # libexpat 的豁免记的是 2.8.5-r0→2.9.0-r0，2026-11-02 新拉基座已随上游重建到
 # 2.9.0-r0，但 CI 可能复用旧层，故一并列入升级（与 rule-engine / encaps-tenant 同口径）。
-RUN apk upgrade --no-cache libexpat brotli-libs
+RUN apk upgrade --no-cache libexpat brotli-libs busybox busybox-binsh ssl_client sqlite-libs
 # 运行层不需要基镜自带的 Bitnami 服务管理器 pebble：本镜像下面自己覆写了 ENTRYPOINT 跑 java -jar。
 # 删它是真减攻击面（Go stdlib 4 条尚无修复版的 HIGH），同 rule-engine / encaps-tenant 既有口径。
 RUN rm -f /usr/bin/pebble
