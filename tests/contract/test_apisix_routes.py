@@ -41,7 +41,7 @@ def test_normal_and_fixup_prefixes_emit_exact_and_wildcard_routes(generator) -> 
             "/api/v1/widgets": ["widgets"],
             "/api/v1/pricing": ["finops/cost-model"],
         },
-        {"widgets": 8080, "cost-model": 8090},
+        {"widgets": 8080, "cost-model": 8090, "open-api-catalog": 8080},
     )
 
     by_uri = _route_nodes(routes)
@@ -60,7 +60,7 @@ def test_exact_route_does_not_take_over_parent(generator) -> None:
             "/api/v1/clusters": ["infra-orchestrator"],
             "/api/v1/clusters/health": ["health-svc"],
         },
-        {"infra-orchestrator": 8080, "health-svc": 8094},
+        {"infra-orchestrator": 8080, "health-svc": 8094, "open-api-catalog": 8080},
     )
 
     by_uri = _route_nodes(routes)
@@ -77,10 +77,12 @@ def test_excluded_and_conflicting_prefixes_do_not_emit_prefix_routes(generator) 
             "/api/v10": ["first", "second"],
             "/api/v1/health": ["first"],
         },
-        {"first": 8080, "second": 8081, "failover-api": 8094},
+        {"first": 8080, "second": 8081, "failover-api": 8094, "open-api-catalog": 8080},
     )
 
-    assert [route["uri"] for route in routes] == list(generator.EXPLICIT_ROUTES)
+    assert [route["uri"] for route in routes] == list(generator.EXPLICIT_ROUTES) + list(
+        generator.AKSK_AUTH_ROUTES
+    )
     assert conflicts == ["/api/v10 为粗前缀，被 first, second 共享 —— 需按二级路径细化后再路由"]
     assert not unmapped
 
@@ -94,7 +96,7 @@ def test_explicit_radixtree_route_is_emitted(generator) -> None:
     try:
         routes, unmapped, conflicts, _ = generator.build_routes(
             {"/api/v1/clusters": ["infra-orchestrator"]},
-            {"infra-orchestrator": 8080, "health-svc": 8094},
+            {"infra-orchestrator": 8080, "health-svc": 8094, "open-api-catalog": 8080},
         )
     finally:
         generator.EXPLICIT_ROUTES = saved
@@ -123,7 +125,10 @@ def test_production_generator_and_configmap_cover_every_exact_prefix(generator) 
     by_uri = _route_nodes(routes)
     wildcards = [route for route in routes if route["uri"].endswith("/**")]
     exacts = [
-        route for route in routes if not route["uri"].endswith("/**") and route["uri"] not in generator.EXPLICIT_ROUTES
+        route for route in routes
+        if not route["uri"].endswith("/**")
+        and route["uri"] not in generator.EXPLICIT_ROUTES
+        and route["uri"] not in generator.AKSK_AUTH_ROUTES
     ]
     assert wildcards and exacts
     for route in wildcards:
@@ -249,7 +254,33 @@ def test_jwt_enforcement_follows_status_switch(generator) -> None:
         plugins = route.get("plugins") or {}
         if "ip-restriction" in plugins:
             continue
+        if route["uri"] in generator.AKSK_AUTH_ROUTES:
+            continue
         assert ("jwt-auth" in plugins) is generator.ENFORCE_JWT, (
             f"{route['uri']} 的 jwt-auth 绑定（{('jwt-auth' in plugins)}）"
             f"与 STATUS gateway.auth.enforce_jwt（{generator.ENFORCE_JWT}）不一致"
         )
+
+
+def test_aksk_auth_route_is_exempt_from_jwt_but_keeps_rate_limit(generator) -> None:
+    """B1 收口：AK/SK 调用端点（POST /apis/{api_id}/call）由应用层 X-API-Key 鉴权。
+
+    它与网关管理端点共用 /api/v1/apis/** 前缀，前缀级挂 jwt-auth 会把 AK/SK
+    调用方 401 挡死。故为它单独生成一条更具体的显式路由（AKSK_AUTH_ROUTES），
+    只挂 limit-req、不挂 jwt-auth，靠 APISIX radixtree「更具体优先」覆盖宽前缀。
+    """
+    assert generator.AKSK_AUTH_ROUTES == {"/api/v1/apis/*/call": "open-api-catalog"}
+
+    raw = STANDALONE_FILE.read_text(encoding="utf-8")
+    routes = _load_standalone(raw)["routes"]
+    by_uri = _route_nodes(routes)
+
+    for uri in generator.AKSK_AUTH_ROUTES:
+        assert uri in by_uri, f"缺少 AK/SK 豁免显式路由：{uri}"
+        plugins = by_uri[uri].get("plugins") or {}
+        assert "jwt-auth" not in plugins, f"{uri} 不得挂 jwt-auth，否则 AK/SK 调用方被 401"
+        assert "limit-req" in plugins, f"{uri} 仍须保留限流（B3）"
+
+    # 宽前缀本身仍挂 jwt-auth（ENFORCE_JWT=true），由更具体路由豁免 AK/SK 子路径
+    apis_prefix = by_uri["/api/v1/apis/**"]
+    assert ("jwt-auth" in (apis_prefix.get("plugins") or {})) is generator.ENFORCE_JWT
