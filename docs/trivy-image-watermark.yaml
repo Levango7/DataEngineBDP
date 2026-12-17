@@ -313,11 +313,39 @@ watermarks:
     vulnerable_version: '1.37.0-r31'
     fixed_versions:
       - '1.37.0-r32'
+      - '1.37.0-r33'
     expired_at: '2027-01-15'
     statement: 'busybox / busybox-binsh / ssl_client 1.37.0-r31 → 1.37.0-r32，4 个 alpine 基座同命中（node:24-alpine / nginx:alpine-slim / golang:1.26-alpine / eclipse-temurin:17-jre-alpine，PR #918 run 46913570803 sarif 实证，前一轮 run 46791834338 该 3 基座尚绿 ⇒ 12-02 当日新披露）；首次登记与 12-15 批同批（非挪日期）；id-only 豁免罩全基座全包形态；基座重 pull 带 r32 后按判据清删'
+    notes:
+      - '# ---- 2026-12-17：busybox 新披露 CVE-2026-38754（r31→r33），同一包同一安装版本 ----'
+      - '# PR #1016 Security run 50003507992 Trivy Image Scan 实证：nginx:alpine-slim 与'
+      - '#   eclipse-temurin:17-jre-alpine 两基座 busybox/busybox-binsh/ssl_client 仍 1.37.0-r31'
+      - '#   （Fixed 1.37.0-r33，HIGH）；同批扫描 node:24-alpine 与 golang:1.26-alpine 0 命中'
+      - '#   ⇒ 该两基座已重建带上 r33+，本两基座浮动 tag 尚未重建。与 CVE-2026-140044 同包同'
+      - '#   安装版本，按 #113 机制合并入本水位（fixed_versions 增列 r33，CVE 列表扩列），'
+      - '#   不另起水位。打地鼠反模式正是 #113 要消除的。'
+      - '# 解锁：基座重 pull 带 1.37.0-r33 后按判据清删本条（不挪 expired_at）。'
     cves:
       - id: CVE-2026-140044
         statement: '同上，busybox 族 3 包形态 × 4 基座同 CVE'
+      - id: CVE-2026-38754
+        statement: 'busybox / busybox-binsh / ssl_client 1.37.0-r31 → 1.37.0-r33（HIGH），nginx:alpine-slim 与 eclipse-temurin:17-jre-alpine 两基座同命中（PR #1016 Security run 50003507992 sarif 实证）；同批 node:24-alpine / golang:1.26-alpine 0 命中 ⇒ 该两基座已重建带上 r33+；与 CVE-2026-140044 同包同安装版本，合并入本水位；基座重 pull 带 1.37.0-r33 后按判据清删'
+  - package: 'sqlite-libs'
+    ecosystem: 'alpine'
+    vulnerable_version: '3.53.4-r0'
+    fixed_versions:
+      - '3.54.1-r1'
+    expired_at: '2027-01-15'
+    statement: 'sqlite-libs 3.53.4-r0 → 3.54.1-r1（HIGH），eclipse-temurin:17-jre-alpine 基座引用；门禁扫 FROM 基座引用、看不见构建期升级（#87 结构）⇒ 本豁免覆盖基座引用面；基座重 pull 带 3.54.1-r1 后按判据清删'
+    notes:
+      - '# ---- 2026-12-17：sqlite-libs 新披露 CVE-2026-119586 ----'
+      - '# PR #1016 Security run 50003507992 Trivy Image Scan 实证：'
+      - '#   eclipse-temurin:17-jre-alpine 的 sqlite-libs 3.53.4-r0（Fixed 3.54.1-r1，HIGH）。'
+      - '# 同批扫描其余基座 0 命中 ⇒ 仅 temurin-alpine 半边暴露。'
+      - '# 解锁：基座重 pull 带 3.54.1-r1 后按判据清删本条（不挪 expired_at）。'
+    cves:
+      - id: CVE-2026-119586
+        statement: 'sqlite-libs 3.53.4-r0 → 3.54.1-r1（HIGH），eclipse-temurin:17-jre-alpine 基座引用；门禁扫 FROM 基座引用、看不见构建期升级（#87 结构）⇒ 本豁免覆盖基座引用面；基座重 pull 带 3.54.1-r1 后按判据清删'
   - package: 'musl'
     ecosystem: 'alpine'
     vulnerable_version: '1.2.5-r3'
