@@ -30,7 +30,7 @@
 | 1.2.1 | 单元测试全部通过 | 4200+ 用例，`pytest` / `mvn test` 0 失败 | 测试组 | ☑ | CI 验证确认 ci.yml 含 java-build-test/go-build-test/python-test 三个 job，遍历 platform/ 下所有模块执行单元测试，失败即阻断 CI |
 | 1.2.2 | 单元测试覆盖率 ≥ 85% | 覆盖率报告 ≥ 85% | 测试组 | △ | CI 验证确认覆盖率门禁已配置（Java 行≥80%/分支≥70%、Go ≥70%、Python ≥75%）+ 趋势阻断（下降>2% 阻断），但阈值未达 85% GA 标准，待逐步提升 |
 | 1.2.3 | 集成测试全部通过 | 156 个集成测试 0 失败 | 测试组 | ☑ | CI 验证确认 ci.yml 含 integration-test job，启动 docker-compose 并运行 pytest 集成测试，依赖 java/go build 通过 |
-| 1.2.4 | 端到端测试全部通过 | 787+ E2E 用例 0 失败 | 测试组 | ☑ | CI 验证确认 tests/integration/e2e/ 目录存在，由 integration-test job 覆盖运行 |
+| 1.2.4 | 端到端测试全部通过 | 48 个 E2E 用例 0 失败（清单：reports/e2e/e2e-manifest.md；原「787+」无来源，B-16 已下调为实数） | 测试组 | ☑ | CI 验证确认 tests/integration/e2e/ 目录存在，由 integration-test job 覆盖运行 |
 | 1.2.5 | 性能压测 SLA 验证通过 | 25 个压测用例全部达标 | 测试组 | △ | CI 验证确认 tests/performance/ 含 locustfile.py 与 run_benchmark.py，但 ci.yml 未含独立性能测试 job，需补充至 CI |
 | 1.2.6 | 性能基线已记录 | 性能报告已归档 | 测试组 | ☑ | tests/performance/benchmark_report.md 已归档，含 run_docker_benchmark_result.json |
 | 1.2.7 | 回归测试通过 | V1.0 已有用例回归 0 失败 | 测试组 | ☑ | CI 验证确认 ci.yml 含覆盖率趋势阻断检查（Java/Go/Python 三语言下降>2% 阻断 CI），回归预防机制已就绪 |
@@ -94,7 +94,7 @@
 | 1.7.2 | 本地环境部署通过 | onprem 集群 helm install 成功 | 云原生组 | △ | 需 onprem 集群实际部署验证，ske/profiles/onprem.yaml 已就绪 |
 | 1.7.3 | 公有云部署通过 | CCE/ACK/EKS helm install 成功 | 云原生组 | △ | 需公有云集群实际部署验证，ske/profiles/publiccloud.yaml 已就绪 |
 | 1.7.4 | 私有云部署通过 | VMware/OpenStack helm install 成功 | 云原生组 | △ | 需私有云集群实际部署验证，ske/profiles/privatecloud.yaml 已就绪 |
-| 1.7.5 | 四环境功能验证一致 | 787 用例四环境全通过 | 测试组 | △ | 需四环境实际运行 787 用例验证一致性 |
+| 1.7.5 | 四环境功能验证一致 | 48 个 E2E 用例（清单 reports/e2e/e2e-manifest.md），四环境实跑未完成（信创真机依赖硬件，B-2） | 测试组 | △ | 需四环境实际运行 48 用例验证一致性 |
 | 1.7.6 | 四环境共用同一 Chart | Chart 内容四环境一致 | 云原生组 | ☑ | **静态等价证据已闭环（2026-11-02）**：① `grep -rn "global\.env" design/deploy/` 实测 0 处——chart 模板零引用环境开关，Chart 与环境正交，环境差异全部由 values 表达（原备注所称「global.env 切换 Profile 机制」仅存在于文档，模板与 values 均未消费，已订正）；② `scripts/env-profile-consistency-check.sh`（CI: `.github/workflows/env-profile-gate.yml` gate 步骤，本 PR 落地）对 13 个核心 chart 在 dev/staging/prod 三套真实 values 下渲染，本机实测 39/39 全绿（kubeconform v0.6.7 + k8s 1.29.0 standalone-strict schema 经本地镜像复验：148 资源 Valid=148 / Invalid=0 / Errors=0），拓扑差异均为 values/env/README.md 明文声明的设计意图（dev 无 HPA/PDB、prod 有）。注：该门禁在 CI 首跑即实证抓出既有门禁全家盲视的系统性 bug——全部 66 个 chart 的 Ingress 模板输出 `httpPaths`（schema 要求 `paths`，开启 ingress 的 12 个环境渲染在严格校验下判无效），已随本 PR 修复模板与生成器并复验，见台账 #108。边界：交付轴四环境 values 骨架尚未落地（台账 #106），交付轴渲染维度待骨架后闭环；真机部署维度仍属 1.7.1-1.7.4 / 台账 #9 |
 
 ---
@@ -398,7 +398,7 @@
 
 #### 9.3.7 四环境检查（1/6 通过）
 
-- **△ 1.7.1-1.7.5**：全部需实际环境验证（四环境 helm install + 787 用例一致性）
+- **△ 1.7.1-1.7.5**：全部需实际环境验证（四环境 helm install + 48 用例一致性）
 - **☑ 1.7.6**：静态等价证据已闭环（2026-11-02）——chart 模板零引用 `global.env`（实测 0 处），13 个核心 chart 在 dev/staging/prod 三套真实 values 下渲染 39/39 全绿（`scripts/env-profile-consistency-check.sh`，CI 门禁 `.github/workflows/env-profile-gate.yml`；kubeconform 严格 schema 校验经本地镜像复验零无效资源，该门禁 CI 首跑实证抓出 Ingress `httpPaths` 系统性错键并已修，见台账 #108）。注：ske/profiles/ 四环境 Profile 双副本（design vs ske）存在 33 处语义漂移，已取证登记台账 #107 待主理人裁决，不影响「共用同一 Chart」结论（漂移在 values/profile 层，非 chart 层）
 
 ### 9.4 建议后续行动

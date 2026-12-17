@@ -12,7 +12,6 @@
       "common-security",
       "encaps-data",
       "encaps-gateway",
-      "encaps-layer",
       "encaps-shared-model",
       "encaps-tenant",
       "finops",
@@ -27,8 +26,6 @@
       "nl2sql",
       "observability",
       "open-api-catalog",
-      "rule-engine",
-      "sql-gateway",
       "storage-io",
       "stream-batch-scheduler",
       "tag-engine"
@@ -44,16 +41,20 @@
       "master-data",
       "operations-api"
     ],
-    "verified": []
+    "verified": [
+      "encaps-layer",
+      "rule-engine",
+      "sql-gateway"
+    ]
   },
   "counts": {
     "dormant": 0,
-    "partial": 29,
+    "partial": 26,
     "planned": 3,
     "skeleton": 4,
-    "verified": 0
+    "verified": 3
   },
   "criteria_version": "B0-v1",
   "loc_total": 196145,
-  "verified_loc": 0
+  "verified_loc": 62655
 }

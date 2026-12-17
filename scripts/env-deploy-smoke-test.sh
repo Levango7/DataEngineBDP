@@ -11,7 +11,12 @@
 #   ./env-deploy-smoke-test.sh pre-prod         # 测试预生产环境
 #   ./env-deploy-smoke-test.sh prod             # 测试生产环境
 #   ./env-deploy-smoke-test.sh --all            # 遍历所有环境
+#   ./env-deploy-smoke-test.sh --env-profile <file>   # 用 profile 覆盖 context/namespace/服务清单/端点（面向四环境交付轴）
 #   ./env-deploy-smoke-test.sh dev --verbose    # 详细输出
+#
+# --env-profile <file>：面向四环境交付轴（xinchuang/publiccloud/privatecloud…）的覆盖。
+# 文件为简单 `key: value` 行，支持键：name / context / namespace / api_gateway /
+# frontend_url / db_host / db_port / core_services / data_components / frontend。
 #
 # 退出码：
 #   0 — 所有检查通过
@@ -31,6 +36,74 @@ TIMESTAMP="$(date '+%Y-%m-%dT%H:%M:%S%z')"
 
 # 环境列表
 VALID_ENVS=("dev" "staging" "pre-prod" "prod")
+
+# ---- 环境 profile 覆盖（--env-profile）----
+PROFILE_FILE=""
+PROFILE_NAME=""
+PROFILE_CONTEXT=""
+PROFILE_NAMESPACE=""
+PROFILE_API_GATEWAY=""
+PROFILE_FRONTEND_URL=""
+PROFILE_DB_HOST=""
+PROFILE_DB_PORT=""
+PROFILE_CORE_SERVICES=""
+PROFILE_DATA_COMPONENTS=""
+PROFILE_FRONTEND_CHECK="true"
+
+load_env_profile() {
+    local file="$1"
+    if [[ ! -f "$file" ]]; then
+        log_fail "环境 profile 不存在: $file"
+        exit 2
+    fi
+    local line key val
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line="${line%%#*}"
+        # 去掉行内空白（key 与 value 以冒号分隔）
+        line="${line// /}"
+        [[ -z "$line" ]] && continue
+        key="${line%%:*}"
+        val="${line#*:}"
+        case "$key" in
+            name)            PROFILE_NAME="$val" ;;
+            context)         PROFILE_CONTEXT="$val" ;;
+            namespace)       PROFILE_NAMESPACE="$val" ;;
+            api_gateway)     PROFILE_API_GATEWAY="$val" ;;
+            frontend_url)    PROFILE_FRONTEND_URL="$val" ;;
+            db_host)         PROFILE_DB_HOST="$val" ;;
+            db_port)         PROFILE_DB_PORT="$val" ;;
+            core_services)   PROFILE_CORE_SERVICES="$val" ;;
+            data_components) PROFILE_DATA_COMPONENTS="$val" ;;
+            frontend)        PROFILE_FRONTEND_CHECK="$val" ;;
+            *) log_warn "profile 未知键，忽略: $key" ;;
+        esac
+    done < "$file"
+}
+
+apply_profile_overrides() {
+    [[ -z "$PROFILE_NAME" ]] && return 0
+    local name="$PROFILE_NAME"
+    # 用 ${arr[$name]:-} 兜底，避免 set -u 下访问未定义键报错
+    ENV_KUBE_CONTEXT["$name"]="${PROFILE_CONTEXT:-${ENV_KUBE_CONTEXT[$name]:-}}"
+    ENV_NAMESPACE["$name"]="${PROFILE_NAMESPACE:-${ENV_NAMESPACE[$name]:-}}"
+    ENV_API_GATEWAY["$name"]="${PROFILE_API_GATEWAY:-${ENV_API_GATEWAY[$name]:-}}"
+    ENV_FRONTEND_URL["$name"]="${PROFILE_FRONTEND_URL:-${ENV_FRONTEND_URL[$name]:-}}"
+    ENV_DB_HOST["$name"]="${PROFILE_DB_HOST:-${ENV_DB_HOST[$name]:-}}"
+    ENV_DB_PORT["$name"]="${PROFILE_DB_PORT:-${ENV_DB_PORT[$name]:-}}"
+    if [[ -n "$PROFILE_CORE_SERVICES" ]]; then
+        CORE_SERVICES=()
+        IFS=',' read -ra CORE_SERVICES <<< "$PROFILE_CORE_SERVICES"
+    fi
+    if [[ -n "$PROFILE_DATA_COMPONENTS" ]]; then
+        DATA_COMPONENTS=()
+        IFS=',' read -ra DATA_COMPONENTS <<< "$PROFILE_DATA_COMPONENTS"
+    fi
+    local e
+    for e in "${VALID_ENVS[@]}"; do
+        [[ "$e" == "$PROFILE_NAME" ]] && return 0
+    done
+    VALID_ENVS+=("$PROFILE_NAME")
+}
 
 # 检查结果统计
 TOTAL_CHECKS=0
@@ -344,6 +417,12 @@ check_api_gateway() {
 # -----------------------------------------------------------------------------
 check_frontend() {
     local env="$1"
+
+    if [[ "$PROFILE_FRONTEND_CHECK" == "false" ]]; then
+        log_info "前端检查已由 profile 关闭，跳过 ($env)"
+        return 0
+    fi
+
     local frontend_url="${ENV_FRONTEND_URL[$env]}"
 
     log_info "检查前端页面可访问性 ($frontend_url)..."
@@ -388,9 +467,9 @@ run_smoke_test() {
 
     # 输出汇总
     printf "\n"
-    printf "-----------------------------------------------------------------------------\n"
+    printf -- "-----------------------------------------------------------------------------\n"
     printf "  测试汇总: %s\n" "$env"
-    printf "-----------------------------------------------------------------------------\n"
+    printf -- "-----------------------------------------------------------------------------\n"
     printf "  总检查项:  %d\n" "$TOTAL_CHECKS"
     printf "  通过:      ${COLOR_GREEN}%d${COLOR_RESET}\n" "$PASSED_CHECKS"
     printf "  失败:      ${COLOR_RED}%d${COLOR_RESET}\n" "$FAILED_CHECKS"
@@ -404,7 +483,7 @@ run_smoke_test() {
             printf "    - %s\n" "$detail"
         done
     fi
-    printf "-----------------------------------------------------------------------------\n\n"
+    printf -- "-----------------------------------------------------------------------------\n\n"
 
     # 返回结果（供 --all 模式汇总）
     if [[ "$FAILED_CHECKS" -eq 0 ]]; then
@@ -454,6 +533,10 @@ while [[ $# -gt 0 ]]; do
             ALL_MODE=true
             shift
             ;;
+        --env-profile)
+            PROFILE_FILE="$2"
+            shift 2
+            ;;
         --verbose|-v)
             VERBOSE=true
             shift
@@ -474,16 +557,17 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# 校验参数组合
-if [[ "$ALL_MODE" == "false" && -z "$ENV_ARG" ]]; then
-    log_fail "未指定环境参数"
-    usage
-    exit 2
-fi
-
 if [[ "$ALL_MODE" == "true" && -n "$ENV_ARG" ]]; then
     log_warn "同时指定了 --all 和环境参数，将以 --all 模式执行（忽略 $ENV_ARG）"
     ENV_ARG=""
+fi
+
+# 环境参数校验：profile 模式下可在 main() 里由 profile 的 name 补齐，故此处仅校验
+# 非 profile 场景；profile 场景的缺失校验在 main() 内、加载 profile 之后进行。
+if [[ "$ALL_MODE" == "false" && -z "$ENV_ARG" && -z "$PROFILE_FILE" ]]; then
+    log_fail "未指定环境参数"
+    usage
+    exit 2
 fi
 
 # -----------------------------------------------------------------------------
@@ -491,6 +575,15 @@ fi
 # -----------------------------------------------------------------------------
 main() {
     check_dependencies
+
+    if [[ -n "$PROFILE_FILE" ]]; then
+        load_env_profile "$PROFILE_FILE"
+        apply_profile_overrides
+        # profile 模式下，未显式给环境名则用 profile 的 name
+        if [[ -z "$ENV_ARG" && -n "$PROFILE_NAME" ]]; then
+            ENV_ARG="$PROFILE_NAME"
+        fi
+    fi
 
     local overall_exit=0
 

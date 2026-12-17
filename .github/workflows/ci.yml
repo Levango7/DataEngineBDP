@@ -6,7 +6,7 @@
 #   - 趋势阻断：覆盖率相比基线下降 > 2% 阻断 CI（基线文件位于 docs/coverage-baseline/）
 #   - 注：当前实际覆盖率 Java ~44%/~28%、Go ~45%、Python ~66%，门禁设为略低于实际值（留~10%缓冲），
 #     确保CI可通过同时防止覆盖率倒退；逐步提升路线见 docs/coverage-roadmap.md，目标85% GA标准
-#   - 阈值变更历史：2026-08-23 初设 Java 35%/15%、Go 35%、Python 55%；2026-09-01 Java 提升至 40%/18%、Go 调至 30%；2026-12-17（B6）实跑全量测试后提至 Java 50%/35%、Go 35%、Python 63%
+#   - 阈值变更历史：2026-08-23 初设 Java 35%/15%、Go 35%、Python 55%；2026-09-01 Java 提升至 40%/18%、Go 调至 30%；2026-12-17（B6）实跑全量测试后提至 Java 50%/35%、Go 35%、Python 63%；2026-12-18（B6 收口）chunker 全量实测 91%（修复 CI 漏测子目录），Python 提至 65%
 name: CI
 
 on:
@@ -1997,7 +1997,10 @@ jobs:
               continue
             fi
             mkdir -p "$(dirname "python-syntax-reports/${mod_name}-test.log")"
-            if (cd "$mod_dir" && python -m pytest tests/ -v --tb=short 2>&1) | tee "python-syntax-reports/${mod_name}-test.log"; then
+            # 全量发现（不用 `tests/` 限定）：chunker 等模块的子目录
+            # （rag/tests、embedding/tests）也是正式测试，限定 tests/ 会漏测
+            # 并导致覆盖率基线被系统性低估（B-6：chunker 实测 91%，曾因漏测记 63）。
+            if (cd "$mod_dir" && python -m pytest -v --tb=short 2>&1) | tee "python-syntax-reports/${mod_name}-test.log"; then
               echo "✓ $mod_name pytest 通过"
             else
               echo "✗ $mod_name pytest 失败"
@@ -2022,9 +2025,9 @@ jobs:
         if: env.py_skip != 'true' && steps.converge.outputs.converge != 'true'
         run: |
           echo "============================================"
-          echo "  Python 覆盖率门禁检查 (阈值: ≥63%)"
+          echo "  Python 覆盖率门禁检查 (阈值: ≥65%)"
           echo "============================================"
-          COVERAGE_THRESHOLD=63
+          COVERAGE_THRESHOLD=65
           fail_count=0
           warn_count=0
           mod_count=0
@@ -2044,7 +2047,7 @@ jobs:
             elif [ -f "$mod_dir/pyproject.toml" ]; then
               pip install "$mod_dir[test]" 2>/dev/null || true
             fi
-            cov_output=$(cd "$mod_dir" && python -m pytest tests/ --cov=. --cov-report=term-missing --no-header -q 2>&1 || true)
+            cov_output=$(cd "$mod_dir" && python -m pytest --cov=. --cov-report=term-missing --no-header -q 2>&1 || true)
             cov=$(echo "$cov_output" | grep -E "^TOTAL" | awk '{print $NF}' | tr -d '%' || echo "")
             if [ -z "$cov" ]; then
               cov=$(echo "$cov_output" | grep -E "TOTAL" | grep -oE '[0-9]+%' | tr -d '%' | tail -1 || echo "")
@@ -2097,7 +2100,7 @@ jobs:
             elif [ -f "$mod_dir/pyproject.toml" ]; then
               pip install "$mod_dir[test]" 2>/dev/null || true
             fi
-            cov_output=$(cd "$mod_dir" && python -m pytest tests/ --cov=. --cov-report=term-missing --no-header -q 2>&1 || true)
+            cov_output=$(cd "$mod_dir" && python -m pytest --cov=. --cov-report=term-missing --no-header -q 2>&1 || true)
             cov=$(echo "$cov_output" | grep -E "^TOTAL" | awk '{print $NF}' | tr -d '%' || echo "")
             if [ -z "$cov" ]; then
               cov=$(echo "$cov_output" | grep -E "TOTAL" | grep -oE '[0-9]+%' | tr -d '%' | tail -1 || echo "")
@@ -2133,7 +2136,7 @@ jobs:
               mod_name = mod_dir[len('platform/'):] if mod_dir.startswith('platform/') else mod_dir
               try:
                   out = subprocess.check_output(
-                      ['python', '-m', 'pytest', 'tests/', '--cov=.', '--cov-report=term-missing', '--no-header', '-q'],
+                      ['python', '-m', 'pytest', '--cov=.', '--cov-report=term-missing', '--no-header', '-q'],
                       cwd=mod_dir, stderr=subprocess.STDOUT, text=True
                   )
                   for line in out.splitlines():
@@ -2274,10 +2277,10 @@ jobs:
             --tb=short \
             2>&1 | tee /tmp/pytest-batch-pipeline.log
 
-      - name: 覆盖率门禁检查（batch-pipeline，与 python-test 阈值一致 ≥63%）
+      - name: 覆盖率门禁检查（batch-pipeline，独立阈值 ≥55%）
         if: steps.converge.outputs.converge != 'true'
         # R6-4: batch-pipeline 被 python-test 排除（独立 job），原无覆盖率门禁；
-        # 此处补齐门禁，阈值 63% 与 python-test job 保持一致
+        # 此处补齐门禁，阈值 55%（batch-pipeline 独立阈值，非 Python 65% 口径）
         shell: bash
         run: |
           COVERAGE_THRESHOLD=55

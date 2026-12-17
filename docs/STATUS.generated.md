@@ -7,15 +7,23 @@
 
 | state | 组件数 | 含义 |
 |---|---|---|
-| verified | 0 | 四条判据全真且证据 ≤30 天 |
-| partial | 29 | 至少可起或可对真实依赖验证 |
+| verified | 3 | 四条判据全真且证据 ≤30 天 |
+| partial | 26 | 至少可起或可对真实依赖验证 |
 | skeleton | 4 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**196,145** 行；其中 verified 部分 **0** 行（占 0.0%）。
+- 非测试源码合计：**196,145** 行；其中 verified 部分 **62,655** 行（占 31.9%）。
 
-## partial（29）
+## verified（3）
+
+| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
+|---|---|---|---|---|---|
+| `encaps-layer` | java | 19,148 | encaps-layer | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天） |
+| `rule-engine` | java | 12,336 | rule-engine | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天） |
+| `sql-gateway` | java | 31,171 | sql-gateway | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天） |
+
+## partial（26）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -28,7 +36,6 @@
 | `common-security` | java | 4,041 | — | ·/✓/·/· | 库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座 |
 | `encaps-data` | java | 4,802 | encaps-data | ✓/✓/✓/· | Kafka 事件链路待真实环境验证 |
 | `encaps-gateway` | java | 645 | encaps-gateway | ✓/·/✓/· | 薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖 |
-| `encaps-layer` | java | 19,148 | encaps-layer | ✓/✓/✓/· | 近 30 天无运行记录；Keycloak Realm/APISIX 联调仍为待办（component-maturity 自述） |
 | `encaps-shared-model` | java | 158 | — | ·/·/·/· | 20 张实体共享模型；测试覆盖薄 |
 | `encaps-tenant` | java | 3,540 | encaps-tenant | ✓/✓/✓/· | 少量 Mock 分支待清理（component-maturity 自述） |
 | `finops` | java | 6,997 | finops | ✓/✓/✓/· | 成本归集依赖 Prometheus/K8s 真实采集 |
@@ -43,8 +50,6 @@
 | `nl2sql` | python | 3,547 | nl2sql | ·/✓/·/· | 真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock |
 | `observability` | go | 2,282 | observability | ✓/✓/✓/· | 告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评） |
 | `open-api-catalog` | python | 6,334 | open-api-catalog | ✓/✓/✓/· | 网关策略下发需真实 APISIX 环境 |
-| `rule-engine` | java | 12,336 | rule-engine | ✓/✓/✓/· | 缺 c4；默认持久层 H2 双库，prod 走 PostgreSQL 未在 CI 验证（B5 处理） |
-| `sql-gateway` | java | 31,171 | sql-gateway | ✓/✓/✓/· | 只差 c4：最近一次真实链路运行是 2026-09-15（距今 90 天），需重跑一次即可转 verified |
 | `storage-io` | java | 1,042 | storage-io | ·/✓/·/· | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
 | `stream-batch-scheduler` | java | 5,896 | stream-batch-scheduler | ✓/✓/✓/· | Flink/Spark 真实提交仅自评 |
 | `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |

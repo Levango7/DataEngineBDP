@@ -918,11 +918,15 @@ class TestEmbeddingExecution:
     async def test_tiktoken_encoder_cache_hit(self):
         """tiktoken 编码器缓存命中路径."""
         c = TextChunker(tokenizerBackend="tiktoken")
-        # 先加载一次填充缓存
-        c._load_tiktoken_encoder()
-        # 第二次应命中缓存
-        result = c._load_tiktoken_encoder()
-        assert result is not None
+        # 预填充缓存（与 test_load_embedding_model_cache_hit 同口径），
+        # 不依赖本机 tiktoken 是否安装，命中路径即可确定
+        enc = MagicMock(name="tiktoken-enc")
+        c._tiktoken_cache[c.tiktokenEncoding] = enc
+        try:
+            result = c._load_tiktoken_encoder()
+            assert result is enc
+        finally:
+            c._tiktoken_cache.pop(c.tiktokenEncoding, None)
 
 
 # ----------------------------------------------------------------------

@@ -53,46 +53,54 @@ components:
     lang: java
     loc: 31171
     chart: sql-gateway
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
       - tests: 1333（@Test，platform/sql-gateway）
-      - e2e: docs/E2E-VERIFICATION-REPORT.md#3（前端→sql-gateway(JWT)→Trino 460→PostgreSQL，2026-09-15）
+      - e2e: docs/e2e/chain-20261217-044620.md（2026-12-17，6/6 段，含 sql-gateway 引擎清单/SQL AST）
+      - e2e: docs/e2e/2026-12-18-k3s-pg-chain-verify.md（2026-12-18，PG 写→读→直查行，/api/v1/health 200）
       - compose: tests/integration/docker-compose.yml
-    notes: "只差 c4：最近一次真实链路运行是 2026-09-15（距今 90 天），需重跑一次即可转 verified"
+    notes: "2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天）"
 
   encaps-layer:
     lang: java
     loc: 19148
     chart: encaps-layer
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
       - tests: 801（@Test）
       - mock_switch: src/main/resources/application.yml:158 `K8S_MOCK_ENABLED:false`（默认连真实集群）
+      - e2e: docs/e2e/chain-20261217-044620.md（2026-12-17，无 token 401、建租户 201→读回 200）
+      - e2e: docs/e2e/2026-12-18-k3s-pg-chain-verify.md（2026-12-18，PG 写→读→直查行，/api/v1/health 200）
       - compose: tests/integration/docker-compose.yml
-    notes: "近 30 天无运行记录；Keycloak Realm/APISIX 联调仍为待办（component-maturity 自述）"
+    notes: "2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天）"
 
   rule-engine:
     lang: java
     loc: 12336
     chart: rule-engine
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
       - tests: 435（@Test）
       - real_exec: JdbcTemplate 真实数据源执行（component-maturity §一）
+      - e2e: docs/e2e/rule-engine-run-2026-12-18.md（2026-12-18，/api/v1/agents 带 JWT 200、无 token 401、PG 建表）
+      - e2e: docs/e2e/2026-12-18-k3s-pg-chain-verify.md（2026-12-18，PG 后端 4/4 Ready）
       - compose: tests/integration/docker-compose.yml
-    notes: "缺 c4；默认持久层 H2 双库，prod 走 PostgreSQL 未在 CI 验证（B5 处理）"
+    notes: "2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天）"
 
   encaps-tenant:
     lang: java

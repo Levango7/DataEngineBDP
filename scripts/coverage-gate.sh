@@ -16,12 +16,13 @@ set -euo pipefail
 #   - 分支覆盖最低 39.7%（tag-engine）⇒ 18→35 零风险
 #   - Go 最低 55.7%（query-api）⇒ 30→35 零风险
 #   - Java 行最低 45.6%（infra-provider-private）⇒ 提到 50 后它进排除清单（带理由）
-#   - Python chunker 实测 63% ⇒ 本轮只提到 63，补到 65 是阶段 B 的任务
+#   - Python chunker 全量实测 91%（此前 CI 只跑 tests/ 漏了 rag/tests、embedding/tests
+#     而记 63%，B-6 已修：CI 改全量发现 + 补测试，门槛提至 65）
 # 历史：2026-09-13 R12 曾把前端阈值从 80% 降到 25%（阶段1），阶段2 目标 40%。
 JAVA_MIN_COVERAGE=50
 JAVA_MIN_BRANCH_COVERAGE=35
 GO_MIN_COVERAGE=35
-PYTHON_MIN_COVERAGE=63
+PYTHON_MIN_COVERAGE=65
 FRONTEND_MIN_COVERAGE=25
 
 # 颜色
