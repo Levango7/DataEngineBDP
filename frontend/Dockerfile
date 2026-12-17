@@ -28,6 +28,10 @@ RUN npm run build
 # 官方多架构（amd64+arm64）不变。旧 apk upgrade 行随之删除（slim 无那些包可升）。
 FROM ${BASE_REGISTRY}/library/nginx:alpine-slim
 
+# 2026-12-17（台账 #114/#115 同族）：slim 的 busybox / busybox-binsh / ssl_client 新披露
+# CVE-2026-38754（1.37.0-r31 → r33，Alpine 仓已有修复版）；出货侧自升，基座引用面走水位账限期豁免。
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
+
 COPY --from=build /build/dist /usr/share/nginx/html
 
 # 注入自定义服务器块（替代默认 conf.d/default.conf）
