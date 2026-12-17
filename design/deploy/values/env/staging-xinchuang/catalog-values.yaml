@@ -1,0 +1,55 @@
+﻿# ============================================================================
+# catalog · staging 环境 values
+# 覆盖：design/deploy/charts/catalog/values.yaml
+# 策略：资源中等 · 日志INFO · 双副本 · PostgreSQL · PDB · 无PVC/HPA
+# ============================================================================
+
+image:
+  repository: "ghcr.io/levango7/sq-catalog"
+  tag: "latest"
+  pullPolicy: Always
+
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+  limits:
+    cpu: "1"
+    memory: "2Gi"
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: apisix
+  hosts:
+    - host: catalog.staging.shuqing.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+env:
+  LOG_LEVEL: info
+  JAVA_OPTS: "-Xms1g -Xmx2g -XX:+UseG1GC"
+
+config:
+  application.conf: |
+    # catalog staging 配置 - PostgreSQL
+    db.driver = postgresql
+    db.url = "jdbc:postgresql://pg-catalog.staging.svc:5432/catalog"
+    db.pool.hikari.maximumPoolSize = 10
+    log.level = info
+    feature.persistentVolume = false
+
+# ---- JWT 签名密钥 ----
+# staging 占位密钥，上线前须替换为外部注入的真实凭据
+auth:
+  jwtSigningKey: "staging-signing-key-0123456789abcdef-REPLACE-BEFORE-USE"

@@ -1,0 +1,40 @@
+# ============================================================================
+# staging-publiccloud 环境声明（对齐 design/deploy/profiles/publiccloud.yaml）
+# 说明：本目录的 *-values.yaml 从 staging 继承（15 个组件），此文件记录
+#       本环境在 profile 层的差异维度，供部署方按 profile 叠加。
+# ============================================================================
+env: staging-publiccloud
+profile: publiccloud
+meta:
+  k8s: self-built
+  arch: [x86, arm64]
+  os: [Ubuntu, RHEL]
+  platform_scope: 客户在公有云自购的 VM + 块存储 + 网络（禁托管 K8s/DB/MQ）
+global:
+  guomiEnabled: false
+  guomiAlgos: [AES, SHA256]
+images:
+  baseImage: "base:ubuntu-22.04"
+storage:
+  objectStore:
+    driver: s3
+    endpoint: "https://s3.<region>.example.com"
+    csi: csi-s3
+    binding: customer-provided-credentials
+    pathStyle: false
+    region: "<region>"
+    accessKeySource: customer-provided
+    encryption: aes
+  catalog:
+    mode: hive
+network:
+  cni: cilium
+  lb: cloud-LB-or-metallb
+kms:
+  driver: Vault
+  algo: [AES, SHA256]
+identity:
+  driver: KeycloakLDAP
+elastic:
+  driver: ClusterAutoscaler
+# 口径提醒：endpoint/region 为客户占位符，部署前必须按实际区域替换。

@@ -1,0 +1,65 @@
+﻿# ============================================================================
+# sql-gateway · staging 环境 values
+# 覆盖：design/deploy/charts/sql-gateway/values.yaml
+# 策略：资源中等 · 日志INFO · 双副本 · PostgreSQL · PDB · 无PVC/HPA
+# ============================================================================
+
+image:
+  repository: "ghcr.io/levango7/sq-sql-gateway"
+  tag: "latest"
+  pullPolicy: Always
+
+replicaCount: 2
+
+resources:
+  requests:
+    cpu: "500m"
+    memory: "1Gi"
+  limits:
+    cpu: "1"
+    memory: "2Gi"
+
+hpa:
+  enabled: false
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: apisix
+  hosts:
+    - host: sql-gateway.staging.shuqing.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+env:
+  LOG_LEVEL: info
+  JAVA_OPTS: "-Xms1g -Xmx2g -XX:+UseG1GC"
+
+config:
+  application.conf: |
+    # sql-gateway staging 配置 - PostgreSQL
+    db.driver = postgresql
+    db.url = "jdbc:postgresql://pg-sql-gateway.staging.svc:5432/sql-gateway"
+    db.pool.hikari.maximumPoolSize = 10
+    log.level = info
+    feature.persistentVolume = false
+
+# readOnlyRootFilesystem=true 需 /tmp /app/logs 可写（Tomcat 启动建 temp 目录、logback 写 logs）
+tmp:
+  enabled: true
+logs:
+  enabled: true
+
+data:
+  enabled: true
+
+# JWT_SECRET 经 Secret 注入（chart 的 auth.jwtSecretName 指向已存在 Secret，键 jwt-secret）
+# 生产须替换为真实密钥并由外部密钥管理下发
+auth:
+  jwtSecretName: dataengine-jwt-secret
+  jwtSecretKey: jwt-secret

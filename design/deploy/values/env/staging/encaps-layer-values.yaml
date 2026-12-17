@@ -48,3 +48,18 @@ config:
     db.pool.hikari.maximumPoolSize = 10
     log.level = info
     feature.persistentVolume = false
+
+# readOnlyRootFilesystem=true 需 /tmp /app/logs 可写（Tomcat 启动建 temp 目录、logback 写 logs）
+tmp:
+  enabled: true
+logs:
+  enabled: true
+
+data:
+  enabled: true
+
+# JWT_SECRET 经 Secret 注入（chart 的 auth.jwtSecretName 指向已存在 Secret，键 jwt-secret）
+# 生产须替换为真实密钥并由外部密钥管理下发
+auth:
+  jwtSecretName: dataengine-jwt-secret
+  jwtSecretKey: jwt-secret
