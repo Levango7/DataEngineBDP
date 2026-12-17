@@ -42,7 +42,11 @@ jobs:
   sonarqube:
     name: SonarCloud Code Quality
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # 2026-12-16（台账 #86 续）：PR #1015 的 run 49615207939 实证——25 个模块逐个
+    # `mvn verify sonar:sonar` 的完整分析耗时 89 分钟，压着 90 分钟上限被 cancelled
+    # （扫描本身已跑完，取消发生在最后「输出仪表盘链接」步骤）。90 → 120 留出余量；
+    # main push 侧由 converge 收敛（正常 8s–3min），不受影响。
+    timeout-minutes: 120
     steps:
       # ============================================================
       # 检出代码：fetch-depth: 0 获取完整提交历史

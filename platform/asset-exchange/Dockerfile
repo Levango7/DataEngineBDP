@@ -35,7 +35,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         bsdutils libacl1 libblkid1 liblastlog2-2 libmount1 libncursesw6 libsmartcols1 \
         libsqlite3-0 libssl3t64 libsystemd0 libtinfo6 libudev1 libuuid1 libzstd1 \
-        login mount ncurses-base ncurses-bin openssl openssl-provider-legacy perl-base util-linux \
+        login passwd mount ncurses-base ncurses-bin openssl openssl-provider-legacy perl-base util-linux \
         libc6 libc-bin \
     && rm -rf /var/lib/apt/lists/*
 

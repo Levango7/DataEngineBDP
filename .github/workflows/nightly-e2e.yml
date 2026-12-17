@@ -70,8 +70,8 @@ jobs:
 
       - name: 启动 docker-compose 后端栈（失败直接阻断）
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         working-directory: tests/integration
         # 与 ci.yml integration-test 相同的门禁语义：栈起不来则 E2E 无意义，硬失败不跳过；
         # --wait 等待全部 healthcheck 通过，--wait-timeout 兜底防止无限等待
@@ -200,8 +200,8 @@ jobs:
 
       - name: 启动扩栈精简栈（encaps-layer + prometheus + 9 个 nightly-extra 服务）
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         working-directory: tests/integration
         # #397 给 Java 服务补的 mem_limit 是 cgroup 边界（JVM 不再按宿主机 ≈7GB 算堆），
         # 但仍不足以把 ~30 个容器的完整栈塞进标准 runner（本批 dispatch run 38015350893
@@ -352,8 +352,8 @@ jobs:
         # 429 仍会在约 30 秒后放弃。打开 build-retry 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，
         # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试）。
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           set -uo pipefail
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——
@@ -510,8 +510,8 @@ jobs:
       - name: arm64 构建冒烟（nl2sql，不推送）
         # 台账 #86 第三条腿（2026-12-13）：打开 build-retry 的上游限流冷却重试（缺省 0），口径同上。
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——
           # 加速器只是便利层，兜底不能选"刚被证明不可达的那个宿主"；空值也不能喂给 --build-arg。

@@ -168,6 +168,14 @@ vulnerabilities:
     statement: "openssl-provider-legacy（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核"
     expired_at: 2027-01-15
 
+  # ---- 2026-12-16：shadow/passwd 新披露 CVE-2026-150246（HIGH），python:3.12-slim 基座引用 ----
+  # 现场：PR #1015 head b3349b52 的 Security run 49764591602；artifact trivy-image-reports 16985536601 解出
+  #   python 3.12-slim：login.defs / passwd Installed 1:4.17.4-2，Fixed 1:4.17.5-0+deb13u1
+  # 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。
+  - id: CVE-2026-150246
+    statement: "login.defs / passwd 1:4.17.4-2（HIGH），同基座引用；fixed 1:4.17.5-0+deb13u1；出货侧 --only-upgrade login/passwd 可取到修复版；基座引用限期豁免"
+    expired_at: 2027-01-31
+
   - id: CVE-2026-9538
     statement: "perl-base 5.40.1-6+deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade perl-base 已至最新可用补丁；应用为 Python 服务、不执行 perl 解释器，利用面窄；风险接受，限期复核"
     expired_at: 2027-01-15

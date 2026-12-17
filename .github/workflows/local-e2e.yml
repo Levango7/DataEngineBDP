@@ -89,8 +89,8 @@ jobs:
         # 429 仍会在约 30 秒后放弃（实证：main `7dd914c1` 的 Kind Smoke，job 150686248875）。打开 build-retry
         # 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，最多 2 次；耗尽即熔断。
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           set -euo pipefail
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——

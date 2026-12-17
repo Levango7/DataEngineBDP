@@ -45,13 +45,19 @@ set -uo pipefail
 # 只认这些才重试——否则会把"代码写错"再跑一遍，白烧一倍时间。
 # 2026-10-30（台账 #97①）：构建内部 `go mod download` 走 HTTP/2 被掐时打的是
 # `stream error: stream ID 235; INTERNAL_ERROR; received from peer`，与上面的传输类同族。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR'
+# 2026-12-16（台账 #116 同族）：加速器对 manifest 的 GET/HEAD 直接回 5xx 时，buildkit 打的是
+# `failed to resolve source metadata …: unexpected status from GET|HEAD request to URL: 500 Internal
+# Server Error`。build-retry.sh 早已收录该形态，compose 侧漏了 ⇒ Integration Test（run
+# 49636571487 / job 152891006633）被判「代码/配置类失败」不重试。两脚本口径已对齐。
+# 2026-12-16 再补：daocloud 的 token 端点抖动时 manifest HEAD 会回 401（Kind Smoke Test job
+# 153308276226 实证），对已认证公共镜像等价于「本波拿不到鉴权」⇒ 同样归传输类，换源可救。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)'
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
 # 上游依赖仓库签名（2026-12-15，见文件头）：429 与「Central 回 404」都属「换源救不了」；
 # 冷却重试默认关闭（保持原行为），CI 显式打开。
 UPSTREAM_RATE_PATTERN='status code: 429'
-UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ in central \(https://repo\.maven\.apache\.org/maven2\)'
+UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ (in|from/to) central \(https://repo\.maven\.apache\.org/maven2\)'
 RATE_LIMIT_RETRIES="${UPSTREAM_RATE_LIMIT_RETRIES:-0}"
 RATE_LIMIT_WAIT="${UPSTREAM_RATE_LIMIT_WAIT:-120}"
 RATE_LIMIT_BREAKER="${UPSTREAM_RATE_LIMIT_BREAKER_FILE-${RUNNER_TEMP:+$RUNNER_TEMP/compose-retry.rate-limit-breaker}}"
@@ -170,12 +176,59 @@ main() {
   export BASE_REGISTRY
   run_once retry "$@"
   rc=$RUN_RC
-  rm -f "$first_log" "$RUN_LOG_PATH"
+
+  # 2026-12-16（与 build-retry 同口径）：换源重试后仍可能命中 Maven Central 的 429/404
+  # （镜像内 mvn 与 base 源无关）。此前该路径直接 exit 2，把上游限流报成基础设施失败。
+  local retry_log rl2=0 rl2f=0 kind=""
+  retry_log="$RUN_LOG_PATH"
+  kind_of() {
+    if grep -qE "$UPSTREAM_RATE_PATTERN" "$1" 2>/dev/null; then
+      echo rate
+    elif grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$1" 2>/dev/null; then
+      echo notfound
+    else
+      echo ""
+    fi
+  }
+  kind="$(kind_of "$retry_log")"
+  while [ "$rc" -ne 0 ] && [ -n "$kind" ] && [ "$RATE_LIMIT_RETRIES" -gt 0 ] && [ ! -e "$RATE_LIMIT_BREAKER" ]; do
+    if [ "$kind" = "rate" ]; then
+      [ "$rl2" -lt "$RATE_LIMIT_RETRIES" ] || break
+      rl2=$((rl2 + 1))
+      tag="rl2_${rl2}"
+      log "换源重试后又命中上游限流签名（429）⇒ 冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl2}/${RATE_LIMIT_RETRIES} 次）"
+    else
+      [ "$rl2f" -lt "$RATE_LIMIT_RETRIES" ] || break
+      rl2f=$((rl2f + 1))
+      tag="nf2_${rl2f}"
+      log "换源重试后又命中「Central 对已声明坐标回 404」签名 ⇒ 冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl2f}/${RATE_LIMIT_RETRIES} 次）"
+    fi
+    rm -f "$retry_log"
+    if [ "$RATE_LIMIT_WAIT" -gt 0 ]; then sleep "$RATE_LIMIT_WAIT"; fi
+    run_once "$tag" "$@"
+    rc=$RUN_RC
+    retry_log="$RUN_LOG_PATH"
+    kind="$(kind_of "$retry_log")"
+  done
 
   if [ "$rc" -eq 0 ]; then
-    log "重试成功（源 ${current:-<未设>} → ${new}，重试 1 次）——这是一次真实的传输抖动，值得记一笔"
+    rm -f "$first_log" "$retry_log"
+    log "换源重试 + 上游冷却后成功（源 ${current:-<未设>} → ${new}；429 ${rl2} 次 / 404 ${rl2f} 次）"
     return 0
   fi
+  if [ "$kind" = "rate" ]; then
+    if [ "$rl2" -gt 0 ]; then touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true; fi
+    rm -f "$first_log" "$retry_log"
+    log "换源重试后仍命中上游限流签名（429）⇒ 非代码问题（冷却重试已用 ${rl2}/${RATE_LIMIT_RETRIES} 次；exit 3）；建议重跑"
+    return 3
+  fi
+  if [ "$kind" = "notfound" ]; then
+    if [ "$rl2f" -gt 0 ]; then touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true; fi
+    rm -f "$first_log" "$retry_log"
+    log "换源重试后仍命中「Central 回 404」⇒ 可能是瞬时异常也可能是坐标写错（冷却重试已用 ${rl2f}/${RATE_LIMIT_RETRIES} 次；exit 1）"
+    return 1
+  fi
+  rm -f "$first_log" "$retry_log"
   log "重试仍失败（源 ${new}，重试 1 次，exit 2）"
   return 2
 }
@@ -194,6 +247,8 @@ case "${STUB_MODE:-ok}" in
   transport) echo 'failed to do request: Head "https://docker.m.daocloud.io/v2/library/maven/manifests/3.9-eclipse-temurin-17": net/http: TLS handshake timeout' >&2; exit 1 ;;
   reset) echo 'Could not transfer artifact org.springframework:spring-core:jar:7.0.9: Connection reset' >&2; exit 1 ;;
   goproxy) echo 'go: github.com/go-playground/locales@v0.14.1: read "https://proxy.golang.org/github.com/go-playground/locales/@v/v0.14.1.zip": stream error: stream ID 235; INTERNAL_ERROR; received from peer' >&2; exit 1 ;;
+  manifest500) echo 'target federated-query: failed to solve: docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17: failed to resolve source metadata for docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/maven/manifests/17: 500 Internal Server Error' >&2; exit 1 ;;
+  manifest500once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'target x: failed to resolve source metadata for docker.m.daocloud.io/library/maven:3.9: unexpected status from GET request to https://docker.m.daocloud.io/v2/library/maven/manifests/sha256:abc: 500 Internal Server Error' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   maven429) echo 'Non-resolvable parent POM ... Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1 ;;
   maven429once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'Non-resolvable parent POM ... status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   maven404) echo 'Non-resolvable parent POM ... (absent): Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 in central (https://repo.maven.apache.org/maven2)' >&2; exit 1 ;;
@@ -252,6 +307,18 @@ STUB
     BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d 2>/dev/null
   check "Go 代理流错误且重试仍失败 ⇒ 2" 2 $?
   check "Go 代理流错误确实重试一次" 2 "$(attempts "$tmp/e5b")"
+
+  # 5c) 台账 #116 同族（2026-12-16）：加速器对 manifest 的 GET/HEAD 回 5xx 也属传输类
+  : >"$tmp/e5c"; STUB_ENV_FILE="$tmp/e5c" STUB_MODE=manifest500 \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "manifest 500 且重试仍失败 ⇒ 2" 2 $?
+  check "manifest 500 确实换源重试一次" 2 "$(attempts "$tmp/e5c")"
+  check "manifest 500 重试换到上游源" "BASE_REGISTRY=docker.io" "$(sed -n '2p' "$tmp/e5c")"
+
+  : >"$tmp/e5d"; STUB_ENV_FILE="$tmp/e5d" STUB_MODE=manifest500once \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "manifest 500 一次后恢复 ⇒ 0" 0 $?
+  check "manifest 500 恢复路径尝试 2 次" 2 "$(attempts "$tmp/e5d")"
 
   # 6) flaky：首次传输失败、重试成功 ⇒ 0，两次尝试
   cat >"$tmp/flaky.sh" <<'FLAKY'

@@ -307,8 +307,8 @@ jobs:
         # 429 仍会在约 30 秒后放弃。打开 build-retry 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，
         # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试），持续限流时最多多付约 5 分钟。
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           push_flag="${{ github.event.inputs.push_image != 'false' }}"
           platforms="${{ github.event.inputs.platforms || 'linux/amd64' }}"

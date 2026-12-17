@@ -60,13 +60,15 @@ set -uo pipefail
 #  https://<accel>/v2/.../manifests/<tag>: 500 Internal Server Error`。实证：main `5ab02ca3`
 # 的 Build run 42157747248 里 Go(job 127715521150) 与 Java(job 127715521171) 同时吃这一条，
 # 当时的表里没有 ⇒ 打印「未命中传输类签名 ⇒ 代码/依赖类失败，不重试」并以 exit 1 红掉整条 Build。
-# 只认 5xx：**404 不能进表**（那是钉错 tag／发布线被挤出，属内容类，见台账 #112），
-# 401/403 也不进（鉴权配错，换源无用）。
+# 只认 5xx：**404 不能进表**（那是钉错 tag／发布线被挤出，属内容类，见台账 #112）。
+# 401 原判「鉴权配错、换源无用」，2026-12-16 Kind Smoke Test（job 153308276226）推翻：
+# daocloud 的 token 端点抖动时会对**公共镜像**的 manifest HEAD 回 401，换 docker.io 可救 ⇒ 纳入；
+# 403 仍不进（权限类，换源无用）。
 # 2026-12-11：镜像源侧的 **429 也进表**（`unexpected status from ...: 429`）。与 5xx 同族
 # （源侧问题），且换源确实能绕开——不同源的配额彼此独立。注意它与 Maven Central 的 429
 # 不是一回事：后者打的是 `status code: 429`，换 base 镜像源无效，单独归入下面的
 # UPSTREAM_RATE_LIMIT_PATTERN（exit 3，不重试）。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429)'
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)'
 
 # 上游依赖仓库限流签名（Maven Central / npm / PyPI 等**构建期下载依赖**的仓库）。
 #
@@ -104,7 +106,7 @@ UPSTREAM_RATE_LIMIT_PATTERN='status code: 429'
 #   · 但重试耗尽后按**依赖类**红（exit 1），不冒充「限流」（exit 3）——排查看得到两种可能。
 # 只认 `... in central (https://repo.maven.apache.org/maven2)` 的 Maven Central 措辞；
 # 镜像源的 `unexpected status ...: 404` 是内容类，仍在 TRANSPORT_PATTERN 之外、不走这里。
-UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ in central \(https://repo\.maven\.apache\.org/maven2\)'
+UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ (in|from/to) central \(https://repo\.maven\.apache\.org/maven2\)'
 
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
@@ -317,7 +319,59 @@ main() {
     log "换源重试成功（源 ${current} → ${FALLBACK}，重试 1 次）——这是一次真实的源抖动，值得记一笔"
     return 0
   fi
-  rm -f "$RUN_LOG_PATH"
+
+  # 2026-12-16（Kind Smoke job 153527754178 实证）：换源重试后仍可能命中 **Maven Central** 的
+  # 429/404（镜像内的 mvn 与 base 镜像源无关）。此前该路径只看 transport 就 exit 2，把
+  # 「上游限流」报成了基础设施失败。这里补一次同口径的冷却重试（沿用换源后的参数）。
+  local retry_log="$RUN_LOG_PATH" rl2=0 rl2f=0 kind=""
+  kind_of() {
+    if grep -qE "$UPSTREAM_RATE_LIMIT_PATTERN" "$1" 2>/dev/null; then
+      echo rate
+    elif grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$1" 2>/dev/null; then
+      echo notfound
+    else
+      echo ""
+    fi
+  }
+  kind="$(kind_of "$retry_log")"
+  while [ "$rc" -ne 0 ] && [ -n "$kind" ] && [ "$RATE_LIMIT_RETRIES" -gt 0 ] && [ ! -e "$RATE_LIMIT_BREAKER" ]; do
+    if [ "$kind" = "rate" ]; then
+      [ "$rl2" -lt "$RATE_LIMIT_RETRIES" ] || break
+      rl2=$((rl2 + 1))
+      tag="rl2_${rl2}"
+      log "换源重试后又命中上游限流签名（429）⇒ 非代码问题；冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl2}/${RATE_LIMIT_RETRIES} 次）"
+    else
+      [ "$rl2f" -lt "$RATE_LIMIT_RETRIES" ] || break
+      rl2f=$((rl2f + 1))
+      tag="nf2_${rl2f}"
+      log "换源重试后又命中「Central 对已声明坐标回 404」签名 ⇒ 冷却 ${RATE_LIMIT_WAIT}s 后原参重试（第 ${rl2f}/${RATE_LIMIT_RETRIES} 次）"
+    fi
+    rm -f "$retry_log"
+    if [ "$RATE_LIMIT_WAIT" -gt 0 ]; then sleep "$RATE_LIMIT_WAIT"; fi
+    run_once "$tag" "${retry_args[@]}"
+    rc=$RUN_RC
+    retry_log="$RUN_LOG_PATH"
+    kind="$(kind_of "$retry_log")"
+  done
+
+  if [ "$rc" -eq 0 ]; then
+    rm -f "$retry_log"
+    log "换源重试 + 上游冷却后成功（源 ${current} → ${FALLBACK}；429 ${rl2} 次 / 404 ${rl2f} 次）"
+    return 0
+  fi
+  if [ "$kind" = "rate" ]; then
+    if [ "$rl2" -gt 0 ]; then touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true; fi
+    rm -f "$retry_log"
+    log "换源重试后仍命中上游限流签名（429）⇒ 非代码问题，换源无效（冷却重试已用 ${rl2}/${RATE_LIMIT_RETRIES} 次；exit 3）；建议重跑"
+    return 3
+  fi
+  if [ "$kind" = "notfound" ]; then
+    if [ "$rl2f" -gt 0 ]; then touch "$RATE_LIMIT_BREAKER" 2>/dev/null || true; fi
+    rm -f "$retry_log"
+    log "换源重试后仍命中「Central 回 404」⇒ 可能是瞬时异常也可能是坐标写错（冷却重试已用 ${rl2f}/${RATE_LIMIT_RETRIES} 次；exit 1）"
+    return 1
+  fi
+  rm -f "$retry_log"
   log "换源重试仍失败（源 ${current} → ${FALLBACK}，重试 1 次，exit 2）"
   return 2
 }

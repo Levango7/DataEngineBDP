@@ -471,6 +471,14 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/.depcheck-data"
+          # 2026-12-16：本仓 secrets=0 ⇒ NVD_API_KEY 恒空，匿名限额在 CI 并发下两次实测 429
+          # （job 152202336757 / 152309421516）。此前无 key 时还会白等 3 次退避（约 6 分钟）
+          # 才降级；这里改为短路径：一次性告警 + 本轮记「未扫描」，配置 secret 后自动恢复真扫。
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::warning::未配置 NVD_API_KEY secret ⇒ NVD 匿名限额不可用（两次 job 实证 429），本轮 OWASP 记「未扫描」（不冒充通过）；配置 secret 后自动恢复真扫"
+            echo "nvd_ready=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           ready=0
           for i in 1 2 3; do
             if mvn -N org.owasp:dependency-check-maven:update-only -B -q \
@@ -650,8 +658,8 @@ jobs:
 
       - name: 启动被测服务
         env:
-          UPSTREAM_RATE_LIMIT_RETRIES: '2'
-          UPSTREAM_RATE_LIMIT_WAIT: '120'
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         if: steps.zap_check.outputs.skip != 'true' && steps.converge.outputs.converge != 'true'
         working-directory: tests/integration
         run: |
