@@ -29,7 +29,7 @@ FROM ${BASE_REGISTRY}/library/alpine:3.20 AS runtime
 # libexpat 的豁免记的是 2.8.5-r0→2.9.0-r0，2026-11-02 新拉基座已随上游重建到
 # 2.9.0-r0，但 CI 可能复用旧层，故一并列入升级。docs/trivy-image-ignore.yaml 的
 # 豁免按 CVE 号全局生效，出货镜像仍须构建期自证修复（与已兜底的 8 个文件同口径）。
-RUN apk upgrade --no-cache libexpat brotli-libs
+RUN apk upgrade --no-cache libexpat brotli-libs busybox busybox-binsh ssl_client
 
 # 安装最小运行时依赖。
 RUN apk add --no-cache ca-certificates tzdata curl

@@ -33,7 +33,7 @@ FROM ${BASE_REGISTRY}/library/alpine:3.20 AS runtime
 # musl/musl-utils（2026-11-06 补）：CVE-2026-107891（HIGH，1.2.5-r3→1.2.5-r4），
 # alpine:3.20 基座引用被 Trivy Image Scan 命中；出货镜像构建期自升，基座引用那一面
 # 记限期豁免（同族口径）。
-RUN apk upgrade --no-cache libexpat brotli-libs musl musl-utils
+RUN apk upgrade --no-cache libexpat brotli-libs musl musl-utils busybox busybox-binsh ssl_client
 
 # 安装最小运行时依赖（ca-certificates 用于 HTTPS 调用，curl 用于 docker-compose healthcheck）。
 RUN apk add --no-cache ca-certificates tzdata curl
