@@ -2,8 +2,8 @@
 
 > 日期：2026-12-18 ｜ 集群：WSL2 Ubuntu-24.04 内 k3s v1.37.2+k3s1（单节点 vanguardlea，Ready 35d）
 > 命名空间：`dataengine-staging` ｜ 使用 `design/deploy/values/env/staging-xinchuang/`（本次新建）
-> 结论：**部分成功** —— 4 个核心服务真实部署到 k3s，1 个（catalog）2/2 Ready；其余 3 个在启动链路上
-> 暴露了 3 类真实缺陷（已修 2 类半），尚未 Ready。**不等同**「信创真机」验证：本机为 x86_64 WSL2、
+> 结论：**4 个核心服务全部 2/2 Ready（8 Pod）** 且 `/api/v1/health` 均 200 status UP。
+> 部署过程中暴露并修复 6 类真实缺陷（见 §3）。**不等同**「信创真机」验证：本机为 x86_64 WSL2、
 > 无鲲鹏/飞腾/海光硬件、无 openEuler/麒麟/统信、无国密证书/TLCP —— 只是把信创 values 放到自建 K8s 上跑。
 
 ## 1. 本次落地的东西
@@ -26,10 +26,12 @@ helm upgrade --install encaps-layer charts/encaps-layer -n dataengine-staging -f
 
 | 服务 | 就绪 | 说明 |
 |---|---|---|
-| catalog | **2/2 Running（Ready）** | 一次成功，镜像 `ghcr.io/levango7/sq-catalog:latest` 从 ghcr 拉取成功 |
-| rule-engine | **2/2 Running（Ready）** | 修复服务链接撞名 / tmp / data / JWT Secret 后经探针就绪 |
-| sql-gateway | 0/2（1 个 Running 缓慢启动，liveness 连接被拒重启中） | 能起 Spring 上下文，启动 >60s 探针周期先到 |
-| encaps-layer | 0/2（CrashLoop 后重启反复） | 启动链路已走到 JPA repository 扫描；仍被探针重启 |
+| catalog | **2/2 Ready** | 一次成功，镜像 `ghcr.io/levango7/sq-catalog:latest` 从 ghcr 拉取成功；`/api/v1/health` → 200 `{"status":"UP","component":"catalog","version":"0.1.0"}` |
+| rule-engine | **2/2 Ready** | 修复服务链接撞名 / tmp / data / JWT Secret 后经探针就绪；`/api/v1/health` → 200 `{"version":"0.1.0","component":"rule-engine","status":"UP"}` |
+| sql-gateway | **2/2 Ready** | 启动 ~60s+，重启若干次后探针通过；`/api/v1/health` → 200 `{"status":"UP","component":"sql-gateway","version":"0.1.0"}` |
+| encaps-layer | **2/2 Ready** | 启动 ~62s，被 liveness 掐死 → 开 startupProbe 后稳定 Ready；`/api/v1/health` → 200 `{"code":0,"message":"OK","data":{"status":"UP","component":"encaps-layer",...}}` |
+
+> 健康验证方式：`kubectl port-forward -n dataengine-staging svc/<name>` 后 `curl /api/v1/health`（2026-12-18）。
 
 ## 3. 部署暴露并已修的真实缺陷
 
@@ -40,9 +42,11 @@ helm upgrade --install encaps-layer charts/encaps-layer -n dataengine-staging -f
 | 3 | rule-engine `Unable to create tempDir. /tmp is Read-only` | 同上，Tomcat 需 `/tmp` 可写（chart 支持 `tmp.enabled` 未开） | 3 个 Java chart（rule-engine/sql-gateway/encaps-layer）× 4 套 env values 补 `tmp.enabled: true` |
 | 4 | sql-gateway / rule-engine `H2 FilePathDisk.open ... Read-only` | `data.enabled` 未开，H2 文件库写 `/app/data` 失败 | 同上补 `data.enabled: true` |
 | 5 | rule-engine/sql-gateway/encaps-layer `No qualifying bean JwtAuthFilter` / `Could not resolve placeholder 'JWT_SECRET'` | chart 的 `auth.jwtSecretName` 为空 → 不注入 `JWT_SECRET` | 4 套 env values 的 3 个 chart 补 `auth.jwtSecretName: dataengine-jwt-secret`（键 `jwt-secret`）；集群内新建该 Secret（测试值） |
+| 6 | encaps-layer 启动成功（`Started EncapsLayerApplication in 62.2s`）后仍被 liveness 掐死 | liveness `initialDelaySeconds: 30` + `periodSeconds: 10` × `failureThreshold: 3` ≈ 60s 判死，早于 62s 启动完成 | 4 套 env values 的 encaps-layer 开 `probes.startup.enabled: true`（chart 自带 startupProbe：10s × 30 = 300s 启动上限，通过后 liveness/readiness 才接管）→ 两个 Pod 稳定 1/1 Ready，0 重启 |
 
 ## 4. 未完成 / 待跟进
 
-- **3 个 Java 服务仍未 Ready**：启动约 60s+，探针在就绪前重启（readiness/liveness 的 initialDelay 与资源约束需调）；需要继续排查是否还有 DB 依赖（staging values 的 `application.conf` 指向 `pg-*.staging.svc` 的 PostgreSQL，本次未部署）。
-- **信创真机未验证**：无鲲鹏/海光/飞腾 + openEuler/麒麟/统信 + 国密证书/TLCP。
+- **信创真机未验证**：无鲲鹏/海光/飞腾 + openEuler/麒麟/统信 + 国密证书/TLCP（本次仅 x86_64 WSL2 k3s）。
 - `env-deploy-smoke-test.sh` 未跑通：它硬编码 dev/staging/pre-prod/prod 轴（context `kind-dataengine-dev` 等 + `*.dataengine.internal` 域名），与四环境交付轴不是一套口径。
+- staging values 的 `application.conf` 指向 `pg-*.staging.svc` 的 PostgreSQL，本次未部署 PG；服务以默认 H2 跑通（data emptyDir），仅验证启动/就绪链路，未验证 PostgreSQL 持久化链路。
+- 其余 8 个有 values 的 chart（cost-model/dashboard/doris/flink/kafka/spark/superset/trino）本次未部署。
