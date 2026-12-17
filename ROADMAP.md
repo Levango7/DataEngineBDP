@@ -1,4 +1,4 @@
-﻿# 路线图
+# 路线图
 
 > 数据引擎大数据平台演进规划。本路线图描述 v1.1 至 v2.1 的主要里程碑与特性方向。
 >
@@ -31,7 +31,7 @@ graph LR
 | v1.1 | Bug 修复 + 性能优化 + 真实外部依赖接入 | 大部分完成（2026-08-13） |
 | v1.2 | 端到端 PoC 真实跑通 + 更多集成测试 | 已完成（7/7链路落地） |
 | v2.0 | 云原生增强 + AI 能力增强 + 数据联邦 + 实时数仓 + 更多行业模板 | 已发布 RC（2026-08-08，GA 勘误见 ERRATUM.md） |
-| v2.1 | 行业生态扩展 + 生产化加固 + 性能调优 + 多集群联邦增强 | 已发布 RC（2026-08-27，22 组件 RC 就绪（真实可部署，非 GA） + 10 组件 Experimental） |
+| v2.1 | 行业生态扩展 + 生产化加固 + 性能调优 + 多集群联邦增强 | 已发布 RC（2026-08-27，22 组件标为 RC 候选（B0 前自评分级，非 GA） + 10 组件 Experimental）；按 B0 判据当前 `verified = 0`，见 [STATUS.yaml](STATUS.yaml) |
 
 ## 定位收敛声明（v0.5 新增）
 
@@ -45,7 +45,7 @@ graph LR
 
 **收敛约束**：
 
-- 每个版本只新增 1–2 个定位维度，新维度不得破坏已交付维度的主链路。
+- 每个版本只新增 1–2 个定位维度，新维度不得破坏既有维度的主链路。
 - v2.1 的四维度是"能卖私有化"的最小集；v2.2 的信创 + AI 是差异化护城河；v2.3 的公有云 + 商业化是规模放大。
 - 七大维度优先级排序依据、资源分配比例与非目标声明详见 `design/定位收敛决策_v1.0.md`。
 
@@ -89,7 +89,7 @@ graph LR
 
 ## v1.2.0 - 端到端 PoC 真实跑通
 
-**主题**：端到端数据流真实跑通，覆盖集成测试。
+**主题**：端到端数据流联调目标，覆盖集成测试（目标，非已达成结论）。
 
 ### 端到端数据流
 
@@ -295,4 +295,4 @@ graph LR
 - [x] **business-portal / ml-platform**: 仓库 mock（jobCount=120、accuracy=0.875 硬编码）。
       已接真实 MLflow 指标来源（f2629cc3 + MLflowBackend/ExperimentStore + business-portal MLflowMetricsProvider + 集成测试）。
 - [x] **stream-batch-scheduler Flink/Spark**: 真实提交路径已实现（realSubmitEnabled=true），
-      已通过 Docker 容器化 Flink/Spark 集群验证（744080b9 + FlinkRestClientIT 7用例 + SparkBatchSubmitterIT 6用例）。
+      Docker 容器化下集成用例见记录（744080b9 + FlinkRestClientIT 7用例 + SparkBatchSubmitterIT 6用例）；结果为单次容器内执行，生产规模与真实依赖未验证。

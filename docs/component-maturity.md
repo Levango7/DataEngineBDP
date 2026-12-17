@@ -25,33 +25,33 @@
 > - 除表中单独注明外，全部组件的**四环境部署与升级验证均未在真实环境执行**（见 [V2.0.0 勘误公告](../releases/v2.0.0/ERRATUM.md)）。
 > - 技术栈与默认持久层依据各模块构建文件与配置核实（Spring Boot 4.1.1 / Go 1.26+ / Python 3.11 + FastAPI 为主）。
 
-## 一、真实可部署（23 个）
+## 一、历史分级·真实可部署（23 个 · B0 前口径，现按 B0 判据均为 partial）
 
 | 组件 | 技术栈 | 成熟度 | 默认持久层 | 关键缺口 |
 | --- | --- | --- | --- | --- |
-| sql-gateway | Java 17 · Spring Boot 4.1.1（WebFlux 引擎代理 + JPA + Caffeine 结果缓存） | 真实可部署 | H2 文件（`./data/sql-gateway-db`），`DB_URL` 切 PostgreSQL | — |
-| encaps-layer | Java 17 · Spring Boot 4.1.1（JPA + OpenTelemetry + 国密 BC + springdoc） | 真实可部署 | H2 文件（`./data/encaps-layer-db`），prod profile 切 PostgreSQL | 保留 K8s 模拟开关；Keycloak Realm 导入 / OIDC 默认开启 / APISIX 联调待办（ROADMAP v1.1 记录） |
-| encaps-tenant | Java 17 · Spring Boot 4.1.1（JPA + fabric8 kubernetes-client + BouncyCastle 国密） | 真实可部署（少量 Mock） | H2 文件（`./data/encaps-tenant-db`），`DB_URL` 切 PostgreSQL | 少量 Mock 分支待清理 |
-| catalog | Go 1.26+ · Gin + GORM | 真实可部署 | SQLite（glebarez 纯 Go 驱动），`CATALOG_DB=postgres://...` 切 PostgreSQL | Elasticsearch 倒排检索加速待接入（ROADMAP v1.1 记录） |
-| rule-engine | Java 17 · Spring Boot 4.1.1（JPA + JdbcTemplate 真实数据源执行） | 真实可部署 | H2 文件双库（规则库 + 质量库 `./data/rule-engine-*-db`），prod profile 切 PostgreSQL | — |
-| governance | Java 17 · Spring Boot 4.1.1 三模块：metadata-collector / lineage-analyzer / real-time-pipeline（手写 SQL 血缘解析 + NebulaGraphClient） | 真实可部署 | metadata-collector：H2 文件 → PostgreSQL；lineage-analyzer：H2 内存 + 内存邻接图；real-time-pipeline：H2 内存 | NebulaGraph 图存储默认关闭（内存图降级），生产需显式启用并实测 |
-| tag-engine | Java 17 · Spring Boot 4.1.1（JPA + MySQL 协议驱动对接 Doris 宽表） | 真实可部署 | H2 文件（`./data/tag-engine-db`），prod profile 切 PostgreSQL | Doris 宽表链路需真实 Doris 环境 |
-| stream-batch-scheduler | Java 17 · Spring Boot 4.1.1 | 真实可部署 | H2 文件（`~/.shuqing/scheduler-data`），`SCHEDULER_DB_URL` 可切 | Flink/Spark 真实提交已经容器化集群验证，生产规模调度待实际环境验证 |
-| infra-orchestrator | Java 17 · Spring Boot 4.1.1（JPA，ArgoCD 集成） | 真实可部署 | H2 文件（`./data/orchestrator-db`），`DB_URL` 切 PostgreSQL | ArgoCD 生产联动待实际环境验证 |
-| infra-provider-baremetal | Go 1.26+ · Gin + GORM | 真实可部署 | SQLite 文件（`./data/baremetal.db`），`POSTGRES_DSN` 切 PostgreSQL | — |
-| infra-provider-cloud | Java 17 · Spring Boot 4.1.1（阿里云 ECS SDK、华为 / 腾讯云 Provider、WebFlux） | 真实可部署 | H2 文件（`./data/infra-cloud-db`），prod profile 切 PostgreSQL | SKE 引导仍需真实 SSH 执行环节（ROADMAP 记录）；云 API 需真实账号联调 |
-| infra-provider-private | Java 17 · Spring Boot 4.1.1（OpenStack Keystone V3 + vCenter REST，WebClient） | 真实可部署 | H2 文件（`./data/infra-provider-private-db`），`DB_URL` 切 PostgreSQL | OpenStack / vSphere 真实环境联调待执行 |
-| infra-provider-xinchang | Java 17 · Spring Boot 4.1.1（IPMI Redfish 客户端 + K8s 引导服务） | 真实可部署 | H2 文件（`./data/xinchang-provider-db`），`DB_URL` 切 PostgreSQL | Redfish 带外管理需真实硬件联调 |
-| observability | Go 1.26+ query-api（Gin + Prometheus client/common）+ Grafana / Alertmanager 配置与告警规则 | 真实可部署 | 无自有持久化（代理查询 Prometheus，`PROMETHEUS_URL`） | — |
-| dqctl | Go 1.26+ CLI（cobra + viper，HTTP 调用 rule-engine API） | 真实可部署 | 无本地存储 | — |
-| nl2sql | Python 3.11 · FastAPI + Pydantic（LLM 经 llm-gateway OpenAI 兼容协议） | 真实可部署 | 无持久化（会话内存 LRU + TTL） | 真实生成质量依赖配置真实 LLM Provider（llm-gateway 缺省兜底 Mock） |
-| open-api-catalog | Python 3.11 · FastAPI（APISIX 配置联动 + AK/SK 计量） | 真实可部署 | SQLite（`data/openapi_catalog.db`），`OPENAPI_CATALOG_STORE_TYPE` 可切 mock | 管理面已补鉴权；网关策略下发需真实 APISIX 环境 |
-| asset-exchange | Python 3.11 · FastAPI（发布 / 订阅 / 结算全流程仓储接口） | 真实可部署（SQLite 级） | SQLite（`data/asset_exchange.db`），`ASSET_EXCHANGE_STORE_TYPE` 可切 mock | 单文件 SQLite 仅适用轻量负载，生产级数据库切换待做 |
-| flink-cdc | Java 17 库（Flink CDC connectors + Debezium embedded；管道模板 YAML + 启动脚本） | 真实可部署（库形态） | 不适用（作业提交至 Flink 运行时；Kafka / Iceberg 为外部依赖） | — |
-| common-security | Java 17 库（Spring Security 自动装配 starter + JJWT 0.13） | 真实可部署（库） | 不适用 | — |
-| storage-io | Java 17 库（AWS S3 SDK） | 真实可部署（库） | 不适用 | — |
-| encaps-shared-model | Java 17 库（encaps 域 20 张实体表共享模型，切断 encaps-data/gateway/tenant 实体扫描重叠；commit `d23e00f5` 2026-10-13 抽出） | 真实可部署（库） | 不适用 | 测试覆盖薄（仅 1 个测试文件），待补实体契约测试 |
-| batch-pipeline | Python 3.11 · FastAPI（AutoBatch 归并：五阶段 + 8 类 DQ 规则 + 水位/Iceberg 增量 + OpenLineage 血缘） | 真实可部署 | 无持久化（任务态内存 + Iceberg 表） | 490+ 测试；生产规模批处理需真实 Spark/Iceberg 环境 |
+| sql-gateway | Java 17 · Spring Boot 4.1.1（WebFlux 引擎代理 + JPA + Caffeine 结果缓存） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/sql-gateway-db`），`DB_URL` 切 PostgreSQL | — |
+| encaps-layer | Java 17 · Spring Boot 4.1.1（JPA + OpenTelemetry + 国密 BC + springdoc） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/encaps-layer-db`），prod profile 切 PostgreSQL | 保留 K8s 模拟开关；Keycloak Realm 导入 / OIDC 默认开启 / APISIX 联调待办（ROADMAP v1.1 记录） |
+| encaps-tenant | Java 17 · Spring Boot 4.1.1（JPA + fabric8 kubernetes-client + BouncyCastle 国密） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/encaps-tenant-db`），`DB_URL` 切 PostgreSQL | 少量 Mock 分支待清理 |
+| catalog | Go 1.26+ · Gin + GORM | 历史分级·真实可部署（B0 前） | SQLite（glebarez 纯 Go 驱动），`CATALOG_DB=postgres://...` 切 PostgreSQL | Elasticsearch 倒排检索加速待接入（ROADMAP v1.1 记录） |
+| rule-engine | Java 17 · Spring Boot 4.1.1（JPA + JdbcTemplate 真实数据源执行） | 历史分级·真实可部署（B0 前） | H2 文件双库（规则库 + 质量库 `./data/rule-engine-*-db`），prod profile 切 PostgreSQL | — |
+| governance | Java 17 · Spring Boot 4.1.1 三模块：metadata-collector / lineage-analyzer / real-time-pipeline（手写 SQL 血缘解析 + NebulaGraphClient） | 历史分级·真实可部署（B0 前） | metadata-collector：H2 文件 → PostgreSQL；lineage-analyzer：H2 内存 + 内存邻接图；real-time-pipeline：H2 内存 | NebulaGraph 图存储默认关闭（内存图降级），生产需显式启用并实测 |
+| tag-engine | Java 17 · Spring Boot 4.1.1（JPA + MySQL 协议驱动对接 Doris 宽表） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/tag-engine-db`），prod profile 切 PostgreSQL | Doris 宽表链路需真实 Doris 环境 |
+| stream-batch-scheduler | Java 17 · Spring Boot 4.1.1 | 历史分级·真实可部署（B0 前） | H2 文件（`~/.shuqing/scheduler-data`），`SCHEDULER_DB_URL` 可切 | Flink/Spark 真实提交已经容器化集群验证，生产规模调度待实际环境验证 |
+| infra-orchestrator | Java 17 · Spring Boot 4.1.1（JPA，ArgoCD 集成） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/orchestrator-db`），`DB_URL` 切 PostgreSQL | ArgoCD 生产联动待实际环境验证 |
+| infra-provider-baremetal | Go 1.26+ · Gin + GORM | 历史分级·真实可部署（B0 前） | SQLite 文件（`./data/baremetal.db`），`POSTGRES_DSN` 切 PostgreSQL | — |
+| infra-provider-cloud | Java 17 · Spring Boot 4.1.1（阿里云 ECS SDK、华为 / 腾讯云 Provider、WebFlux） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/infra-cloud-db`），prod profile 切 PostgreSQL | SKE 引导仍需真实 SSH 执行环节（ROADMAP 记录）；云 API 需真实账号联调 |
+| infra-provider-private | Java 17 · Spring Boot 4.1.1（OpenStack Keystone V3 + vCenter REST，WebClient） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/infra-provider-private-db`），`DB_URL` 切 PostgreSQL | OpenStack / vSphere 真实环境联调待执行 |
+| infra-provider-xinchang | Java 17 · Spring Boot 4.1.1（IPMI Redfish 客户端 + K8s 引导服务） | 历史分级·真实可部署（B0 前） | H2 文件（`./data/xinchang-provider-db`），`DB_URL` 切 PostgreSQL | Redfish 带外管理需真实硬件联调 |
+| observability | Go 1.26+ query-api（Gin + Prometheus client/common）+ Grafana / Alertmanager 配置与告警规则 | 历史分级·真实可部署（B0 前） | 无自有持久化（代理查询 Prometheus，`PROMETHEUS_URL`） | — |
+| dqctl | Go 1.26+ CLI（cobra + viper，HTTP 调用 rule-engine API） | 历史分级·真实可部署（B0 前） | 无本地存储 | — |
+| nl2sql | Python 3.11 · FastAPI + Pydantic（LLM 经 llm-gateway OpenAI 兼容协议） | 历史分级·真实可部署（B0 前） | 无持久化（会话内存 LRU + TTL） | 真实生成质量依赖配置真实 LLM Provider（llm-gateway 缺省兜底 Mock） |
+| open-api-catalog | Python 3.11 · FastAPI（APISIX 配置联动 + AK/SK 计量） | 历史分级·真实可部署（B0 前） | SQLite（`data/openapi_catalog.db`），`OPENAPI_CATALOG_STORE_TYPE` 可切 mock | 管理面已补鉴权；网关策略下发需真实 APISIX 环境 |
+| asset-exchange | Python 3.11 · FastAPI（发布 / 订阅 / 结算全流程仓储接口） | 历史分级·真实可部署（B0 前） | SQLite（`data/asset_exchange.db`），`ASSET_EXCHANGE_STORE_TYPE` 可切 mock | 单文件 SQLite 仅适用轻量负载，生产级数据库切换待做 |
+| flink-cdc | Java 17 库（Flink CDC connectors + Debezium embedded；管道模板 YAML + 启动脚本） | 历史分级·真实可部署（B0 前） | 不适用（作业提交至 Flink 运行时；Kafka / Iceberg 为外部依赖） | — |
+| common-security | Java 17 库（Spring Security 自动装配 starter + JJWT 0.13） | 历史分级·真实可部署（B0 前） | 不适用 | — |
+| storage-io | Java 17 库（AWS S3 SDK） | 历史分级·真实可部署（B0 前） | 不适用 | — |
+| encaps-shared-model | Java 17 库（encaps 域 20 张实体表共享模型，切断 encaps-data/gateway/tenant 实体扫描重叠；commit `d23e00f5` 2026-10-13 抽出） | 历史分级·真实可部署（B0 前） | 不适用 | 测试覆盖薄（仅 1 个测试文件），待补实体契约测试 |
+| batch-pipeline | Python 3.11 · FastAPI（AutoBatch 归并：五阶段 + 8 类 DQ 规则 + 水位/Iceberg 增量 + OpenLineage 血缘） | 历史分级·真实可部署（B0 前） | 无持久化（任务态内存 + Iceberg 表） | 490+ 测试；生产规模批处理需真实 Spark/Iceberg 环境 |
 
 ## 二、服务级（7 个）
 
