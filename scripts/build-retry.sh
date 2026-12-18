@@ -16,7 +16,8 @@
 # 退出码（沿用 #86 的分类口径：一码一义，不再把两类失败混成一个 1）：
 #   0  构建成功（首次成功，换源重试后成功，或上游限流 / 上游 404 冷却重试后成功）
 #   1  构建失败，但失败与镜像源传输无关（代码/依赖/上下文等真失败；含「Central 对已声明坐标回 404」
-#      且冷却重试耗尽后的失败——见 UPSTREAM_NOTFOUND_PATTERN，它不冒充限流）
+#      且冷却重试耗尽后的失败——见 UPSTREAM_NOTFOUND_PATTERN，它不冒充限流；
+#      也含换源兜底后仍是「镜像坐标查无此物」的失败——见 CONTENT_NOTFOUND_PATTERN）
 #   2  构建失败，且两次尝试都命中传输类签名 ⇒ 基础设施类（base 镜像源不可达）
 #   3  构建失败，且失败命中**上游依赖仓库限流**签名 ⇒ 非代码问题，但换源救不了
 #      （缺省不重试；设了 UPSTREAM_RATE_LIMIT_RETRIES 时先冷却重试，耗尽后仍是 3）
@@ -68,7 +69,21 @@ set -uo pipefail
 # （源侧问题），且换源确实能绕开——不同源的配额彼此独立。注意它与 Maven Central 的 429
 # 不是一回事：后者打的是 `status code: 429`，换 base 镜像源无效，单独归入下面的
 # UPSTREAM_RATE_LIMIT_PATTERN（exit 3，不重试）。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)'
+#
+# 2026-12-18：加速器对 **digest 引用** 的 manifest 回了一个错的内容类型
+# （`application/octet-stream`），BuildKit 的 `load metadata` 步就打：
+#   `unexpected media type application/octet-stream for sha256:<hex>: not found`
+# 实证（同一句逐字一致，两处不同作业）：
+#   · CI「Docker Build Verify」job 154446948252（run 50093842894 attempt 1）
+#     日志 L615 / L627；
+#   · Local E2E「Kind Smoke Test」job 154447463323（run 50093842913 attempt 1）
+#     日志 L3267 / L3279。
+# 该形态是**加速器侧的内容类型错发**（源侧问题）：同一 head 的 attempt 2 里
+# 同一条 digest 引用 12 次 `resolve … done`、0 次 media-type（见 run 50093842894 attempt 2），
+# 故按传输类处理 ⇒ 走既有换源兜底（台账 #93①），不再被判成「代码/依赖类失败」。
+# 只认实测措辞：`application/octet-stream` + `sha256:<hex>` + `not found`；
+# 其它 media-type 未取证，不纳入。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)|unexpected media type application/octet-stream for sha256:[0-9a-f]+: not found'
 
 # 上游依赖仓库限流签名（Maven Central / npm / PyPI 等**构建期下载依赖**的仓库）。
 #
@@ -107,6 +122,21 @@ UPSTREAM_RATE_LIMIT_PATTERN='status code: 429'
 # 只认 `... in central (https://repo.maven.apache.org/maven2)` 的 Maven Central 措辞；
 # 镜像源的 `unexpected status ...: 404` 是内容类，仍在 TRANSPORT_PATTERN 之外、不走这里。
 UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ (in|from/to) central \(https://repo\.maven\.apache\.org/maven2\)'
+
+# 「镜像坐标查无此物」的签名（2026-12-18 增补）。
+#
+# 为什么需要它：media-type 形态被纳入 TRANSPORT_PATTERN 后，换源兜底会真的跑起来；
+# 但如果那条 digest **本来就查无此物**（坐标写错／镜像被删），换源也只会再撞一次墙，
+# 此时若仍按 exit 2（基础设施类）上报，就把「内容写错了」说成了「源坏了」——
+# 排查方向会被带偏（去查加速器，而不是查 Dockerfile 里的钉法）。
+# 所以换源重试后单独判一次：命中本表 ⇒ 内容类（exit 1），不命中 ⇒ 仍按 exit 2。
+#
+# 前置条件（重要）：本判据只在**未命中 TRANSPORT_PATTERN**时生效。
+# 否则兜底源也回 media-type 时会被误判成内容类——那正是媒体类型错发，属基础设施类。
+#
+# 只认「查无此物」措辞，不认 `not found` 泛形：`COPY failed: file not found in build context`
+# 这类代码类措辞不在表内，不会被误吞。
+CONTENT_NOTFOUND_PATTERN='manifest unknown|no such manifest|manifest for [^ ]+:? not found|failed to resolve source metadata for [^ ]+: not found|repository name not known to registry'
 
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
@@ -371,6 +401,14 @@ main() {
     log "换源重试后仍命中「Central 回 404」⇒ 可能是瞬时异常也可能是坐标写错（冷却重试已用 ${rl2f}/${RATE_LIMIT_RETRIES} 次；exit 1）"
     return 1
   fi
+  # 换源重试后仍失败 ⇒ 先分「镜像坐标查无此物」（内容类）与「源侧基础设施类」。
+  # 前置：必须**未命中 TRANSPORT_PATTERN**——否则兜底源也回 media-type 时会被误判成内容类。
+  if ! grep -qE "$TRANSPORT_PATTERN" "$retry_log" 2>/dev/null \
+     && grep -qE "$CONTENT_NOTFOUND_PATTERN" "$retry_log" 2>/dev/null; then
+    rm -f "$retry_log"
+    log "换源重试后仍是「镜像坐标查无此物」（manifest unknown / not found）⇒ 内容类：坐标或钉法写错，换源也救不了（exit 1）"
+    return 1
+  fi
   rm -f "$retry_log"
   log "换源重试仍失败（源 ${current} → ${FALLBACK}，重试 1 次，exit 2）"
   return 2
@@ -394,6 +432,10 @@ M429='[FATAL] Non-resolvable parent POM for com.levango7.dataenginebdp:dataengin
 # 2026-12-14：Central 对已声明坐标回 404 的原文（Kind Smoke Test 两次同句，job 151049540349 / 151405955901）
 M404='[FATAL] Non-resolvable parent POM for com.levango7.dataenginebdp:dataenginebdp-parent:2.1.0-RC: The following artifacts could not be resolved: org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 (absent): Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 in central (https://repo.maven.apache.org/maven2)'
 TLS='ERROR: failed to do request: Head "https://x/v2/...": net/http: TLS handshake timeout'
+# 2026-12-18：加速器把 manifest 当成 application/octet-stream 发回（实测原句）
+MEDIATYPE='ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found'
+# 兜底源回「镜像坐标查无此物」时的原句（docker 客户端措辞）
+MANIFEST_UNKNOWN='Error response from daemon: manifest for python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found'
 case "${STUB_MODE:-ok}" in
   ok) echo "BUILD OK"; exit 0 ;;
   transport) echo "$TLS" >&2; exit 1 ;;
@@ -401,6 +443,10 @@ case "${STUB_MODE:-ok}" in
   registry500) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/golang:1.26-alpine: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/golang/manifests/1.26-alpine: 500 Internal Server Error' >&2; exit 1 ;;
   registry404) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/spark:4.2.0: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/spark/manifests/4.2.0: 404 Not Found' >&2; exit 1 ;;
   registry429) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/golang:1.26-alpine: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/golang/manifests/1.26-alpine: 429 Too Many Requests' >&2; exit 1 ;;
+  mediatype) echo "$MEDIATYPE" >&2; exit 1 ;;
+  mediatypeonce) if [ "$n" -eq 0 ]; then echo "$MEDIATYPE" >&2; exit 1; fi; echo "BUILD OK"; exit 0 ;;
+  mediatypenotfound) if [ "$n" -eq 0 ]; then echo "$MEDIATYPE" >&2; else echo "$MANIFEST_UNKNOWN" >&2; fi; exit 1 ;;
+  mediatypeandunknown) echo "$MEDIATYPE" >&2; echo "$MANIFEST_UNKNOWN" >&2; exit 1 ;;
   maven429) echo "$M429" >&2; exit 1 ;;
   maven429once) if [ "$n" -eq 0 ]; then echo "$M429" >&2; exit 1; fi; echo "BUILD OK"; exit 0 ;;
   maven429thenCode) if [ "$n" -eq 0 ]; then echo "$M429" >&2; else echo "ERROR: COPY failed: file not found" >&2; fi; exit 1 ;;
@@ -447,6 +493,34 @@ STUB
   # 反例：同一条文案但是 404（钉错 tag／发布线被挤出）⇒ 属内容类，不许换源重跑
   STUB_ARGS_FILE="$tmp/args" STUB_MODE=registry404     bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
   check "加速器 HEAD 404 ⇒ 1（内容类，不重试）" 1 $?
+
+  # 2026-12-18：加速器把 manifest 当成 application/octet-stream 发回 ⇒ 传输类 ⇒ 换源兜底
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/cmt" STUB_MODE=mediatypeonce \
+    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "media-type 一次后恢复 ⇒ 0" 0 $?
+  check "media-type 恢复路径确实尝试 2 次" 2 "$(cat "$tmp/cmt" 2>/dev/null)"
+  check "media-type 恢复路径确实换到上游源" "BASE_REGISTRY=docker.io" \
+    "$(grep -m1 '^BASE_REGISTRY=' "$tmp/args" 2>/dev/null)"
+
+  echo 0 >"$tmp/cmt2"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/cmt2" STUB_MODE=mediatype \
+    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "两侧都 media-type ⇒ 2（基础设施类，不冒充内容类）" 2 $?
+  check "两侧都 media-type 尝试 2 次" 2 "$(cat "$tmp/cmt2" 2>/dev/null)"
+
+  echo 0 >"$tmp/cmt3"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/cmt3" STUB_MODE=mediatypenotfound \
+    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "media-type 后兜底源回「查无此物」⇒ 1（内容类，不冒充基础设施类）" 1 $?
+  check "media-type 后兜底源回「查无此物」尝试 2 次" 2 "$(cat "$tmp/cmt3" 2>/dev/null)"
+
+  # 传输类优先：同一条日志里既有 media-type（源侧错发）又有「查无此物」措辞时 ⇒ 仍按基础设施类（2），
+  # 因为无法排除源侧异常在先（内容类判据的前置条件就是「未命中 TRANSPORT_PATTERN」）。
+  echo 0 >"$tmp/cmt4"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/cmt4" STUB_MODE=mediatypeandunknown \
+    bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "media-type 与「查无此物」同现 ⇒ 2（传输类优先）" 2 $?
+  check "同现场景尝试 2 次" 2 "$(cat "$tmp/cmt4" 2>/dev/null)"
 
   # 上游依赖仓库限流（Maven Central 429）：归因为基础设施类，但换 base 镜像源救不了
   # ⇒ 缺省（未打开冷却重试）必须是 3，且**只尝试 1 次**（换源是白烧，见脚本头部注释）

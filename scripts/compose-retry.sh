@@ -19,6 +19,7 @@
 # 退出码（与 build-retry.sh 同一口径，#86：一码一义）：
 #   0  成功（首次成功，或重试后成功）
 #   1  失败，且输出不含传输类/上游签名 ⇒ 代码/配置类真失败，不重试
+#      （含换源兜底后仍是「镜像坐标查无此物」的失败——见 CONTENT_NOTFOUND_PATTERN）
 #   2  失败，且两次都命中传输类签名 ⇒ 基础设施类
 #   3  失败，且命中**上游依赖仓库限流**（Maven Central 429）⇒ 非代码问题，但换源救不了
 #      （缺省不重试；设了 UPSTREAM_RATE_LIMIT_RETRIES 时先冷却重试，耗尽后仍是 3）
@@ -51,13 +52,23 @@ set -uo pipefail
 # 49636571487 / job 152891006633）被判「代码/配置类失败」不重试。两脚本口径已对齐。
 # 2026-12-16 再补：daocloud 的 token 端点抖动时 manifest HEAD 会回 401（Kind Smoke Test job
 # 153308276226 实证），对已认证公共镜像等价于「本波拿不到鉴权」⇒ 同样归传输类，换源可救。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)'
+# 2026-12-18：加速器对 **digest 引用** 的 manifest 回错内容类型（`application/octet-stream`），
+# BuildKit 的 `load metadata` 步就打 `unexpected media type application/octet-stream for
+# sha256:<hex>: not found`（实测原句见 job 154446948252 日志 L615/L627、
+# job 154447463323 日志 L3267/L3279；两处都在**构建**路径，compose 侧属预防性对称扩表）。
+# 只认实测措辞；其它 media-type 未取证，不纳入。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)|unexpected media type application/octet-stream for sha256:[0-9a-f]+: not found'
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
 # 上游依赖仓库签名（2026-12-15，见文件头）：429 与「Central 回 404」都属「换源救不了」；
 # 冷却重试默认关闭（保持原行为），CI 显式打开。
 UPSTREAM_RATE_PATTERN='status code: 429'
 UPSTREAM_NOTFOUND_PATTERN='Could not (find|transfer) artifact .+ (in|from/to) central \(https://repo\.maven\.apache\.org/maven2\)'
+# 「镜像坐标查无此物」的签名（2026-12-18 增补，与 build-retry.sh 同口径）：
+# media-type 纳入传输类后，换源兜底会真的跑起来；若那条 digest 本就查无此物，
+# 换源也救不了 ⇒ 此时应报内容类（exit 1），不能冒充基础设施类（exit 2）。
+# 只在本表命中且**未命中 TRANSPORT_PATTERN**时生效（兜底源也回 media-type 时属基础设施类）。
+CONTENT_NOTFOUND_PATTERN='manifest unknown|no such manifest|manifest for [^ ]+:? not found|failed to resolve source metadata for [^ ]+: not found|repository name not known to registry'
 RATE_LIMIT_RETRIES="${UPSTREAM_RATE_LIMIT_RETRIES:-0}"
 RATE_LIMIT_WAIT="${UPSTREAM_RATE_LIMIT_WAIT:-120}"
 RATE_LIMIT_BREAKER="${UPSTREAM_RATE_LIMIT_BREAKER_FILE-${RUNNER_TEMP:+$RUNNER_TEMP/compose-retry.rate-limit-breaker}}"
@@ -228,6 +239,14 @@ main() {
     log "换源重试后仍命中「Central 回 404」⇒ 可能是瞬时异常也可能是坐标写错（冷却重试已用 ${rl2f}/${RATE_LIMIT_RETRIES} 次；exit 1）"
     return 1
   fi
+  # 换源重试后仍失败 ⇒ 先分「镜像坐标查无此物」（内容类）与「源侧基础设施类」。
+  # 前置：必须**未命中 TRANSPORT_PATTERN**——否则兜底源也回 media-type 时会被误判成内容类。
+  if ! grep -qE "$TRANSPORT_PATTERN" "$retry_log" 2>/dev/null \
+     && grep -qE "$CONTENT_NOTFOUND_PATTERN" "$retry_log" 2>/dev/null; then
+    rm -f "$first_log" "$retry_log"
+    log "换源重试后仍是「镜像坐标查无此物」（manifest unknown / not found）⇒ 内容类：坐标或钉法写错，换源也救不了（exit 1）"
+    return 1
+  fi
   rm -f "$first_log" "$retry_log"
   log "重试仍失败（源 ${new}，重试 1 次，exit 2）"
   return 2
@@ -249,6 +268,10 @@ case "${STUB_MODE:-ok}" in
   goproxy) echo 'go: github.com/go-playground/locales@v0.14.1: read "https://proxy.golang.org/github.com/go-playground/locales/@v/v0.14.1.zip": stream error: stream ID 235; INTERNAL_ERROR; received from peer' >&2; exit 1 ;;
   manifest500) echo 'target federated-query: failed to solve: docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17: failed to resolve source metadata for docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17: unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/maven/manifests/17: 500 Internal Server Error' >&2; exit 1 ;;
   manifest500once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'target x: failed to resolve source metadata for docker.m.daocloud.io/library/maven:3.9: unexpected status from GET request to https://docker.m.daocloud.io/v2/library/maven/manifests/sha256:abc: 500 Internal Server Error' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
+  mediatype) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1 ;;
+  mediatypeonce) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
+  mediatypenotfound) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1; else echo 'Error response from daemon: manifest for python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1; fi ;;
+  mediatypeandunknown) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; echo 'Error response from daemon: manifest for python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1 ;;
   maven429) echo 'Non-resolvable parent POM ... Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1 ;;
   maven429once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'Non-resolvable parent POM ... status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   maven404) echo 'Non-resolvable parent POM ... (absent): Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 in central (https://repo.maven.apache.org/maven2)' >&2; exit 1 ;;
@@ -319,6 +342,29 @@ STUB
     BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
   check "manifest 500 一次后恢复 ⇒ 0" 0 $?
   check "manifest 500 恢复路径尝试 2 次" 2 "$(attempts "$tmp/e5d")"
+
+  # 2026-12-18：加速器把 manifest 当成 application/octet-stream 发回 ⇒ 传输类 ⇒ 换源兜底
+  : >"$tmp/e5e"; STUB_ENV_FILE="$tmp/e5e" STUB_MODE=mediatypeonce \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "media-type 一次后恢复 ⇒ 0" 0 $?
+  check "media-type 恢复路径尝试 2 次" 2 "$(attempts "$tmp/e5e")"
+  check "media-type 恢复路径换到上游源" "BASE_REGISTRY=docker.io" "$(sed -n '2p' "$tmp/e5e")"
+
+  : >"$tmp/e5f"; STUB_ENV_FILE="$tmp/e5f" STUB_MODE=mediatype \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "两侧都 media-type ⇒ 2（基础设施类，不冒充内容类）" 2 $?
+  check "两侧都 media-type 尝试 2 次" 2 "$(attempts "$tmp/e5f")"
+
+  : >"$tmp/e5g"; STUB_ENV_FILE="$tmp/e5g" STUB_MODE=mediatypenotfound \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "media-type 后兜底源回「查无此物」⇒ 1（内容类，不冒充基础设施类）" 1 $?
+  check "media-type 后兜底源回「查无此物」尝试 2 次" 2 "$(attempts "$tmp/e5g")"
+
+  # 传输类优先：同一条日志里既有 media-type 又有「查无此物」措辞时 ⇒ 仍按基础设施类（2）
+  : >"$tmp/e5h"; STUB_ENV_FILE="$tmp/e5h" STUB_MODE=mediatypeandunknown \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d --build --wait 2>/dev/null
+  check "media-type 与「查无此物」同现 ⇒ 2（传输类优先）" 2 $?
+  check "同现场景尝试 2 次" 2 "$(attempts "$tmp/e5h")"
 
   # 6) flaky：首次传输失败、重试成功 ⇒ 0，两次尝试
   cat >"$tmp/flaky.sh" <<'FLAKY'
