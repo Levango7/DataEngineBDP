@@ -184,7 +184,9 @@ def render_markdown(doc: dict, summary: dict) -> str:
                 f"| `{name}` | {entry.get('lang', '—')} | {int(entry.get('loc') or 0):,} | {charts} | {flags} | {note} |"
             )
         lines.append("")
-    return "\n".join(line for line in lines if line is not None) + "\n"
+    # 2026-12-18：末尾曾在最后一个 state 的表格后多一个空行（join + "\n" 组合），
+    # markdownlint MD047 会判红 ⇒ 统一为恰好一个结尾换行。
+    return "\n".join(line for line in lines if line is not None).rstrip("\n") + "\n"
 
 
 def main() -> int:
