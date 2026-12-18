@@ -12,12 +12,12 @@ import os
 
 os.environ.setdefault("AUTH_MODE", "none")
 
-import uuid
-from datetime import date, timedelta
+from datetime import date, timedelta  # noqa: E402
+import uuid  # noqa: E402
 
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient  # noqa: E402
 
-from operations_api.app import app
+from operations_api.app import app  # noqa: E402
 
 client = TestClient(app)
 
@@ -127,6 +127,7 @@ def test_contract_list_filters_and_pagination():
     )
     assert r.status_code == 200
     assert isinstance(r.json(), list)
+    assert any(row["id"] == cid for row in r.json())
 
 
 def test_contract_delete_route_terminates():

@@ -42,6 +42,11 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CI_YML = os.path.join(REPO_ROOT, ".github", "workflows", "ci.yml")
 LEDGER = os.path.join(REPO_ROOT, "scripts", "markdown-lint-scope.json")
 KNOWN_FAILURES = os.path.join(REPO_ROOT, "docs", "KNOWN-FAILURES.md")
+# 2026-12-18：B1 批次把 KNOWN_FAILURES 降级为索引（没有 §六 编号表），
+# 历史正文保留在归档；R8 在索引中找不到 §六 时回退读这一份。
+KNOWN_FAILURES_ARCHIVE = os.path.join(
+    REPO_ROOT, "docs", "ledger", "archive", "2026-12-KNOWN-FAILURES-full.md"
+)
 
 GLOB_RE = re.compile(r"markdownlint '([^']+)'")
 JOB_KEY_RE = re.compile(r"^  [A-Za-z0-9_-]+:\s*$")
@@ -465,6 +470,9 @@ def check_real(repo_root: str, report: bool) -> int:
     with open(LEDGER, encoding="utf-8") as handle:
         ledger = json.load(handle)
     known_failures_text = read_text(KNOWN_FAILURES)
+    # B1 后 docs/KNOWN-FAILURES.md 是索引，§六 编号表在归档里 → 回退读归档。
+    if known_failures_text is not None and LEDGER_SECTION_HEADING not in known_failures_text:
+        known_failures_text = read_text(KNOWN_FAILURES_ARCHIVE)
 
     scopes, unknown = load_scopes(ci_text)
     problems: list[tuple[str, str, str]] = []
