@@ -45,7 +45,7 @@
 > 组件真实状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)，
 > 判据见 [`docs/COMPLETION-CRITERIA.md`](docs/COMPLETION-CRITERIA.md)。四条判据为：一条命令可起 / 有对真实依赖的
 > 自动化测试 / 一条命令可停可回滚 / 有 ≤30 天的真实运行记录。
-> **按此判据当前 `verified_components = 0`**（其余：partial = 29、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
+> **按此判据当前 `verified_components = 3`**（2026-12-18：encaps-layer / sql-gateway / rule-engine；其余 partial = 26、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
 
 
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
@@ -231,75 +231,49 @@ bash scripts/poc/run-poc.sh
 
 ## 组件清单
 
-平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源（派生视图 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)）。**当前 `verified_components = 0`**——即通过四条判据的真实可用组件数为 0；partial / skeleton / planned 的分布见派生视图。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考，不再在 README 并列多种数字）。
+平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源（派生视图 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)）。**当前 `verified_components = 3`**（encaps-layer / sql-gateway / rule-engine）；partial / skeleton / planned 的分布见派生视图。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考，不再在 README 并列多种数字）。
 
-### Java 组件（24 个）
+> 下列清单由 STATUS.yaml 派生（2026-12-18，B2 收窄后 36 个组件：verified 3 / partial 26 / skeleton 4 / planned 3）；
+> 更早按语言分列并含 karmada、llm-gateway、llmops、ml-platform、vector-engine 等已退役/迁出组件的旧清单已删除（B2/B7 收窄后失真）。
 
-| 组件 | 目录 | 描述 | 测试数 |
-| --- | --- | --- | --- |
-| encaps-layer | platform/encaps-layer | 封装层，将客户概念翻译为 K8s 资源，租户 / 工作空间 / 项目 / 任务 CRUD | 120+ |
-| sql-gateway | platform/sql-gateway | 统一 SQL 网关，基于手写 SQL 解析 + 跨源归并引擎实现跨源查询 | 150+ |
-| rule-engine | platform/rule-engine | 规则引擎，数据质量 / 告警 / 脱敏规则执行 | 130+ |
-| tag-engine | platform/tag-engine | 标签引擎，标签管理与人群圈选 | 90+ |
-| metadata-collector | platform/governance/metadata-collector | 元数据采集器，引擎 Hook 与定时抽取 | 80+ |
-| lineage-analyzer | platform/governance/lineage-analyzer | 血缘解析器，字段级血缘自动采集 | 80+ |
-| infra-provider-xinchang | platform/infra-provider-xinchang | 信创环境供应 Driver | 70+ |
-| infra-provider-cloud | platform/infra-provider-cloud | 公有云环境供应 Driver | 70+ |
-| infra-provider-private | platform/infra-provider-private | 私有云环境供应 Driver | 70+ |
-| infra-orchestrator | platform/infra-orchestrator | 跨环境供给编排器 | 90+ |
-| finops-billing | platform/finops/billing | FinOps 计费子模块，账单生成与结算 | 30+ |
-| finops-cost-model | platform/finops/cost-model | FinOps 成本模型，资源用量采集与成本核算 | 25+ |
-| finops-dashboard | platform/finops/dashboard | FinOps 运营看板，成本可视化与优化建议 | 15+ |
-| flink-cdc | platform/flink-cdc | Flink CDC 实时数据集成组件 | 70+ |
-| stream-batch-scheduler | platform/stream-batch-scheduler | 流批统一调度组件 | 70+ |
-| common-security | platform/common-security | 通用安全组件，加密/脱敏/令牌化/国密抽象 | 60+ |
-| data-standard | platform/data-standard | 数据标准管理，标准定义与映射 | 60+ |
-| encaps-data | platform/encaps-data | 数据封装层，数据源/数据集 CRUD | 80+ |
-| encaps-gateway | platform/encaps-gateway | 封装层网关，统一 API 入口与路由 | 60+ |
-| encaps-tenant | platform/encaps-tenant | 租户封装层，租户/工作空间/配额 CRUD | 80+ |
-| real-time-pipeline | platform/governance/real-time-pipeline | 实时治理管线，流式元数据/质量/血缘 | 60+ |
-| federated-query | platform/karmada/federated-query | 跨集群联邦查询，多集群数据联合 | 60+ |
-| master-data | platform/master-data | 主数据管理，主数据定义与分发 | 60+ |
-| storage-io | platform/storage-io | 存储 IO 组件，对象存储/块存储抽象 | 60+ |
-
-### Go 组件（10 个）
-
-| 组件 | 目录 | 描述 | 测试数 |
-| --- | --- | --- | --- |
-| catalog | platform/catalog | 资产目录服务，多维检索与资产登记 | 100+ |
-| vector-engine | platform/vector-engine | 向量引擎服务，Milvus 集合管理与检索 | 80+ |
-| llm-gateway | platform/llm-gateway | 大模型网关，多模型路由与推理 | 80+ |
-| infra-provider-baremetal | platform/infra-provider-baremetal | 裸金属环境供应 Driver | 70+ |
-| karmada-api | platform/karmada/api | 多集群联邦编排 API，PropagationPolicy CRUD | 60+ |
-| karmada-failover-api | platform/karmada/failover/api | 故障转移 API 子模块 | 60+ |
-| karmada-failover-engine | platform/karmada/failover/engine | 故障转移引擎子模块 | 60+ |
-| dqctl (CLI) | platform/dqctl | 数据质量命令行工具 | 60+ |
-| ai-assistant | platform/ai-assistant | AI 助手服务，对话经 nl2sql / sql-gateway 下游代理 | 80+ |
-| observability | platform/observability/query-api | 可观测性查询 API，代理 Prometheus 查询 | 70+ |
-
-### Python 组件（12 个）
-
-| 组件 | 目录 | 描述 | 测试数 |
-| --- | --- | --- | --- |
-| batch-pipeline | platform/batch-pipeline | 批处理流水线引擎（AutoBatch 归并：五阶段 + 8 类 DQ 规则 + 水位/Iceberg 增量 + OpenLineage 血缘） | 490+ |
-| llmops | platform/llmops | LLMOps，微调 / 部署 / 评测闭环 | 90+ |
-| knowledge-engine | platform/knowledge-engine | 知识图谱服务，知识建模与图谱检索 | 90+ |
-| ml-platform | platform/ml-platform | 机器学习平台，MLflow 训练与 serving | 100+ |
-| industry-templates | platform/industry-templates | 行业应用模板，DDL + DAG + Dashboard | 70+ |
-| business-portal | platform/business-portal | 对内业务线门户 | 70+ |
-| open-api-catalog | platform/open-api-catalog | 开放 API 服务目录 | 70+ |
-| asset-exchange | platform/asset-exchange | 数据资产流通 | 70+ |
-| chunker | platform/chunker | 文档分块服务，向量化预处理 | 60+ |
-| operations-api | platform/operations-api | 合同管理 CRUD 服务（FastAPI + Pydantic，完整 MVC） | 60+ |
-| nl2sql | platform/nl2sql | 自然语言转 SQL 服务，Text2SQL 引擎 | 60+ |
-| llm-gateway-evaluation | platform/llm-gateway/evaluation | 大模型网关评测子模块（FastAPI 评测脚手架） | 60+ |
-
-### 配置与部署组件（2 个）
-
-| 组件 | 目录 | 描述 |
-| --- | --- | --- |
-| knative | platform/knative | Knative Serverless 部署清单与事件源配置 |
-| observability | platform/observability | 可观测性配置（Grafana / Alertmanager / Prometheus） |
+| 组件 | 语言 | 状态 | chart | 说明 |
+| --- | --- | --- | --- | --- |
+| encaps-layer | java | verified | encaps-layer | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天） |
+| rule-engine | java | verified | rule-engine | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天） |
+| sql-gateway | java | verified | sql-gateway | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天） |
+| ai-assistant | go | partial | ai-assistant | 依赖 nl2sql / sql-gateway 下游；回复润色失败回退规则文案 |
+| asset-exchange | python | partial | asset-exchange | 单文件 SQLite 仅适用轻量负载 |
+| batch-pipeline | python | partial | batch-pipeline | 生产规模批处理需真实 Spark/Iceberg |
+| business-portal | python | partial | business-portal | 指标源缺省回退 Mock 仓储 ⇒ c2 不成立；22 个 TODO |
+| catalog | go | partial | catalog | ES 倒排检索待接入 |
+| chunker | python | partial | chunker | 独立工具库（2026-09-01 决策），不接主链路；无运行入口 ⇒ c1/c3 不成立 |
+| common-security | java | partial |  | 库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座 |
+| encaps-data | java | partial | encaps-data | Kafka 事件链路待真实环境验证 |
+| encaps-gateway | java | partial | encaps-gateway | 薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖 |
+| encaps-shared-model | java | partial |  | 20 张实体共享模型；测试覆盖薄 |
+| encaps-tenant | java | partial | encaps-tenant | 少量 Mock 分支待清理（component-maturity 自述） |
+| finops | java | partial | finops | 成本归集依赖 Prometheus/K8s 真实采集 |
+| flink-cdc | java | partial | flink-cdc | 库形态；K3s 报告记其“跳过构建（无主类）”，无独立运行入口 ⇒ c1/c3 不成立 |
+| governance | java | partial | governance | c3 不成立：三子模块无统一 down 脚本；NebulaGraph 生产路径未验证 |
+| infra-orchestrator | java | partial | infra-orchestrator | ArgoCD 生产联动待实际环境验证 |
+| infra-provider-baremetal | go | partial | infra-provider-baremetal | c1/c3 不成立：无 compose 在册、无显式 down |
+| infra-provider-cloud | java | partial | infra-provider-cloud | 云 API 需真实账号联调；c2 不成立 |
+| infra-provider-private | java | partial | infra-provider-private | OpenStack/vSphere 真实环境联调待执行 |
+| infra-provider-xinchang | java | partial | infra-provider-xinchang | Redfish 带外管理需真实硬件 |
+| mcp-governance | java | partial |  | 384 行 / 无 chart / 无 compose；分布式限流依赖 PG 行级 CAS（2026-12 新增） |
+| nl2sql | python | partial | nl2sql | 真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock |
+| observability | go | partial | observability | 告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评） |
+| open-api-catalog | python | partial | open-api-catalog | 网关策略下发需真实 APISIX 环境 |
+| storage-io | java | partial | storage-io | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
+| stream-batch-scheduler | java | partial | stream-batch-scheduler | Flink/Spark 真实提交仅自评 |
+| tag-engine | java | partial | tag-engine | Doris 宽表链路需真实 Doris；不在 compose 在册 |
+| data-standard | java | skeleton | data-standard | 标准定义/分类/版本 CRUD 已就绪；标准校验与映射未完善 |
+| industry-templates | python | skeleton | industry-templates | 模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用 |
+| master-data | java | skeleton | master-data | 模型定义/记录 CRUD；审批流与分发未做 |
+| operations-api | python | skeleton | operations-api | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
+| knative | unknown | planned | knative-serving | 函数运行时模板集 |
+| model-finetuning | unknown | planned | model-finetuning | Mock 默认；降级为规划（component-maturity §三） |
+| registry | unknown | planned | registry | B-9：mock_mode=True 伪造 endpoint 的部署假闭环；已按 B2 降级为规划（design/planned/registry），不参与构建/CI/网关暴露 |
 
 ### 前端
 
@@ -334,7 +308,7 @@ bash scripts/poc/run-poc.sh
 
 | 指标 | 数值 |
 | --- | --- |
-| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)（**verified = 0**；partial / skeleton / planned 分布以该文件为准） |
+| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)（**verified = 3**，2026-12-18）：encaps-layer / sql-gateway / rule-engine；partial / skeleton / planned 分布以该文件为准） |
 | 构建组件目录 | 以 `STATUS.yaml` 为准（B2 收窄后 `platform/` 一级目录 36 个、骨架 4 个；数字随收窄变化，不在 README 硬编码） |
 | 有 Chart 可部署单元 | 以 `STATUS.yaml` 各组件 chart 字段为准（`verified_components` 与 namespace 口径见派生视图） |
 | Helm Chart | 以 `design/deploy/charts/` 实际 Chart.yaml 计数为准 |
@@ -345,7 +319,7 @@ bash scripts/poc/run-poc.sh
 | 前端视图页面 | 83 个 .vue（全部有实质内容，无占位页面） |
 | 支持环境 | 4 种（dev / staging / pre-prod / prod，均为配置模板） |
 | 框架基线 | Spring Boot 4.1.1 / Spring Framework 7.0.9 / Java 17 / Go 1.26.0 / Python 3.11 / Vue 3.5 + TS strict（均按 `mvn dependency:tree`、`go.mod`、`package.json` 实测） |
-| 工程成熟度 | 覆盖率门禁 Java≥40% / Go≥30% / Python≥55%（jacoco+pytest-cov 实测基线，2026-09-01） |
+| 工程成熟度 | 覆盖率门禁 Java≥50%（分支≥35%）/ Go≥35% / Python≥65%（jacoco+pytest-cov 实测基线，2026-12-18 门槛） |
 
 ## 开发模式说明
 
