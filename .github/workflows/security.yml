@@ -561,10 +561,14 @@ jobs:
             # 2026-12-14（台账 #86 残余项）：原管道 `mvn … | tee | tail` 在默认 shell（无 pipefail）下判到的是
             # tail 的退码 ⇒ 后面的 `||` 失败分支**实际不可达**，CVSS≥7 也永远不阻断。本批在子壳里显式
             # `set -o pipefail`，失败分支恢复可达；仍保留 tee 留底（429 辨认不变）。
+            # 2026-12-19：插件参数名是 `odc.outputDirectory`（`dependencyCheckOutputDirectory`
+            # 不是配置属性 ⇒ 报告此前落到各模块 target/，java-depcheck-reports artifact 为空）。
+            # 同时加 `-Dformats=JSON,HTML`，并把 suppression 统一到 docs/dependency-check-suppressions.xml。
             dc_log="$(mktemp)"
             if ( set -o pipefail; cd "$mod_dir" && mvn org.owasp:dependency-check-maven:check \
               -DskipTests -B \
-              -DdependencyCheckOutputDirectory="$GITHUB_WORKSPACE/java-depcheck-reports/$mod_name" \
+              -Dodc.outputDirectory="$GITHUB_WORKSPACE/java-depcheck-reports/$mod_name" \
+              -Dformats=JSON,HTML \
               -DdataDirectory="$GITHUB_WORKSPACE/.depcheck-data" \
               -DnvdApiKey="${{ secrets.NVD_API_KEY }}" \
               -DfailBuildOnCVSS=7 \
