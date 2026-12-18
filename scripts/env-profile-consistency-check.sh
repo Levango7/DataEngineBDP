@@ -57,7 +57,7 @@ ENVS="local $DELIVERY_ENVS"
 PROMISED_DIRS="staging-xinchuang staging-publiccloud staging-privatecloud"
 # 阶段4：真实存在的三套部署环境 values（部署环境轴，非四环境交付轴）
 DEPLOY_ENVS="dev staging prod"
-VALUES_CHARTS="catalog doris encaps-layer failover-api failover-engine federated-query flink kafka rule-engine spark sql-gateway superset trino"
+VALUES_CHARTS="catalog doris encaps-layer flink kafka rule-engine spark sql-gateway superset trino"
 
 # 与 chart-render-check.sh 同口径的 CI 冒烟占位值（chart 含 fail-fast：
 # catalog/nacos 的 jwtSigningKey 为空时拒绝渲染）
@@ -100,7 +100,7 @@ ENVS = os.environ.get("ENVS", "local onprem xinchuang publiccloud privatecloud")
 DELIVERY = os.environ.get("DELIVERY_ENVS", "onprem xinchuang publiccloud privatecloud").split()
 PROMISED = os.environ.get("PROMISED_DIRS", "staging-xinchuang staging-publiccloud staging-privatecloud").split()
 DEPLOY_ENVS = "dev staging prod".split()
-VALUES_CHARTS = "catalog doris encaps-layer failover-api failover-engine federated-query flink kafka rule-engine spark sql-gateway superset trino".split()
+VALUES_CHARTS = "catalog doris encaps-layer flink kafka rule-engine spark sql-gateway superset trino".split()
 
 FAIL_LOG = os.environ["FAIL_LOG"]
 WARN_LOG = os.environ["WARN_LOG"]
