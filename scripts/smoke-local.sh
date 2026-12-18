@@ -18,6 +18,8 @@ fail() { log "FAIL: $*"; FAILS=$((FAILS+1)); }
 # 两 head 一红一绿"反推是瞬态——那是运气，不是证据。
 LOGDIR="$(mktemp -d "${TMPDIR:-/tmp}/smoke-local.XXXXXX")"
 trap 'rm -rf "$LOGDIR"' EXIT
+# 最近一次失败的完整日志（run_logged 落盘），供调用方辨认失败类别；成功会清空。
+LAST_FAIL_LOG=""
 
 # run_logged <标签> <工作目录> <命令...>：非零退出时打印摘要，返回原退出码。
 # CI 以 `bash -e` 执行本脚本 ⇒ 这里显式 set +e 跑子命令，跑完按原状态恢复；
@@ -32,6 +34,7 @@ run_logged() {
   ( cd "$dir" && "$@" ) >"$log" 2>&1
   local rc=$?
   if [ "$rc" -ne 0 ]; then
+    LAST_FAIL_LOG="$log"
     log "  ↳ [$label] 退出码 $rc（完整日志：$log）"
     local hits
     hits="$(grep -E '^\[ERROR\]|BUILD FAILURE|Could not (resolve|find|transfer)|status code: |Connection refused|TLS handshake|UnknownHost' "$log" 2>/dev/null | head -n 15)"
@@ -42,6 +45,7 @@ run_logged() {
     tail -n 25 "$log" | sed 's/^/      /'
   else
     rm -f "$log"
+    LAST_FAIL_LOG=""
   fi
   if [ "$had_e" -eq 1 ]; then
     set -e
@@ -84,7 +88,17 @@ fi
 # 3. Java 治理模块编译（governance 三件套）
 # ---------------------------------------------------------------
 log "3/5 Java 治理模块编译 ..."
-if command -v mvn >/dev/null 2>&1; then
+  # 2026-12-13（台账 #86 第三条腿）：仓库根 .mvn/maven.config 把单次 mvn 的 429 重试预算放大到约 6.5 分钟。
+  # 下面的 Java 编译全是「收集失败继续跑」——不设熔断的话，持续限流时每一项都会各等一遍预算。
+  # 命中限流签名（且预算已用尽）后：限流之后的项直接计失败、不再调 mvn，账面照实。
+  rate_limited=0
+  rate_limit_hit() {  # rate_limit_hit <标签>：本次失败是否为上游限流；是则置位并打一行可读归因
+    if [ "$rate_limited" -eq 0 ] && grep -q "status code: 429" "$LAST_FAIL_LOG" 2>/dev/null; then
+      rate_limited=1
+      echo "::error::$1 命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 基础设施类，非代码问题；其后的 Java 编译项不再逐个重试（已计失败），处置是重跑"
+    fi
+  }
+  if command -v mvn >/dev/null 2>&1; then
   # 预构建：治理模块依赖内部 SNAPSHOT（父POM / common-security，lineage-analyzer←sql-gateway），
   # 全新环境（CI runner）本地仓库无缓存，须按依赖序先 install，否则依赖解析直接失败
   # （与 ci.yml java-build-test 的预构建序列保持一致）
@@ -92,20 +106,31 @@ if command -v mvn >/dev/null 2>&1; then
     pass "mvn install 父POM"
   else
     fail "mvn install 父POM（治理模块前置）"
+    rate_limit_hit "mvn install 父POM"
   fi
   for lib_pom in platform/common-security platform/encaps-shared-model platform/encaps-layer platform/sql-gateway; do
+    if [ "$rate_limited" -eq 1 ]; then
+      fail "mvn install $lib_pom（上游限流，未执行）"
+      continue
+    fi
     if run_logged "mvn install $lib_pom" "$ROOT/$lib_pom" mvn install -B -q -DskipTests; then
       pass "mvn install $lib_pom"
     else
       fail "mvn install $lib_pom（治理模块前置）"
+      rate_limit_hit "mvn install $lib_pom"
     fi
   done
   for mod in platform/governance/real-time-pipeline platform/governance/metadata-collector platform/governance/lineage-analyzer; do
+    if [ "$rate_limited" -eq 1 ]; then
+      fail "mvn compile $mod（上游限流，未执行）"
+      continue
+    fi
     if run_logged "mvn -o compile $mod" "$ROOT/$mod" mvn -q -o compile \
       || run_logged "mvn compile $mod" "$ROOT/$mod" mvn -q compile; then
       pass "mvn compile $mod"
     else
       fail "mvn compile $mod"
+      rate_limit_hit "mvn compile $mod"
     fi
   done
 else

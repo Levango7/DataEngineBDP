@@ -85,6 +85,12 @@ jobs:
         # 台账 #30 方案①：自研镜像在 CI 内构建并 kind load，避免依赖不可达的
         # harbor.shuqing.io / 不存在的 docker.m.daocloud.io/sq-* 标签（此前“假绿”的根因）。
         # image.tag=kind-local 与 deploy/local/values-local-images.yaml 对齐。
+        # 台账 #86 第三条腿（2026-12-13）：镜像内的 mvn 吃不到 .mvn/maven.config 的重试参数，Maven Central
+        # 429 仍会在约 30 秒后放弃（实证：main `7dd914c1` 的 Kind Smoke，job 150686248875）。打开 build-retry
+        # 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，最多 2 次；耗尽即熔断。
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           set -euo pipefail
           # 台账 #72：base 镜像源按可达性选一次；探测脚本自身出问题时退回上游 docker.io——

@@ -83,6 +83,12 @@ jobs:
 
       - name: 构建并导入链路所需镜像
         # 逐个构建（组件互为独立 Dockerfile）；构建失败只跳过该组件，不让整轮无意义红
+        # 台账 #86 第三条腿（2026-12-13）：镜像内的 mvn 吃不到 .mvn/maven.config 的重试参数，Maven Central
+        # 429 仍会在约 30 秒后放弃。打开 build-retry 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，
+        # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试）。
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           set -uo pipefail
           built=()

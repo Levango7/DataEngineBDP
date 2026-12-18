@@ -1,0 +1,11 @@
+joins:
+  - left: sales.daily_revenue
+    right: sales.daily_cost
+    type: LEFT
+    left_key: 日期
+    right_key: 日期
+  - left: sales.daily_revenue
+    right: sales.customer
+    type: INNER
+    left_key: 客户ID
+    right_key: 客户ID

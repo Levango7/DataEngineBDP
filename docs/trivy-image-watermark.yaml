@@ -483,3 +483,47 @@ watermarks:
     cves:
       - id: CVE-2026-136270
         statement: 'libc-bin / libc6 2.41-12+deb13u5 → 2.41-12+deb13u6（Debian trixie 线，python:3.12-slim 基座引用）；libc-bin / libc6 / locales 2.39-0ubuntu8.9 → 2.39-0ubuntu8.13（Ubuntu noble 线，maven:3.9-eclipse-temurin-17 基座引用）。同一 CVE 跨两条生态线，合并为一条水位（Trivy 豁免按 CVE id 生效，SARIF 无 purl 字段）。出货侧已定向补包：11 个 python 出货运行层的 --only-upgrade 块追加 libc6 libc-bin（本机真容器实测候选 2.41-12+deb13u6，升级后 python3 3.12.16 与 ssl/ctypes/threading/sqlite3/socket/asyncio 导入全通）；maven 侧 22 处引用全为 AS builder 构建期，glibc 不随产物出货，不改码。'
+  - package: 'passwd / login.defs'
+    ecosystem: 'debian'
+    vulnerable_version: '1:4.17.4-2'
+    fixed_versions:
+      - '1:4.17.5-0+deb13u1'
+    expired_at: '2027-01-31'
+    statement: 'passwd / login.defs 1:4.17.4-2 → 1:4.17.5-0+deb13u1（Debian trixie，python:3.12-slim 基座引用；CVE-2026-150246 HIGH）。同源包（shadow）两个 Trivy 包名 login.defs 与 passwd 同版本，合并为一条水位（Trivy 豁免按 CVE id 生效）。出货侧 asset-exchange 运行层 --only-upgrade 块已含 login 并追加 passwd；基座引用那一面按本水位限期豁免。'
+    notes:
+      - '# ---- 2026-12-16：shadow/passwd 新披露 CVE-2026-150246（HIGH），python:3.12-slim 基座引用 ----'
+      - '# 现场：PR #1015 head b3349b52 的 Security run 49764591602；artifact trivy-image-reports 16985536601 解出'
+      - '#   python 3.12-slim：login.defs / passwd Installed 1:4.17.4-2，Fixed 1:4.17.5-0+deb13u1'
+      - '# 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。'
+    cves:
+      - id: CVE-2026-150246
+        statement: 'login.defs / passwd 1:4.17.4-2（HIGH），同基座引用；fixed 1:4.17.5-0+deb13u1；出货侧 --only-upgrade login/passwd 可取到修复版；基座引用限期豁免'
+  - package: 'busybox / busybox-binsh / ssl_client'
+    ecosystem: 'alpine'
+    vulnerable_version: '1.37.0-r31'
+    fixed_versions:
+      - '1.37.0-r33'
+    expired_at: '2027-01-31'
+    statement: 'busybox / busybox-binsh / ssl_client 1.37.0-r31 → 1.37.0-r33（Alpine，nginx:alpine-slim 与 eclipse-temurin:17-jre-alpine 基座引用；CVE-2026-38754 HIGH）。同源包三个包名同版本，合并为一条水位（Trivy 豁免按 CVE id 生效）。出货侧运行层 apk upgrade 已追加 busybox busybox-binsh ssl_client；基座引用那一面按本水位限期豁免。'
+    notes:
+      - '# ---- 2026-12-17：busybox 新披露 CVE-2026-38754（HIGH），nginx:alpine-slim 与 eclipse-temurin:17-jre-alpine 基座引用 ----'
+      - '# 现场：PR #1017 head fceff669 的 Security run 50034382719；artifact trivy-image-reports 解出'
+      - '#   busybox / busybox-binsh / ssl_client Installed 1.37.0-r31，Fixed 1.37.0-r33'
+      - '# 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。'
+    cves:
+      - id: CVE-2026-38754
+        statement: 'busybox / busybox-binsh / ssl_client 1.37.0-r31（HIGH），同基座引用；fixed 1.37.0-r33；出货侧 apk upgrade 已追加；基座引用限期豁免'
+  - package: 'sqlite-libs'
+    ecosystem: 'alpine'
+    vulnerable_version: '3.53.4-r0'
+    fixed_versions:
+      - '3.54.1-r1'
+    expired_at: '2027-01-31'
+    statement: 'sqlite-libs 3.53.4-r0 → 3.54.1-r1（Alpine，eclipse-temurin:17-jre-alpine 基座引用；CVE-2026-119586 HIGH）。出货侧运行层 apk upgrade 追加 sqlite-libs（temurin 基座已含该包）；基座引用那一面按本水位限期豁免。'
+    notes:
+      - '# ---- 2026-12-17：sqlite-libs 新披露 CVE-2026-119586（HIGH），eclipse-temurin:17-jre-alpine 基座引用 ----'
+      - '# 现场：PR #1017 head fceff669 的 Security run 50034382719；Installed 3.53.4-r0，Fixed 3.54.1-r1'
+      - '# 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。'
+    cves:
+      - id: CVE-2026-119586
+        statement: 'sqlite-libs 3.53.4-r0（HIGH），同基座引用；fixed 3.54.1-r1；出货侧 apk upgrade 已追加；基座引用限期豁免'

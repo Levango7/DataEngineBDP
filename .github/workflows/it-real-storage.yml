@@ -45,6 +45,9 @@ jobs:
         run: echo "REAL_STORAGE_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - name: 启动真实存储最小栈（base + real-storage override）
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         working-directory: tests/integration
         # B5：栈从「catalog + 存储」扩到「核心 5 组件 + 存储」——
         # catalog（Go/GORM）+ encaps-layer / encaps-tenant / sql-gateway / rule-engine

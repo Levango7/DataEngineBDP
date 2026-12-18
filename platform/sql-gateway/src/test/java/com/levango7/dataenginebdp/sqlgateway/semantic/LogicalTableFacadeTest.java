@@ -39,6 +39,17 @@ class LogicalTableFacadeTest {
         return new MetricRegistry(enabled, List.of(defs));
     }
 
+    private static JoinRegistry joins(boolean enabled, JoinRelation... defs) {
+        return new JoinRegistry(enabled, List.of(defs));
+    }
+
+    private static LogicalTableFacade facade(boolean enabled,
+                                              JoinRegistry joinRegistry,
+                                              LogicalTable... tables) {
+        LogicalTableRegistry registry = new LogicalTableRegistry(enabled, List.of(tables));
+        return new LogicalTableFacade(registry, null, joinRegistry);
+    }
+
     @Test
     @DisplayName("逻辑表名 → 物理表名替换")
     void resolve_replacesLogicalWithPhysical() {
@@ -311,5 +322,142 @@ class LogicalTableFacadeTest {
                 lt("sales.daily_revenue", "dw.fct_daily_revenue"));
         assertThatThrownBy(() -> f.resolve("SELECT 总营收 FROM sales.daily_revenue"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    // ===================== 跨表 join 语义模型（第三刀） =====================
+
+    private static final java.util.Map<String, String> REV_COLS =
+            java.util.Map.of("营收", "revenue_amt", "日期", "dt", "客户ID", "cust_id");
+    private static final java.util.Map<String, String> COST_COLS =
+            java.util.Map.of("营收", "cost_amt", "日期", "dt", "客户ID", "cust_id");
+
+    @Test
+    @DisplayName("join 查询限定列引用按别名感知重写（同一逻辑列名跨表映射不同）")
+    void resolve_join_qualifiedColumn_aliasAware() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS),
+                lt("sales.daily_cost", "dw.fct_daily_cost", COST_COLS));
+        assertThat(f.resolve(
+                "SELECT r.营收, c.营收 FROM sales.daily_revenue r "
+                        + "JOIN sales.daily_cost c ON r.日期 = c.日期"))
+                .isEqualTo(
+                        "SELECT r.revenue_amt, c.cost_amt "
+                                + "FROM dw.fct_daily_revenue r "
+                                + "JOIN dw.fct_daily_cost c ON r.dt = c.dt");
+    }
+
+    @Test
+    @DisplayName("join 查询限定列引用以逻辑表名全名限定也被重写")
+    void resolve_join_qualifiedByFullLogicalName() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS),
+                lt("sales.daily_cost", "dw.fct_daily_cost", COST_COLS));
+        assertThat(f.resolve(
+                "SELECT sales.daily_revenue.营收, sales.daily_cost.营收 "
+                        + "FROM sales.daily_revenue JOIN sales.daily_cost "
+                        + "ON sales.daily_revenue.日期 = sales.daily_cost.日期"))
+                .isEqualTo(
+                        "SELECT dw.fct_daily_revenue.revenue_amt, dw.fct_daily_cost.cost_amt "
+                                + "FROM dw.fct_daily_revenue JOIN dw.fct_daily_cost "
+                                + "ON dw.fct_daily_revenue.dt = dw.fct_daily_cost.dt");
+    }
+
+    @Test
+    @DisplayName("join 查询未限定列名仍按全局重写（边界保留）")
+    void resolve_join_unqualifiedColumn_globalRewrite() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS),
+                lt("sales.daily_cost", "dw.fct_daily_cost", COST_COLS));
+        assertThat(f.resolve(
+                "SELECT 营收 FROM sales.daily_revenue r JOIN sales.daily_cost c "
+                        + "ON r.日期 = c.日期"))
+                .isEqualTo(
+                        "SELECT revenue_amt FROM dw.fct_daily_revenue r "
+                                + "JOIN dw.fct_daily_cost c ON r.dt = c.dt");
+    }
+
+    @Test
+    @DisplayName("无列映射的 join 查询限定列引用不重写")
+    void resolve_join_noColumnMapping_passthrough() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue"),
+                lt("sales.daily_cost", "dw.fct_daily_cost"));
+        assertThat(f.resolve(
+                "SELECT r.amount, c.amount FROM sales.daily_revenue r "
+                        + "JOIN sales.daily_cost c ON r.id = c.id"))
+                .isEqualTo(
+                        "SELECT r.amount, c.amount FROM dw.fct_daily_revenue r "
+                                + "JOIN dw.fct_daily_cost c ON r.id = c.id");
+    }
+
+    @Test
+    @DisplayName("join 限定列引用不触碰字符串字面量")
+    void resolve_join_stringLiteralPreserved() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS));
+        assertThat(f.resolve(
+                "SELECT r.营收 FROM sales.daily_revenue r WHERE note = 'r.营收说明'"))
+                .isEqualTo(
+                        "SELECT r.revenue_amt FROM dw.fct_daily_revenue r "
+                                + "WHERE note = 'r.营收说明'");
+    }
+
+    @Test
+    @DisplayName("未声明 join 关系的跨逻辑表 join 仍透传重写（不硬阻断）")
+    void resolve_join_undeclared_passthrough() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS),
+                lt("sales.daily_cost", "dw.fct_daily_cost", COST_COLS));
+        assertThat(f.resolve(
+                "SELECT r.营收, c.营收 FROM sales.daily_revenue r "
+                        + "JOIN sales.daily_cost c ON r.日期 = c.日期"))
+                .isEqualTo(
+                        "SELECT r.revenue_amt, c.cost_amt "
+                                + "FROM dw.fct_daily_revenue r "
+                                + "JOIN dw.fct_daily_cost c ON r.dt = c.dt");
+    }
+
+    @Test
+    @DisplayName("声明 join 关系被 exercised 时查询正常重写")
+    void resolve_join_declaredExercised_rewrite() {
+        JoinRegistry jr = joins(true,
+                new JoinRelation("sales.daily_revenue", "sales.daily_cost",
+                        "LEFT", "日期", "日期"));
+        LogicalTableFacade f = facade(true, jr,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS),
+                lt("sales.daily_cost", "dw.fct_daily_cost", COST_COLS));
+        assertThat(f.resolve(
+                "SELECT r.营收, c.营收 FROM sales.daily_revenue r "
+                        + "LEFT JOIN sales.daily_cost c ON r.日期 = c.日期"))
+                .isEqualTo(
+                        "SELECT r.revenue_amt, c.cost_amt "
+                                + "FROM dw.fct_daily_revenue r "
+                                + "LEFT JOIN dw.fct_daily_cost c ON r.dt = c.dt");
+    }
+
+    @Test
+    @DisplayName("join 注册表未激活 → 别名感知重写仍生效")
+    void resolve_join_registryInactive_aliasAwareStillWorks() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS),
+                lt("sales.daily_cost", "dw.fct_daily_cost", COST_COLS));
+        assertThat(f.resolve(
+                "SELECT r.营收, c.营收 FROM sales.daily_revenue r "
+                        + "JOIN sales.daily_cost c ON r.日期 = c.日期"))
+                .isEqualTo(
+                        "SELECT r.revenue_amt, c.cost_amt "
+                                + "FROM dw.fct_daily_revenue r "
+                                + "JOIN dw.fct_daily_cost c ON r.dt = c.dt");
+    }
+
+    @Test
+    @DisplayName("join 限定列引用 token 边界：不误命中更长列名")
+    void resolve_join_qualifiedTokenBoundary() {
+        LogicalTableFacade f = facade(true,
+                lt("sales.daily_revenue", "dw.fct_daily_revenue", REV_COLS));
+        assertThat(f.resolve(
+                "SELECT r.营收额 FROM sales.daily_revenue r"))
+                .isEqualTo(
+                        "SELECT r.营收额 FROM dw.fct_daily_revenue r");
     }
 }

@@ -129,8 +129,32 @@ jobs:
           BASE_REGISTRY="$(bash scripts/pick-base-registry.sh || true)"
           BASE_REGISTRY="${BASE_REGISTRY:-docker.io}"
           echo "base_registry=$BASE_REGISTRY" >> "$GITHUB_OUTPUT"
+          # 加速器宿主名与 scripts/build-retry.sh 的 BASE_REGISTRY_ACCEL 默认值同源（改一处须同步另一处）：
+          # 只有"当前源就是加速器"时，下面那次换源重试才有意义（换源的目标是绕过加速器，不是随便换个源）。
+          if [ "$BASE_REGISTRY" = "docker.m.daocloud.io" ]; then
+            echo "base_is_accel=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "base_is_accel=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: 构建并推送前端镜像
+      # 2026-12-13（台账 #72/#88/#116 同族）：本腿此前是四条镜像腿里唯一**不经** scripts/build-retry.sh 的
+      # ——它用 docker/build-push-action（action 包不进 CLI 包装器），于是只有「选源器」这层探测，
+      # 没有「构建期拉取失败 ⇒ 换上游源重试一次」的兜底。选源器拦不住这种抖动：它只在构建开始前探
+      # `/v2/` 与一个代表 tag，而加速器的真实失败形态是**按请求随机 5xx**。
+      # 实证（2026-12-12）：main `9fc8caf5`（job 150637365104）与 `7dd914c1`（job 150723037979）的本腿都死于
+      #   `unexpected status from HEAD request to https://docker.m.daocloud.io/v2/library/node:24-alpine: 502 Bad Gateway`
+      # ⇒ 整条 Build 红；而同一时段经 build-retry.sh 的 Java 腿（job 150644021301）连续多次
+      # 「探测层通过但拉取失败（传输类）⇒ 换 docker.io 重试成功」，Build 全绿。
+      # 这里把同一语义落成三步（continue-on-error 的步一旦失败 job 必红，所以归因必须拆出来）：
+      #   ① 首次构建（continue-on-error：失败不在此处判红）
+      #   ② 换源重试：仅当「①失败 且 当前源是加速器」才用上游 docker.io 再构建一次
+      #   ③ 结论校验：「①失败 且 没有走②」⇒ 判红（当前源已是上游，没有换源余地）
+      # 与 build-retry.sh 的差异（如实登记）：action 步骤的构建日志后续步读不到，无法像 CLI 那样按
+      # 传输类签名分类 ⇒ 加速器上的**真代码失败**也会多跑一次（同样失败、不会被掩盖，只是多花一次
+      # 前端镜像构建的时间）；两个 with 块除 BASE_REGISTRY 外必须逐字一致。
+      - name: 构建并推送前端镜像（首次：选源器选定的源）
+        id: build_frontend
+        continue-on-error: true
         uses: docker/build-push-action@v7
         with:
           context: frontend/
@@ -153,6 +177,31 @@ jobs:
           # 时受 Docker Hub 瞬时故障(502)影响;SBOM 由 ci.yml CycloneDX
           # 与 release.yml anchore/sbom-action 统一生成
 
+      - name: 构建并推送前端镜像（换源重试一次：仅「首次失败 且 当前源是加速器」）
+        if: steps.build_frontend.outcome == 'failure' && steps.pick_base_frontend.outputs.base_is_accel == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend/
+          file: frontend/Dockerfile
+          build-args: |
+            BASE_REGISTRY=docker.io
+          platforms: ${{ github.event.inputs.platforms || 'linux/amd64' }}
+          push: ${{ github.event.inputs.push_image != 'false' }}
+          tags: |
+            ghcr.io/${{ env.REGISTRY_NS }}/sq-frontend:latest
+            ghcr.io/${{ env.REGISTRY_NS }}/sq-frontend:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.repositoryUrl }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 前端镜像构建结论校验（首次失败且未走换源重试 ⇒ 判红）
+        if: steps.build_frontend.outcome == 'failure' && steps.pick_base_frontend.outputs.base_is_accel != 'true'
+        run: |
+          echo "::error::前端镜像构建失败；当前 base 镜像源为 ${{ steps.pick_base_frontend.outputs.base_registry }}（非加速器，无换源余地）⇒ 按真失败处理，见上方「构建并推送前端镜像（首次…）」步骤日志"
+          exit 1
+
   # ============================================================
   # 构建 Java 组件 Docker 镜像
   # 遍历 platform/ 下所有同时含 pom.xml 和 Dockerfile 的子目录
@@ -169,7 +218,9 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 JDK 17 (Temurin) + Maven 3.9
+      - name: 安装 JDK 17 (Temurin)（Maven 用 runner 预装版，版本未钉）
+        # 本轮 CI 环境红根治的顺带订正：步骤名原写「+ Maven 3.9」，实际只装了 JDK，Maven 用的是
+        # runner 预装版（版本随镜像漂移）。本批只订正名称与口径；要钉 Maven 版本得改走仓内安装脚本（另议）。
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -185,9 +236,21 @@ jobs:
           fi
           # 先安装 parent POM（所有子模块的 <parent> 引用，与 ci.yml 一致）
           if [ -f "pom.xml" ]; then
-            mvn install -B -N \
-              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn \
-              || echo "::error::parent POM 安装失败，后续模块可能无法解析"
+            # 2026-12-14（台账 #86 第三条腿）：parent POM 安装失败原先只记 error 继续，公共库还会再各等一遍
+            # 重试预算——持续限流下本步白等两个约 6.5 分钟（ci.yml 的 Java Build & Test 已实测 13 分钟才败）。
+            # 这里辨认限流签名并提前结束；其它失败仍按原口径记 error 后继续（装配语义不变）。
+            parent_log="$(mktemp)"
+            if ( set -o pipefail; mvn install -B -N \
+              -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn 2>&1 | tee "$parent_log" ); then
+              :
+            elif grep -q "status code: 429" "$parent_log"; then
+              echo "::error::parent POM 安装命中上游限流签名（Maven Central 429）且 .mvn/maven.config 的重试预算（12 次、约 6.5 分钟）已用尽 ⇒ 基础设施类，非代码问题，提前结束本作业；处置是重跑"
+              rm -f "$parent_log"
+              exit 1
+            else
+              echo "::error::parent POM 安装失败，后续模块可能无法解析"
+            fi
+            rm -f "$parent_log"
           fi
           # 内部依赖链：common-security ← encaps-layer ← encaps-data ← sql-gateway ← lineage-analyzer
           # 按依赖序先装库，否则下游模块解析不到 SNAPSHOT（与 ci.yml java-build-test 一致）
@@ -222,6 +285,16 @@ jobs:
       - name: 设置 Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+
+      # 台账 #86/#102 续（2026-12-15 实证）：纯 CLI 的 `buildx build --cache-from/
+      # --cache-to type=gha` 此前静默空转——同一作业里 build-push-action 会打印
+      # `#13 importing cache manifest from gha:…`，而本仓 22 个 CLI 构建零 cache 行：
+      # ACTIONS_* 运行时变量只注入 JS action 进程，run 步骤拿不到 ⇒ buildx 把 gha
+      # 缓存当空跳过（不报错、不影响结论，只是每轮全量重建）。本步把 ACTIONS_* 导出到
+      # GITHUB_ENV；失败不阻断（缓存只是加速层）。
+      - name: 暴露 GitHub Runtime（gha 缓存前置）
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5  # v4.1.0
+        continue-on-error: true
       - name: 登录 GHCR
         uses: docker/login-action@v3
         with:
@@ -230,6 +303,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: 构建并推送所有 Java 镜像
+        # 台账 #86 第三条腿（2026-12-13）：镜像内的 mvn 吃不到 .mvn/maven.config 的重试参数，Maven Central
+        # 429 仍会在约 30 秒后放弃。打开 build-retry 的冷却重试（缺省 0）：限流 ⇒ 冷却 120s 后原参重试，
+        # 最多 2 次；耗尽即熔断（同作业内后续镜像不再重试），持续限流时最多多付约 5 分钟。
+        env:
+          UPSTREAM_RATE_LIMIT_RETRIES: '3'
+          UPSTREAM_RATE_LIMIT_WAIT: '180'
         run: |
           push_flag="${{ github.event.inputs.push_image != 'false' }}"
           platforms="${{ github.event.inputs.platforms || 'linux/amd64' }}"
@@ -309,6 +388,16 @@ jobs:
       - name: 设置 Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+
+      # 台账 #86/#102 续（2026-12-15 实证）：纯 CLI 的 `buildx build --cache-from/
+      # --cache-to type=gha` 此前静默空转——同一作业里 build-push-action 会打印
+      # `#13 importing cache manifest from gha:…`，而本仓 22 个 CLI 构建零 cache 行：
+      # ACTIONS_* 运行时变量只注入 JS action 进程，run 步骤拿不到 ⇒ buildx 把 gha
+      # 缓存当空跳过（不报错、不影响结论，只是每轮全量重建）。本步把 ACTIONS_* 导出到
+      # GITHUB_ENV；失败不阻断（缓存只是加速层）。
+      - name: 暴露 GitHub Runtime（gha 缓存前置）
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5  # v4.1.0
+        continue-on-error: true
       - name: 登录 GHCR
         uses: docker/login-action@v3
         with:
@@ -371,6 +460,16 @@ jobs:
       - name: 设置 Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+
+      # 台账 #86/#102 续（2026-12-15 实证）：纯 CLI 的 `buildx build --cache-from/
+      # --cache-to type=gha` 此前静默空转——同一作业里 build-push-action 会打印
+      # `#13 importing cache manifest from gha:…`，而本仓 22 个 CLI 构建零 cache 行：
+      # ACTIONS_* 运行时变量只注入 JS action 进程，run 步骤拿不到 ⇒ buildx 把 gha
+      # 缓存当空跳过（不报错、不影响结论，只是每轮全量重建）。本步把 ACTIONS_* 导出到
+      # GITHUB_ENV；失败不阻断（缓存只是加速层）。
+      - name: 暴露 GitHub Runtime（gha 缓存前置）
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5  # v4.1.0
+        continue-on-error: true
       - name: 登录 GHCR
         uses: docker/login-action@v3
         with:

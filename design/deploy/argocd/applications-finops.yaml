@@ -1,0 +1,304 @@
+# ============================================================================
+# ArgoCD Applications · finops 子看板（dashboard / cost-model）—— opt-in
+# ============================================================================
+# 台账 #85/#91：这两张真 chart 有路由、有镜像、有环境 values，但一直**没有装载体**：
+#   · applications.yaml（精选 13 组件 × 3 环境）里没有它们；
+#   · umbrella 只 require 了产不出镜像的 `finops` 骨架（enabled: false）；
+#   · 本文件是它们的**可选装载体**：不放进 kustomization.yaml，只有显式
+#     `kubectl apply -f design/deploy/argocd/applications-finops.yaml`（或 ArgoCD 里
+#     单独挂这个目录）时才会生效 ⇒ 默认 apply 集合不变（与 #65/#71「默认停用」先例一致）。
+#
+# 与 applicationset-all-components.yaml 的关系（两条路径，二选一，README §2 同口径）：
+#   · 全量 ApplicationSet 会按 charts/* 自动发现所有 Chart（含这两张），用默认 values、
+#     落在 <env>-platform 命名空间；本文件则是**精选路径**的补充，带环境 values + sync-wave，
+#     落在 <env>-app（与 superset 等应用层同命名空间）。
+#   · 两者同时 apply 会产生同名 chart 的两套 Application（不同名字、不同命名空间）——
+#     这是仓内既有的「二选一」约定，不新增歧义。
+#
+# 装上之后：网关已把 9 条前缀指向 `dashboard:8085` / `cost-model:8084`（PR #679 已修），
+#   Service 名与端口由 chart 的 values 决定（dashboard 8085 / cost-model 8084）。
+# 未覆盖：/api/finops/v1/billing 的模块没有 Dockerfile/无实现方；karmada 六条属
+#   multi-cluster 子看板（台账 #128 的部署面），均不在本文件范围。
+# ============================================================================
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dev-finops-dashboard
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: dashboard
+    app.kubernetes.io/part-of: gitops
+    environment: dev
+    component: finops-dashboard
+    sync-wave: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-dev
+  source:
+    repoURL: https://github.com/Levango7/DataEngineBDP
+    targetRevision: main
+    path: design/deploy/charts/dashboard
+    helm:
+      releaseName: dashboard
+      valueFiles:
+        - values.yaml
+        - ../../values/env/dev/dashboard-values.yaml
+      version: v2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dev-finops-cost-model
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: cost-model
+    app.kubernetes.io/part-of: gitops
+    environment: dev
+    component: finops-cost-model
+    sync-wave: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-dev
+  source:
+    repoURL: https://github.com/Levango7/DataEngineBDP
+    targetRevision: main
+    path: design/deploy/charts/cost-model
+    helm:
+      releaseName: cost-model
+      valueFiles:
+        - values.yaml
+        - ../../values/env/dev/cost-model-values.yaml
+      version: v2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-finops-dashboard
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: dashboard
+    app.kubernetes.io/part-of: gitops
+    environment: staging
+    component: finops-dashboard
+    sync-wave: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-staging
+  source:
+    repoURL: https://github.com/Levango7/DataEngineBDP
+    targetRevision: main
+    path: design/deploy/charts/dashboard
+    helm:
+      releaseName: dashboard
+      valueFiles:
+        - values.yaml
+        - ../../values/env/staging/dashboard-values.yaml
+      version: v2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: staging-finops-cost-model
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: cost-model
+    app.kubernetes.io/part-of: gitops
+    environment: staging
+    component: finops-cost-model
+    sync-wave: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-staging
+  source:
+    repoURL: https://github.com/Levango7/DataEngineBDP
+    targetRevision: main
+    path: design/deploy/charts/cost-model
+    helm:
+      releaseName: cost-model
+      valueFiles:
+        - values.yaml
+        - ../../values/env/staging/cost-model-values.yaml
+      version: v2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod-finops-dashboard
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: dashboard
+    app.kubernetes.io/part-of: gitops
+    environment: prod
+    component: finops-dashboard
+    sync-wave: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-prod
+  source:
+    repoURL: https://github.com/Levango7/DataEngineBDP
+    targetRevision: main
+    path: design/deploy/charts/dashboard
+    helm:
+      releaseName: dashboard
+      valueFiles:
+        - values.yaml
+        - ../../values/env/prod/dashboard-values.yaml
+      version: v2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod-finops-cost-model
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: cost-model
+    app.kubernetes.io/part-of: gitops
+    environment: prod
+    component: finops-cost-model
+    sync-wave: "1"
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-prod
+  source:
+    repoURL: https://github.com/Levango7/DataEngineBDP
+    targetRevision: main
+    path: design/deploy/charts/cost-model
+    helm:
+      releaseName: cost-model
+      valueFiles:
+        - values.yaml
+        - ../../values/env/prod/cost-model-values.yaml
+      version: v2
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  revisionHistoryLimit: 10

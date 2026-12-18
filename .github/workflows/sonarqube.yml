@@ -42,7 +42,11 @@ jobs:
   sonarqube:
     name: SonarCloud Code Quality
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # 2026-12-16（台账 #86 续）：PR #1015 的 run 49615207939 实证——25 个模块逐个
+    # `mvn verify sonar:sonar` 的完整分析耗时 89 分钟，压着 90 分钟上限被 cancelled
+    # （扫描本身已跑完，取消发生在最后「输出仪表盘链接」步骤）。90 → 120 留出余量；
+    # main push 侧由 converge 收敛（正常 8s–3min），不受影响。
+    timeout-minutes: 120
     steps:
       # ============================================================
       # 检出代码：fetch-depth: 0 获取完整提交历史
@@ -83,14 +87,13 @@ jobs:
           cache: 'maven'
 
       # ============================================================
-      # 安装 Maven 3.9.9：与 build.yml 保持一致，避免版本漂移
-      # 使用 stCarolas/setup-maven@v5 显式指定版本
+      # 安装 Maven 3.9.9：与 ci.yml 保持一致，避免版本漂移
+      # 2026-12-13（台账 #86 第三条腿）：改用仓内脚本（重试 + Apache 归档兜底 + sha512 钉死）。
+      # 第三方 action stCarolas/setup-maven@v5 对发行包零重试，Maven Central 回 429 就直接红。
       # ============================================================
-      - name: 安装 Maven 3.9
+      - name: 安装 Maven 3.9.9（仓内脚本：重试 + 归档兜底 + sha512）
         if: steps.converge.outputs.converge != 'true'
-        uses: stCarolas/setup-maven@v5
-        with:
-          maven-version: 3.9.9
+        run: bash scripts/setup-maven.sh 3.9.9
 
       # ============================================================
       # 缓存 SonarCloud Scanner 包：避免每次下载 sonar-scanner-cli
@@ -132,10 +135,17 @@ jobs:
           echo "发现 $java_count 个 Java 模块，开始逐个 SonarCloud 分析"
           echo ""
           fail_count=0
+          mod_idx=0
           while IFS= read -r pom; do
+            mod_idx=$((mod_idx + 1))
             mod_dir=$(dirname "$pom")
             mod_name=$(basename "$mod_dir")
             echo "========== SonarCloud: $mod_name =========="
+            # 2026-12-13（台账 #86 第三条腿）：.mvn/maven.config 把单次 mvn 的 429 重试预算放大到约 6.5 分钟。
+            # 本循环逐模块执行且只告警不阻断——持续限流时每个模块都会各等一遍预算，故命中限流签名后提前结束。
+            # mvn 带 -q：成功时本就无输出，留底只在失败时打印尾部，不改变可见信息。
+            sonar_log="$(mktemp)"
+            sonar_rc=0
             mvn -f "$pom" verify sonar:sonar \
               -Dsonar.projectKey=Levango7_DataEngineBDP_"$mod_name" \
               -Dsonar.projectName="$mod_name" \
@@ -143,11 +153,21 @@ jobs:
               -Dsonar.host.url=https://sonarcloud.io \
               -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml \
               -Dmaven.test.failure.ignore=true \
-              -B -q \
-              || {
-                echo "::warning::$mod_name SonarCloud 分析失败（可能缺少 SONAR_TOKEN 或网络问题），仅警告不阻断 CI"
-                fail_count=$((fail_count + 1))
-              }
+              -B -q >"$sonar_log" 2>&1 || sonar_rc=$?
+            if [ "$sonar_rc" -ne 0 ]; then
+              tail -n 20 "$sonar_log"
+              echo "::warning::$mod_name SonarCloud 分析失败（可能缺少 SONAR_TOKEN 或网络问题），仅警告不阻断 CI"
+              fail_count=$((fail_count + 1))
+              if grep -q "status code: 429" "$sonar_log"; then
+                # 其后未分析的模块不能被汇总行算成「成功」⇒ 按未分析个数计入失败数
+                skipped=$((java_count - mod_idx))
+                fail_count=$((fail_count + skipped))
+                echo "::warning::$mod_name 命中上游限流签名（Maven Central 429）且重试预算已用尽 ⇒ 基础设施类；提前结束后续模块的 SonarCloud 分析（其后 $skipped 个模块未分析，已计入失败数；仅告警不阻断）"
+                rm -f "$sonar_log"
+                break
+              fi
+            fi
+            rm -f "$sonar_log"
             echo ""
           done < <(find platform -name pom.xml -not -path "*/target/*")
           echo "Java SonarCloud 分析完成：成功 $((java_count - fail_count)) / $java_count，失败 $fail_count"

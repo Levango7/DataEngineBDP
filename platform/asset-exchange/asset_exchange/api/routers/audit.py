@@ -41,6 +41,13 @@ async def list_audit_logs(
     """列出审计日志（按时间升序）."""
     if tenantId is not None and ctx.role != "admin" and tenantId != ctx.tenantId:
         raise HTTPException(status_code=403, detail=f"tenantId {tenantId} 与当前身份不一致")
+    # 2026-12-16（Mimosa 深扫分诊，台账 #83 第四轮同族）：非 admin **未显式指定** tenantId 时
+    # 默认收窄到 token 声明租户。此前 tenantId=None 会把租户过滤整体跳过（list 返回全租户
+    # 审计日志）——与「仅限本人租户」的接口契约相矛盾，属跨租户信息泄露。
+    if ctx.role != "admin":
+        if not ctx.tenantId:
+            raise HTTPException(status_code=401, detail="缺少租户上下文")
+        tenantId = ctx.tenantId
     filter_ = AuditLogFilter(
         assetId=assetId,
         action=action,
@@ -76,9 +83,18 @@ async def verify_integrity(
 async def get_audit_log(
     log_id: str,
     registry: ServiceRegistry = Depends(get_registry),
+    ctx: AuthContext = Depends(getAuthContext),
 ) -> AuditLog:
-    """获取审计日志详情."""
+    """获取审计日志详情（非 admin 仅限本租户）."""
     try:
-        return await registry.auditService.get(log_id)
+        log = await registry.auditService.get(log_id)
     except Exception as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+    # 2026-12-16（Mimosa 深扫分诊，台账 #83 第四轮同族）：对象级授权——此前任何持合法
+    # JWT 的租户只要知道 log_id 就能读别家租户的审计日志（IDOR）。
+    if ctx.role != "admin":
+        if not ctx.tenantId:
+            raise HTTPException(status_code=401, detail="缺少租户上下文")
+        if log.tenantId != ctx.tenantId:
+            raise HTTPException(status_code=403, detail="无权查看此审计日志")
+    return log
