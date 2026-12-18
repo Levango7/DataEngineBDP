@@ -7,38 +7,40 @@
 
 | state | 组件数 | 含义 |
 |---|---|---|
-| verified | 3 | 四条判据全真且证据 ≤30 天 |
-| partial | 26 | 至少可起或可对真实依赖验证 |
+| verified | 9 | 四条判据全真且证据 ≤30 天 |
+| partial | 20 | 至少可起或可对真实依赖验证 |
 | skeleton | 4 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**196,145** 行；其中 verified 部分 **62,655** 行（占 31.9%）。
+- 非测试源码合计：**196,145** 行；其中 verified 部分 **94,109** 行（占 48.0%）。
 
-## verified（3）
+## verified（9）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
+| `asset-exchange` | python | 7,135 | asset-exchange | ✓/✓/✓/✓ | 单文件 SQLite 仅适用轻量负载；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
+| `catalog` | go | 1,552 | catalog | ✓/✓/✓/✓ | ES 倒排检索待接入；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
 | `encaps-layer` | java | 19,148 | encaps-layer | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天） |
+| `encaps-tenant` | java | 3,540 | encaps-tenant | ✓/✓/✓/✓ | 少量 Mock 分支待清理（component-maturity 自述）；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
+| `finops` | java | 6,997 | finops | ✓/✓/✓/✓ | 成本归集依赖 Prometheus/K8s 真实采集；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
+| `open-api-catalog` | python | 6,334 | open-api-catalog | ✓/✓/✓/✓ | 网关策略下发需真实 APISIX 环境；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
 | `rule-engine` | java | 12,336 | rule-engine | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天） |
 | `sql-gateway` | java | 31,171 | sql-gateway | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天） |
+| `stream-batch-scheduler` | java | 5,896 | stream-batch-scheduler | ✓/✓/✓/✓ | Flink/Spark 真实提交仅自评；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
 
-## partial（26）
+## partial（20）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
 | `ai-assistant` | go | 1,284 | ai-assistant | ✓/✓/✓/· | 依赖 nl2sql / sql-gateway 下游；回复润色失败回退规则文案 |
-| `asset-exchange` | python | 7,135 | asset-exchange | ✓/✓/✓/· | 单文件 SQLite 仅适用轻量负载 |
 | `batch-pipeline` | python | 12,713 | batch-pipeline | ·/✓/·/· | 生产规模批处理需真实 Spark/Iceberg |
 | `business-portal` | python | 3,999 | business-portal | ✓/·/✓/· | 指标源缺省回退 Mock 仓储 ⇒ c2 不成立；22 个 TODO |
-| `catalog` | go | 1,552 | catalog | ✓/✓/✓/· | ES 倒排检索待接入 |
 | `chunker` | python | 10,905 | chunker | ·/✓/·/· | 独立工具库（2026-09-01 决策），不接主链路；无运行入口 ⇒ c1/c3 不成立 |
 | `common-security` | java | 4,041 | — | ·/✓/·/· | 库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座 |
 | `encaps-data` | java | 4,802 | encaps-data | ✓/✓/✓/· | Kafka 事件链路待真实环境验证 |
 | `encaps-gateway` | java | 645 | encaps-gateway | ✓/·/✓/· | 薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖 |
 | `encaps-shared-model` | java | 158 | — | ·/·/·/· | 20 张实体共享模型；测试覆盖薄 |
-| `encaps-tenant` | java | 3,540 | encaps-tenant | ✓/✓/✓/· | 少量 Mock 分支待清理（component-maturity 自述） |
-| `finops` | java | 6,997 | finops | ✓/✓/✓/· | 成本归集依赖 Prometheus/K8s 真实采集 |
 | `flink-cdc` | java | 13,176 | flink-cdc | ·/✓/·/· | 库形态；K3s 报告记其“跳过构建（无主类）”，无独立运行入口 ⇒ c1/c3 不成立 |
 | `governance` | java | 10,354 | governance | ✓/✓/·/· | c3 不成立：三子模块无统一 down 脚本；NebulaGraph 生产路径未验证 |
 | `infra-orchestrator` | java | 5,711 | infra-orchestrator | ✓/✓/✓/· | ArgoCD 生产联动待实际环境验证 |
@@ -49,9 +51,7 @@
 | `mcp-governance` | java | 384 | — | ·/·/·/· | 384 行 / 无 chart / 无 compose；分布式限流依赖 PG 行级 CAS（2026-12 新增） |
 | `nl2sql` | python | 3,547 | nl2sql | ·/✓/·/· | 真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock |
 | `observability` | go | 2,282 | observability | ✓/✓/✓/· | 告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评） |
-| `open-api-catalog` | python | 6,334 | open-api-catalog | ✓/✓/✓/· | 网关策略下发需真实 APISIX 环境 |
 | `storage-io` | java | 1,042 | storage-io | ·/✓/·/· | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
-| `stream-batch-scheduler` | java | 5,896 | stream-batch-scheduler | ✓/✓/✓/· | Flink/Spark 真实提交仅自评 |
 | `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |
 
 ## skeleton（4）

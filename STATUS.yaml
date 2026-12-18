@@ -106,16 +106,18 @@ components:
     lang: java
     loc: 3540
     chart: encaps-tenant
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
+      - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，14 passed docker/test_docker_encaps_tenant.py）
       - tests: 161（@Test）
       - code: quota / workspace / K8sWorkspaceTranslator
       - compose: tests/integration/docker-compose.yml
-    notes: "少量 Mock 分支待清理（component-maturity 自述）"
+    notes: "少量 Mock 分支待清理（component-maturity 自述）；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   encaps-data:
     lang: java
@@ -149,16 +151,18 @@ components:
     lang: go
     loc: 1552
     chart: catalog
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
+      - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，11 passed test_catalog.py）
       - tests: 152（func Test）
       - store: GORM sqlite / postgres（mockStore 仅存在于 _test.go）
       - compose: tests/integration/docker-compose.yml
-    notes: "ES 倒排检索待接入"
+    notes: "ES 倒排检索待接入；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   governance:
     lang: java
@@ -271,15 +275,17 @@ components:
     lang: java
     loc: 5896
     chart: stream-batch-scheduler
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
+      - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，20 passed / 3 skipped docker/test_stream_batch.py）
       - tests: 76（@Test）
       - compose: tests/integration/docker-compose.yml
-    notes: "Flink/Spark 真实提交仅自评"
+    notes: "Flink/Spark 真实提交仅自评；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   flink-cdc:
     lang: java
@@ -325,29 +331,33 @@ components:
     lang: python
     loc: 6334
     chart: open-api-catalog
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
+      - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，9 passed test_open_api_catalog.py）
       - tests: 57（def test_）
       - compose: tests/integration/docker-compose.yml
-    notes: "网关策略下发需真实 APISIX 环境"
+    notes: "网关策略下发需真实 APISIX 环境；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   asset-exchange:
     lang: python
     loc: 7135
     chart: asset-exchange
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
+      - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，12 passed test_asset_exchange.py）
       - tests: 152（def test_）
       - compose: tests/integration/docker-compose.yml
-    notes: "单文件 SQLite 仅适用轻量负载"
+    notes: "单文件 SQLite 仅适用轻量负载；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   business-portal:
     lang: python
@@ -462,15 +472,17 @@ components:
     lang: java
     loc: 6997
     chart: finops
-    state: partial
+    state: verified
     c1_up: true
     c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-18"
     evidence:
+      - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，6 passed test_finops_billing.py）
       - tests: 73（@Test）
       - compose: tests/integration/docker-compose.yml（cost-model / finops-dashboard）
-    notes: "成本归集依赖 Prometheus/K8s 真实采集"
+    notes: "成本归集依赖 Prometheus/K8s 真实采集；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   # ---------------- 骨架：代码/接口在，主链路未闭环 ----------------
   industry-templates:

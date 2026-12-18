@@ -45,7 +45,7 @@
 > 组件真实状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)，
 > 判据见 [`docs/COMPLETION-CRITERIA.md`](docs/COMPLETION-CRITERIA.md)。四条判据为：一条命令可起 / 有对真实依赖的
 > 自动化测试 / 一条命令可停可回滚 / 有 ≤30 天的真实运行记录。
-> **按此判据当前 `verified_components = 3`**（2026-12-18：encaps-layer / sql-gateway / rule-engine；其余 partial = 26、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
+> **按此判据当前 `verified_components = 9`**（2026-12-18：encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler；其余 partial = 20、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
 
 
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
@@ -231,9 +231,9 @@ bash scripts/poc/run-poc.sh
 
 ## 组件清单
 
-平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源（派生视图 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)）。**当前 `verified_components = 3`**（encaps-layer / sql-gateway / rule-engine）；partial / skeleton / planned 的分布见派生视图。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考，不再在 README 并列多种数字）。
+平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源（派生视图 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)）。**当前 `verified_components = 9`**（encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler）；partial / skeleton / planned 的分布见派生视图。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考，不再在 README 并列多种数字）。
 
-> 下列清单由 STATUS.yaml 派生（2026-12-18，B2 收窄后 36 个组件：verified 3 / partial 26 / skeleton 4 / planned 3）；
+> 下列清单由 STATUS.yaml 派生（2026-12-18，B2 收窄后 36 个组件：verified 9 / partial 20 / skeleton 4 / planned 3）；
 > 更早按语言分列并含 karmada、llm-gateway、llmops、ml-platform、vector-engine 等已退役/迁出组件的旧清单已删除（B2/B7 收窄后失真）。
 
 | 组件 | 语言 | 状态 | chart | 说明 |
@@ -308,7 +308,7 @@ bash scripts/poc/run-poc.sh
 
 | 指标 | 数值 |
 | --- | --- |
-| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)（**verified = 3**，2026-12-18）：encaps-layer / sql-gateway / rule-engine；partial / skeleton / planned 分布以该文件为准） |
+| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)（**verified = 9**，2026-12-18：encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler；partial / skeleton / planned 分布以该文件为准） |
 | 构建组件目录 | 以 `STATUS.yaml` 为准（B2 收窄后 `platform/` 一级目录 36 个、骨架 4 个；数字随收窄变化，不在 README 硬编码） |
 | 有 Chart 可部署单元 | 以 `STATUS.yaml` 各组件 chart 字段为准（`verified_components` 与 namespace 口径见派生视图） |
 | Helm Chart | 以 `design/deploy/charts/` 实际 Chart.yaml 计数为准 |

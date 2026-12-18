@@ -7,13 +7,12 @@
 # 导致这两处游离在校验之外、静默漂移）。
 #
 # 新增或删除副本时，必须同步维护下面的清单。
+# 2026-12-18：B2/B7 收窄后 llmops / ml-platform / llm-gateway / knowledge-engine
+# 已迁出 platform/，原清单中的 base=llmops 与 4 份副本不存在 ⇒ 校验必红。
+# 现 base 改为 platform/nl2sql/jwt_auth.py，清单只列现存 7 份（已实测 md5 全同）。
 set -euo pipefail
-base="platform/llmops/llmops/api/jwt_auth.py"
+base="platform/nl2sql/jwt_auth.py"
 for f in \
-  "platform/ml-platform/ml_platform/api/jwt_auth.py" \
-  "platform/nl2sql/jwt_auth.py" \
-  "platform/llm-gateway/evaluation/app/jwt_auth.py" \
-  "platform/knowledge-engine/knowledge_engine/api/jwt_auth.py" \
   "platform/asset-exchange/asset_exchange/api/jwt_auth.py" \
   "platform/open-api-catalog/openapi_catalog/api/jwt_auth.py" \
   "platform/business-portal/business_portal/api/jwt_auth.py" \

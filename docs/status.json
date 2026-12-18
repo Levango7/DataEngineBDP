@@ -4,17 +4,13 @@
     "dormant": [],
     "partial": [
       "ai-assistant",
-      "asset-exchange",
       "batch-pipeline",
       "business-portal",
-      "catalog",
       "chunker",
       "common-security",
       "encaps-data",
       "encaps-gateway",
       "encaps-shared-model",
-      "encaps-tenant",
-      "finops",
       "flink-cdc",
       "governance",
       "infra-orchestrator",
@@ -25,9 +21,7 @@
       "mcp-governance",
       "nl2sql",
       "observability",
-      "open-api-catalog",
       "storage-io",
-      "stream-batch-scheduler",
       "tag-engine"
     ],
     "planned": [
@@ -42,19 +36,25 @@
       "operations-api"
     ],
     "verified": [
+      "asset-exchange",
+      "catalog",
       "encaps-layer",
+      "encaps-tenant",
+      "finops",
+      "open-api-catalog",
       "rule-engine",
-      "sql-gateway"
+      "sql-gateway",
+      "stream-batch-scheduler"
     ]
   },
   "counts": {
     "dormant": 0,
-    "partial": 26,
+    "partial": 20,
     "planned": 3,
     "skeleton": 4,
-    "verified": 3
+    "verified": 9
   },
   "criteria_version": "B0-v1",
   "loc_total": 196145,
-  "verified_loc": 62655
+  "verified_loc": 94109
 }
