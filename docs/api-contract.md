@@ -3,7 +3,7 @@
 > 由 `scripts/gen-api-contract.py` 自动生成（Sprint 2.2 多语言版），勿手改。
 
 - 前端入口：`frontend/src/api/*.ts`（共 41 个文件）
-- 后端前缀：Java 71 / Python 23 / Go 17（含显式注册表 9 项）
+- 后端前缀：Java 67 / Python 14 / Go 14（含显式注册表 9 项）
 - 扫描范围：Java `@RequestMapping`、Python `APIRouter(prefix)`、Go `Group(...)`+`GO_SERVICE_PREFIXES` 注册表
 - 前端 baseURL=`/api/v1`（client.ts，engine.ts 物化视图例外用 `/api`）；「首段」为去掉 baseURL 后第一段
 
@@ -167,12 +167,12 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 | `/jobs/${id}/run` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
 | `/jobs/${id}/cancel` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
 | `/jobs/${id}/logs` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
-| `/models`  | `/models` | llmops/llmops, ml-platform/ml_platform | ✅ |
-| `/models/${encodeURIComponent(name)}/versions` （1 变量） | `/models` | llmops/llmops, ml-platform/ml_platform | ✅ |
-| `/models/${id}` （1 变量） | `/models` | llmops/llmops, ml-platform/ml_platform | ✅ |
-| `/llmops/inference-services`  | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/inference-services/${id}` （1 变量） | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/inference-services/${id}/scale` （1 变量） | `/llmops` | llmops/llmops | ✅ |
+| `/models`  | `/models` | - | ❌ |
+| `/models/${encodeURIComponent(name)}/versions` （1 变量） | `/models` | - | ❌ |
+| `/models/${id}` （1 变量） | `/models` | - | ❌ |
+| `/llmops/inference-services`  | `/llmops` | - | ❌ |
+| `/llmops/inference-services/${id}` （1 变量） | `/llmops` | - | ❌ |
+| `/llmops/inference-services/${id}/scale` （1 变量） | `/llmops` | - | ❌ |
 
 ## dev-sched.ts
 
@@ -298,34 +298,34 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 | 前端调用 | 首段 | 后端模块 | 状态 |
 |---|---|---|---|
-| `/clusters/xinchang`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/xinchang/${clusterId}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/xinchang/${clusterId}/scale` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/private/${provider}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/private/${provider}/${clusterId}` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/cloud/${provider}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/cloud/${provider}/${clusterId}` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/scale` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/nodes` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/components` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/providers`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/environments`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/network` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/network/policies` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/network/policies/${name}` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/network/cnis` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/storage/classes` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/storage/pvcs` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/storage/pvcs/${name}` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/storage/usage` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/storage/pvcs/${pvcName}/snapshot` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/hpa` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/hpa/${name}` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/scale/events` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
-| `/clusters/${env}/${clusterId}/scale/summary` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover, karmada/karmada-api | ✅ |
+| `/clusters/xinchang`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/xinchang/${clusterId}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/xinchang/${clusterId}/scale` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/private/${provider}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/private/${provider}/${clusterId}` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/cloud/${provider}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/cloud/${provider}/${clusterId}` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}` （1 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/scale` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/nodes` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/components` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/providers`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/environments`  | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/network` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/network/policies` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/network/policies/${name}` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/network/cnis` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/storage/classes` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/storage/pvcs` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/storage/pvcs/${name}` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/storage/usage` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/storage/pvcs/${pvcName}/snapshot` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/hpa` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/hpa/${name}` （3 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/scale/events` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
+| `/clusters/${env}/${clusterId}/scale/summary` （2 变量） | `/clusters` | infra-orchestrator/src, infra-provider-cloud/src, infra-provider-private/src, infra-provider-xinchang/src, karmada/failover | ✅ |
 
 ## integrate.ts
 
@@ -351,8 +351,8 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 | 前端调用 | 首段 | 后端模块 | 状态 |
 |---|---|---|---|
-| `/override-policies`  | `/override-policies` | karmada/failover | ✅ |
-| `/override-policies/${encodeURIComponent(name)}` （1 变量） | `/override-policies` | karmada/failover | ✅ |
+| `/override-policies`  | `/override-policies` | - | ❌ |
+| `/override-policies/${encodeURIComponent(name)}` （1 变量） | `/override-policies` | - | ❌ |
 | `/failover-events/${encodeURIComponent(eventId)}` （1 变量） | `/failover-events` | karmada/failover | ✅ |
 | `/failover-events`  | `/failover-events` | karmada/failover | ✅ |
 | `/replica-plans/${encodeURIComponent(policyName)}` （1 变量） | `/replica-plans` | karmada/failover | ✅ |
@@ -383,13 +383,13 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 | 前端调用 | 首段 | 后端模块 | 状态 |
 |---|---|---|---|
-| `/llmops/models`  | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/models/${encodeURIComponent(modelId)}/versions` （1 变量） | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/eval-metrics`  | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/finetune`  | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/finetune/${encodeURIComponent(taskId)}` （1 变量） | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/human-eval`  | `/llmops` | llmops/llmops | ✅ |
-| `/llmops/inference-services`  | `/llmops` | llmops/llmops | ✅ |
+| `/llmops/models`  | `/llmops` | - | ❌ |
+| `/llmops/models/${encodeURIComponent(modelId)}/versions` （1 变量） | `/llmops` | - | ❌ |
+| `/llmops/eval-metrics`  | `/llmops` | - | ❌ |
+| `/llmops/finetune`  | `/llmops` | - | ❌ |
+| `/llmops/finetune/${encodeURIComponent(taskId)}` （1 变量） | `/llmops` | - | ❌ |
+| `/llmops/human-eval`  | `/llmops` | - | ❌ |
+| `/llmops/inference-services`  | `/llmops` | - | ❌ |
 
 ## ops.ts
 
@@ -534,5 +534,7 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 ## 汇总
 
-- 匹配：299
-- 未匹配：0
+- 匹配：284
+- 未匹配：15
+
+> ❌ 项为真实待收敛缺口（后端无此前缀的任何路由）。Sprint 2.2 已消除多语言误报，剩余项需按 Sprint 计划补建。
