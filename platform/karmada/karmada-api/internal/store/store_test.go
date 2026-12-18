@@ -1,170 +1,122 @@
 package store
 
 import (
-	"errors"
 	"testing"
+
+	"github.com/glebarez/sqlite"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/Levango7/DataEngineBDP/karmada-api/internal/model"
 )
 
-// TestNewGormStore 构造函数应返回非 nil（仅验证接口契约，不依赖 CGO）。
-func TestNewGormStore(t *testing.T) {
-	// NewGormStore 需要 *gorm.DB，无法在无 CGO 环境下测试。
-	// 此用例验证 mock store 满足 Store 接口契约。
-	s := newMockStore()
-	if s == nil {
-		t.Fatal("expected non-nil store")
-	}
+func newTestDB(t *testing.T) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Open("file:"+t.Name()+"?mode=memory&cache=shared"), &gorm.Config{})
+	require.NoError(t, err)
+	require.NoError(t, db.AutoMigrate(&model.PropagationPolicy{}))
+	return db
 }
 
-// TestStore_CreatePropagationPolicy_Success 创建应成功。
-func TestStore_CreatePropagationPolicy_Success(t *testing.T) {
-	s := newMockStore()
-	pp := &model.PropagationPolicy{
-		Name:      "policy-1",
-		Namespace: "default",
-		TenantID:  "tenant-1",
+func samplePP(tenant, ns, name string) *model.PropagationPolicy {
+	return &model.PropagationPolicy{
+		Name:      name,
+		Namespace: ns,
+		TenantID:  tenant,
 		Spec:      `{"placement":{}}`,
 	}
-	if err := s.CreatePropagationPolicy(pp); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if pp.ID == 0 {
-		t.Fatal("expected ID to be set after create")
-	}
 }
 
-// TestStore_GetPropagationPolicy_Success 创建后应能按 tenant+ns+name 获取。
-func TestStore_GetPropagationPolicy_Success(t *testing.T) {
-	s := newMockStore()
-	pp := &model.PropagationPolicy{
-		Name: "policy-get", Namespace: "default", TenantID: "tenant-1", Spec: "{}",
-	}
-	if err := s.CreatePropagationPolicy(pp); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	got, err := s.GetPropagationPolicy("tenant-1", "default", "policy-get")
-	if err != nil {
-		t.Fatalf("get: %v", err)
-	}
-	if got.Name != "policy-get" {
-		t.Fatalf("expected name=policy-get, got %q", got.Name)
-	}
+func TestCreatePropagationPolicy(t *testing.T) {
+	db := newTestDB(t)
+	s := NewGormStore(db)
+
+	pp := samplePP("t1", "default", "pp-1")
+	require.NoError(t, s.CreatePropagationPolicy(pp))
+	assert.NotZero(t, pp.ID)
+
+	err := s.CreatePropagationPolicy(samplePP("t1", "default", "pp-1"))
+	require.Error(t, err)
+	assert.ErrorIs(t, err, ErrAlreadyExists)
 }
 
-// TestStore_GetPropagationPolicy_NotFound 不存在的策略应返回 ErrNotFound。
-func TestStore_GetPropagationPolicy_NotFound(t *testing.T) {
-	s := newMockStore()
-	_, err := s.GetPropagationPolicy("tenant-1", "default", "no-such-policy")
-	if !errors.Is(err, ErrNotFound) {
-		t.Fatalf("expected ErrNotFound, got %v", err)
-	}
+func TestGetPropagationPolicy(t *testing.T) {
+	db := newTestDB(t)
+	s := NewGormStore(db)
+
+	require.NoError(t, s.CreatePropagationPolicy(samplePP("t1", "default", "pp-1")))
+
+	got, err := s.GetPropagationPolicy("t1", "default", "pp-1")
+	require.NoError(t, err)
+	assert.Equal(t, "pp-1", got.Name)
+
+	_, err = s.GetPropagationPolicy("t1", "default", "nope")
+	assert.ErrorIs(t, err, ErrNotFound)
+
+	// 多租户隔离：其他租户不可见。
+	_, err = s.GetPropagationPolicy("t2", "default", "pp-1")
+	assert.ErrorIs(t, err, ErrNotFound)
 }
 
-// TestStore_GetPropagationPolicy_TenantIsolation 不同租户不应互相可见。
-func TestStore_GetPropagationPolicy_TenantIsolation(t *testing.T) {
-	s := newMockStore()
-	pp := &model.PropagationPolicy{
-		Name: "policy-iso", Namespace: "default", TenantID: "tenant-1", Spec: "{}",
-	}
-	if err := s.CreatePropagationPolicy(pp); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if _, err := s.GetPropagationPolicy("tenant-2", "default", "policy-iso"); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("expected ErrNotFound for cross-tenant, got %v", err)
-	}
+func TestListPropagationPolicies(t *testing.T) {
+	db := newTestDB(t)
+	s := NewGormStore(db)
+
+	require.NoError(t, s.CreatePropagationPolicy(samplePP("t1", "ns-a", "pp-1")))
+	require.NoError(t, s.CreatePropagationPolicy(samplePP("t1", "ns-a", "pp-2")))
+	require.NoError(t, s.CreatePropagationPolicy(samplePP("t1", "ns-b", "pp-3")))
+	require.NoError(t, s.CreatePropagationPolicy(samplePP("t2", "ns-a", "pp-4")))
+
+	all, total, err := s.ListPropagationPolicies("t1", "", 100, 0)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), total)
+	assert.Len(t, all, 3)
+
+	nsOnly, total, err := s.ListPropagationPolicies("t1", "ns-a", 100, 0)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), total)
+	assert.Len(t, nsOnly, 2)
+
+	// 分页：limit=1 offset=1 → 第二页 1 条。
+	page, total, err := s.ListPropagationPolicies("t1", "", 1, 1)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), total)
+	assert.Len(t, page, 1)
+
+	// 偏移超出范围 → 空结果。
+	empty, total, err := s.ListPropagationPolicies("t1", "", 1, 100)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), total)
+	assert.Empty(t, empty)
 }
 
-// TestStore_ListPropagationPolicies_Success 列表应返回正确数量。
-func TestStore_ListPropagationPolicies_Success(t *testing.T) {
-	s := newMockStore()
-	for i := 0; i < 5; i++ {
-		pp := &model.PropagationPolicy{
-			Name:      "policy-" + string(rune('a'+i)),
-			Namespace: "default", TenantID: "tenant-1", Spec: "{}",
-		}
-		if err := s.CreatePropagationPolicy(pp); err != nil {
-			t.Fatalf("create %d: %v", i, err)
-		}
-	}
-	pps, total, err := s.ListPropagationPolicies("tenant-1", "default", 10, 0)
-	if err != nil {
-		t.Fatalf("list: %v", err)
-	}
-	if total != 5 {
-		t.Fatalf("expected total=5, got %d", total)
-	}
-	if len(pps) != 5 {
-		t.Fatalf("expected 5 items, got %d", len(pps))
-	}
+func TestUpdatePropagationPolicy(t *testing.T) {
+	db := newTestDB(t)
+	s := NewGormStore(db)
+
+	pp := samplePP("t1", "default", "pp-1")
+	require.NoError(t, s.CreatePropagationPolicy(pp))
+
+	pp.Status = `{"state":"ready"}`
+	require.NoError(t, s.UpdatePropagationPolicy(pp))
+
+	got, err := s.GetPropagationPolicy("t1", "default", "pp-1")
+	require.NoError(t, err)
+	assert.Equal(t, `{"state":"ready"}`, got.Status)
 }
 
-// TestStore_ListPropagationPolicies_NamespaceFilter namespace 过滤应生效。
-func TestStore_ListPropagationPolicies_NamespaceFilter(t *testing.T) {
-	s := newMockStore()
-	for _, ns := range []string{"default", "kube-system"} {
-		pp := &model.PropagationPolicy{
-			Name: "p-" + ns, Namespace: ns, TenantID: "tenant-1", Spec: "{}",
-		}
-		if err := s.CreatePropagationPolicy(pp); err != nil {
-			t.Fatalf("create: %v", err)
-		}
-	}
-	pps, total, err := s.ListPropagationPolicies("tenant-1", "kube-system", 10, 0)
-	if err != nil {
-		t.Fatalf("list: %v", err)
-	}
-	if total != 1 {
-		t.Fatalf("expected total=1 for kube-system, got %d", total)
-	}
-	if len(pps) != 1 || pps[0].Namespace != "kube-system" {
-		t.Fatalf("expected 1 kube-system item, got %v", pps)
-	}
-}
+func TestDeletePropagationPolicy(t *testing.T) {
+	db := newTestDB(t)
+	s := NewGormStore(db)
 
-// TestStore_UpdatePropagationPolicy_Success 更新应持久化 spec 变更。
-func TestStore_UpdatePropagationPolicy_Success(t *testing.T) {
-	s := newMockStore()
-	pp := &model.PropagationPolicy{
-		Name: "policy-up", Namespace: "default", TenantID: "tenant-1", Spec: `{"old":true}`,
-	}
-	if err := s.CreatePropagationPolicy(pp); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	pp.Spec = `{"new":true}`
-	if err := s.UpdatePropagationPolicy(pp); err != nil {
-		t.Fatalf("update: %v", err)
-	}
-	got, err := s.GetPropagationPolicy("tenant-1", "default", "policy-up")
-	if err != nil {
-		t.Fatalf("get after update: %v", err)
-	}
-	if got.Spec != `{"new":true}` {
-		t.Fatalf("expected spec={\"new\":true}, got %q", got.Spec)
-	}
-}
+	require.NoError(t, s.CreatePropagationPolicy(samplePP("t1", "default", "pp-1")))
 
-// TestStore_DeletePropagationPolicy_Success 删除后应不可获取。
-func TestStore_DeletePropagationPolicy_Success(t *testing.T) {
-	s := newMockStore()
-	pp := &model.PropagationPolicy{
-		Name: "policy-del", Namespace: "default", TenantID: "tenant-1", Spec: "{}",
-	}
-	if err := s.CreatePropagationPolicy(pp); err != nil {
-		t.Fatalf("create: %v", err)
-	}
-	if err := s.DeletePropagationPolicy("tenant-1", "default", "policy-del"); err != nil {
-		t.Fatalf("delete: %v", err)
-	}
-	if _, err := s.GetPropagationPolicy("tenant-1", "default", "policy-del"); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("expected ErrNotFound after delete, got %v", err)
-	}
-}
+	require.NoError(t, s.DeletePropagationPolicy("t1", "default", "pp-1"))
 
-// TestStore_DeletePropagationPolicy_NotFound 删除不存在的策略应返回 ErrNotFound。
-func TestStore_DeletePropagationPolicy_NotFound(t *testing.T) {
-	s := newMockStore()
-	if err := s.DeletePropagationPolicy("tenant-1", "default", "no-such"); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("expected ErrNotFound, got %v", err)
-	}
+	_, err := s.GetPropagationPolicy("t1", "default", "pp-1")
+	assert.ErrorIs(t, err, ErrNotFound)
+
+	err = s.DeletePropagationPolicy("t1", "default", "pp-1")
+	assert.ErrorIs(t, err, ErrNotFound)
 }

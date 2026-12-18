@@ -27,6 +27,10 @@ type mockStore struct {
 	seq uint
 
 	createPPErr error
+	getPPErr    error
+	listPPErr   error
+	updatePPErr error
+	deletePPErr error
 }
 
 // newTestStore 创建内存 mock 存储用于测试。
@@ -58,6 +62,9 @@ func (m *mockStore) CreatePropagationPolicy(pp *model.PropagationPolicy) error {
 func (m *mockStore) GetPropagationPolicy(tenantID, namespace, name string) (*model.PropagationPolicy, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.getPPErr != nil {
+		return nil, m.getPPErr
+	}
 	k := m.key(tenantID, namespace, name)
 	pp, ok := m.db[k]
 	if !ok {
@@ -70,6 +77,9 @@ func (m *mockStore) GetPropagationPolicy(tenantID, namespace, name string) (*mod
 func (m *mockStore) ListPropagationPolicies(tenantID, namespace string, limit, offset int) ([]model.PropagationPolicy, int64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.listPPErr != nil {
+		return nil, 0, m.listPPErr
+	}
 	var all []model.PropagationPolicy
 	for _, pp := range m.db {
 		if pp.TenantID != tenantID {
@@ -97,6 +107,9 @@ func (m *mockStore) ListPropagationPolicies(tenantID, namespace string, limit, o
 func (m *mockStore) UpdatePropagationPolicy(pp *model.PropagationPolicy) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.updatePPErr != nil {
+		return m.updatePPErr
+	}
 	k := m.key(pp.TenantID, pp.Namespace, pp.Name)
 	if _, ok := m.db[k]; !ok {
 		return store.ErrNotFound
@@ -109,6 +122,9 @@ func (m *mockStore) UpdatePropagationPolicy(pp *model.PropagationPolicy) error {
 func (m *mockStore) DeletePropagationPolicy(tenantID, namespace, name string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.deletePPErr != nil {
+		return m.deletePPErr
+	}
 	k := m.key(tenantID, namespace, name)
 	if _, ok := m.db[k]; !ok {
 		return store.ErrNotFound
