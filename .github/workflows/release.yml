@@ -7,6 +7,16 @@ on:
   push:
     tags:
       - 'v*'
+  # 2026-12-18（台账 #75/#76 续）：手工 dry-run——验证 release.yml 的构建链路（Java reactor /
+  # Go 主包定位 / SBOM 重名三处修复）是否真能产出资产，但**不创建 GitHub Release**。
+  # 用途：在不动 tag、不给仓库留 Release 的前提下实证流水线；tag 推送行为不变。
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只跑构建与 SBOM，不创建 GitHub Release（默认 true）'
+        required: false
+        default: true
+        type: boolean
 
 # 默认权限最小化，按需提升
 # create-github-release 需要 contents: write 以创建 Release 和上传资产
@@ -477,6 +487,9 @@ jobs:
   create-github-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
+    # 2026-12-18：dry-run（workflow_dispatch + inputs.dry_run=true）只验证构建链路，不创建 Release；
+    # tag 推送（push）时 inputs.dry_run 为空 ⇒ 条件为真，照常创建。
+    if: inputs.dry_run != true
     needs:
       - build-frontend
       - build-ske
