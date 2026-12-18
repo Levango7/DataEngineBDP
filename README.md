@@ -47,7 +47,6 @@
 > 自动化测试 / 一条命令可停可回滚 / 有 ≤30 天的真实运行记录。
 > **按此判据当前 `verified_components = 9`**（2026-12-18：encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler；其余 partial = 20、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
 
-
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
 - 当前版本：**2.1.0-RC（已发布）**，基于 v2.0.0 RC（GA 勘误见 releases/v2.0.0/ERRATUM.md）继续生产化加固
 - 代码量（实测，2026-09-26）：后端非测试源码 **223,280 行**（Java 133,567 / Go 21,358 / Python 68,355）+ 前端 `src` **60,233 行**；含测试全量为 Java 207,454 / Python 106,297 行。口径与复现命令见 `scripts/count-source-lines.py`（按行计数，排除 `/src/test/`、`*_test.go`、`/tests/`、`/target/`、`/vendor/`）
