@@ -45,6 +45,9 @@ SQLGW="http://127.0.0.1:18081"
 
 # JWT_SECRET 取自 compose（测试栈一次性密钥，非生产凭据）
 JWT_SECRET="${B4_JWT_SECRET:-it-test-jwt-secret-at-least-32-bytes-long}"
+if [ -n "${B4_JWT_SECRET:-}" ]; then
+  log "⚠️  B4_JWT_SECRET 已被外部环境覆盖（compose 的 JWT_SIGNING_KEY 是固定字面值）：不一致会让所有带 token 的段 401。若出现请对照 docs/e2e/2026-12-18-chain-401-investigation.md"
+fi
 
 docker info >/dev/null 2>&1 || fail "Docker 不可用"
 
@@ -71,6 +74,19 @@ rows: list[tuple[str, str, str, str, bool]] = []  # 段 | 期望 | 实测 | 耗�
 def record(step, expect, actual, ms, ok):
     rows.append((step, expect, actual, f"{ms:.0f}ms", ok))
     print(("  PASS  " if ok else "  FAIL  ") + f"{step}（{actual}）")
+
+DIAG: list[str] = []
+
+def diag(step, body, err=None):
+    """失败诊断：把响应体/异常写进终端与报告（不打印 token）。
+
+    2026-12-18 两次 5/6 只显示「401」看不出是 missing header / invalid token /
+    missing tenant identity —— 这一步补齐响应体，下一次就知道该查哪条路。
+    """
+    snip = (body or "").replace("\n", " ")[:300]
+    line = f"{step}: err={err} body={snip}"
+    DIAG.append(line)
+    print("    ↳ " + line)
 
 def b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
@@ -104,6 +120,8 @@ def http(method, url, body=None, token=None, timeout=15):
 code, body, ms, err = http("GET", ENCAPS + "/api/v1/tenants")
 record("A. encaps-layer 无 token", "401（鉴权生效，非放行）", f"{code}", ms,
        code == 401)
+if code != 401:
+    diag("A", body, err)
 
 # ---- B. 写 → 读回（持久化证据）----
 tenant = f"b4-chain-{int(time.time())}"
@@ -116,17 +134,23 @@ except Exception:
     pass
 record("B1. encaps-layer 创建租户", "201 且返回 id", f"{code} id={created_id}", ms,
        code in (200, 201) and created_id is not None)
+if not (code in (200, 201) and created_id is not None):
+    diag("B1", body, err)
 
 code, body, ms, err = http("GET", ENCAPS + "/api/v1/tenants", token=TOKEN)
 found = tenant in body
 record("B2. encaps-layer 读回该租户", "200 且列表含刚创建的名字", f"{code} 命中={found}", ms,
        code == 200 and found)
+if not (code == 200 and found):
+    diag("B2", body, err)
 
 # ---- C. 跨服务：catalog 元数据 ----
 code, body, ms, err = http("GET", CATALOG + "/api/v1/catalog/databases", token=TOKEN)
 has_page = '"page"' in body or '"pageSize"' in body
 record("C. catalog 列出数据库", "200 且返回分页结构", f"{code} 分页={has_page}", ms,
        code == 200 and has_page)
+if not (code == 200 and has_page):
+    diag("C", body, err)
 
 # ---- D. 跨服务：sql-gateway 引擎 ----
 code, body, ms, err = http("GET", SQLGW + "/api/v1/sql/engines", token=TOKEN)
@@ -137,12 +161,16 @@ except Exception:
     pass
 record("D. sql-gateway 引擎清单", "200 且含 trino", f"{code} {engines}", ms,
        code == 200 and "trino" in engines)
+if not (code == 200 and "trino" in engines):
+    diag("D", body, err)
 
 # ---- E. 真实 SQL 解析（AST，不是探活）----
 code, body, ms, err = http("POST", SQLGW + "/api/v1/sql/parse", {"sql": "SELECT 1"}, TOKEN)
 has_ast = '"statementType"' in body and '"SELECT"' in body
 record("E. sql-gateway 解析 SQL", "200 且返回 AST", f"{code} AST={has_ast}", ms,
        code == 200 and has_ast)
+if not (code == 200 and has_ast):
+    diag("E", body, err)
 
 passed = sum(1 for r in rows if r[4])
 total = len(rows)
@@ -180,6 +208,10 @@ if passed == total:
 else:
     lines.append(f"**未通过**：{passed}/{total} 段达成。\n")
     lines.append("- 失败段见 §1 表中 FAIL 行。")
+if DIAG:
+    lines.append("\n## 4. 失败诊断（响应体片段）\n")
+    for _d in DIAG:
+        lines.append("- " + _d)
 open(report, "w", encoding="utf-8").write("\n".join(lines) + "\n")
 print(f"\n结果：{passed}/{total}")
 sys.exit(0 if passed == total else 1)
