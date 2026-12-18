@@ -2810,8 +2810,10 @@ jobs:
         #   见 docs/KNOWN-FAILURES.md 台账（专用压测泳道待建）。
         if: env.it_skip != 'true' && steps.converge.outputs.converge != 'true'
         working-directory: tests/integration
-        env:
-          # B2-b 方案一：karmada 域已退役，不再追加拉起，无对应 env。
+        # B2-b 方案一：karmada 域已退役，不再追加拉起，无对应 env。
+        # 注意：此处不能留空的 `env:`（只剩注释的 mapping 是 null）——GitHub Actions
+        # 会以 "Invalid workflow file … Unexpected value ''" 拒绝整份 ci.yml，
+        # 导致分支所有 run 0 job 即失败（2026-12-16 dbec95ab 引入，2026-12-18 发现并修）。
         run: |
           echo "运行集成测试（排除需真实 K8s 的 k3s/ 与压测套件 perf/）..."
           python -m pytest -v --tb=short --ignore=k3s --ignore=perf --html=test-report.html --self-contained-html
