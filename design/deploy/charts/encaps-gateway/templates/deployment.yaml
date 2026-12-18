@@ -16,8 +16,8 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
-      # k8s 服务链接注入会把同命名空间 Service 名变成 <SERVICE_NAME>_PORT=tcp://IP:PORT 环境变量；
-      # release 名=chart 名时注入的 <CHART>_PORT 撞 application.yml 的 server.port 占位符 → 启动失败。
+      # k8s 服务链接注入会把同命名空间 Service 名变成 SERVICE_NAME_PORT=tcp://IP:PORT 环境变量；
+      # release 名=chart 名时注入的 CHART_PORT 撞 application.yml 的 server.port 占位符 → 启动失败。
       # 关闭服务链接注入（组件间寻址走 Service DNS / 显式 URL，不依赖这些变量）。
       enableServiceLinks: false
       {{- with .Values.nodeSelector }}

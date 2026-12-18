@@ -36,7 +36,7 @@ spec:
         runAsGroup: {{ .Values.securityContext.runAsGroup }}
         fsGroup: {{ .Values.securityContext.fsGroup }}
       {{- end }}
-      # k8s 会为同命名空间的 Service 向 Pod 注入 <服务名>_PORT=tcp://IP:PORT 形式的链接变量；
+      # k8s 会为同命名空间的 Service 向 Pod 注入 服务名_PORT=tcp://IP:PORT 形式的链接变量；
       # 本服务 application.yml:2 的端口配置项 server.port=${MASTER_DATA_PORT:8088} 恰好同名
       # ⇒ 独立安装（release 名=chart 名）时 Service 名与 chart 名相同，注入的
       # MASTER_DATA_PORT=tcp://10.x.x.x:8088 会被当作端口值解析，监听/启动异常

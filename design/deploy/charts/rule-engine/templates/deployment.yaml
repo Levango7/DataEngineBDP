@@ -17,7 +17,7 @@ spec:
         # ConfigMap 变更时滚动重启
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
-      # k8s 服务链接注入会把同命名空间 Service 名变成 <服务名>_PORT=tcp://IP:PORT 环境变量；
+      # k8s 服务链接注入会把同命名空间 Service 名变成 服务名_PORT=tcp://IP:PORT 环境变量；
       # release 名=chart 名 rule-engine 时注入 RULE_ENGINE_PORT，撞 application.yml 的
       # server.port: ${RULE_ENGINE_PORT:8083} → 启动失败 Invalid value ... for server.port。
       # 关闭服务链接注入（组件间寻址走 Service DNS / 显式 URL，不依赖这些变量）。
