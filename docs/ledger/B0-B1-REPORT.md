@@ -168,6 +168,7 @@ bash scripts/hygiene/prune-branches.sh
 即：**索引 = origin/main，工作区文件 = 旧 HEAD 版本**。这批暂存是"索引比工作区新"，不是新功能。直接提交会在落后 **210 个提交**的父节点上制造一个**准重复提交**，后续合并必然冲突。
 
 **处置**：
+
 - 新建分支 `wip/staged-snapshot-20261214`，把索引原样存为一个提交 `a9543a9d`，**内容零损失、零污染主线**（内容在 origin/main 完整存在，该分支随时可删）；
 - 回到 `feat/llmops-version-register-ui`，`git reset` 清暂存；
 - 验证：`git status --porcelain | wc -l` → **0**；

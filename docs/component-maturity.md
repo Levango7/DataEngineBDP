@@ -8,7 +8,7 @@
 > 划分的，与 B0 判据（可起 / 可验证真实依赖 / 可停 / 有 ≤30 天运行记录）**分母不同**，
 > 两者不可换算。按 B0 判据在 2026-12-14 快照时为 `verified = 0`、`partial = 29`；
 > 最新值以 `docs/STATUS.generated.md` 为准（2026-12-18：verified = 9、partial = 20）。
-
+>
 > 数据引擎大数据平台 `platform/` 全部 **47 个自研组件**（含子模块拆分：governance 3 + finops 3 + karmada 4，矩阵实列 42 条；Java 25 / Go 10 / Python 12，按构建文件 pom.xml / go.mod / pyproject.toml 实测口径）的真实成熟度盘点，用于校正 README、ROADMAP 与发布物料中的能力表述。
 >
 > **更新日期: 2026-09-15** — 5个预存Java编译错误已全部修复（BillSummary/CollectionSchedulerService/NebulaLineageGraphClient/FieldLineageTest/K8sClientService），`mvn package -Dmaven.test.skip=true` 全项目通过。R17-R23共7轮审查修复153个问题，6维度收敛。

@@ -51,12 +51,15 @@
 ## 四、必须如实记录的两件事
 
 ### 4.1 「3 个绿周」无法伪造
+
 B-6 的出口含「并保持 3 个绿周」。这是**时间条件**。本轮只能：
+
 - 落地门禁提升
 - 记录生效提交号作为计时起点
 - 台账保持 **PARTIAL**，阻挡项写明是「时间，不是技术」
 
 ### 4.2 实跑时撞到的两个真实测试缺陷（非本轮范围，已登记）
+
 - `query-api/internal/k3sclient` 的 `TestNewFromKubeconfigErrorNamesTheEnvVar`
   **依赖主机状态**：它只隔离 HOME/USERPROFILE，而当宿主存在 `/root/.kube/config`
   时该用例失败。CI 干净环境会过，但这是 flaky-by-host 的缺陷。
@@ -64,6 +67,7 @@ B-6 的出口含「并保持 3 个绿周」。这是**时间条件**。本轮只
   `test_excel_file` 缺依赖），与覆盖率无关但会阻断全量测试。
 
 ## 五、执行顺序
+
 1. 清 baseline 过期条目（已做）
 2. 改 `scripts/coverage-gate.sh` 与 ci.yml 阈值 + 排除清单
 3. 更新 baseline 数值为实测值

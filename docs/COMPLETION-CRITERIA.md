@@ -48,6 +48,7 @@
 `已验证` `已交付` `已通过` `真实可部署` `RC 就绪` `GA` `端到端跑通` `生产可用`
 
 执行方式：`scripts/check-completion-claims.py --ratchet`
+
 - 统计违规行数，与 `docs/ledger/claims-baseline.json` 比对；
 - **违规数只允许下降**，新增一条即 CI 红；
 - 清理后跑 `--update-baseline` 收紧基线。

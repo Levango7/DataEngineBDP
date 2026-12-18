@@ -6,7 +6,7 @@
 > 其中引用的 `platform/karmada/...` 路径**现已不存在**，请勿据其判断当前可交付能力。
 > 退役依据：台账 #90「裁不装」+ 实测联邦查询运行时强依赖 `karmada-api`（`KARMADA_API` /
 > `depends_on: service_healthy`），单独移除会连带砍掉 P1-16 联邦查询需求。
-
+>
 > 版本：2026-09-11 ｜ 状态：**骨架已交付，真实多集群验证待执行** ｜ 关联文档：[Karmada 控制面 README](../platform/karmada/README.md)、[故障迁移 README](../platform/karmada/failover/README.md)、[联邦查询 README](../platform/karmada/federated-query/README.md)、[PropagationPolicy API](../platform/karmada/karmada-api/README.md)
 
 ## 一、文档目的
