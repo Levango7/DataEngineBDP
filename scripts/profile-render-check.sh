@@ -2,6 +2,8 @@
 # ============================================================
 # v2.1.0-RC 四环境 Profile 快速校验（无需 kind，仅 Helm template）
 # 用于 CI / 本地快速验证 values 无占位符、YAML 合法、Schema 通过
+# 2026-12-19：全量矩阵给 apisix 注入 SMOKE_JWT（B-3 起该 chart 强制 auth.jwtSigningKey）
+# 重试触发点（kind cluster 创建瞬时失败）
 # ============================================================
 set -euo pipefail
 
