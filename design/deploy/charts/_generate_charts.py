@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 批量生成 33 个 Helm Chart 骨架（修复版）。
@@ -178,15 +178,13 @@ CHARTS = [
      "grafana/tempo", "2.6.0", 3200, "monitor", "sq-monitor",
      "tempo,trace,monitor", 1, "0.5", "1Gi", "1", "2Gi"),
 
-    # ===== 部署面补齐类 (4) =====
-    # 台账 #128/#129/#130/#132：四个"有形态、无部署面"的缺口。
-    # 这四行是**手工 chart**（vendored 上游 chart 或自建）的登记行，不是生成器骨架的产物；
+    # ===== 部署面补齐类 (3) =====
+    # 台账 #128/#129/#130/#132：三个"有形态、无部署面"的缺口
+    # （karmada-controlplane 已随 B2-b 退役迁至 design/planned/b2b-karmada-archive，2026-12-18 移除此行）。
+    # 这三行是**手工 chart**（vendored 上游 chart 或自建）的登记行，不是生成器骨架的产物；
     # 登记进表只为让 scripts/check-chart-generator-drift.py 能把"表里的坐标"与
     # "values.yaml 的首个 image 块"钉在一起（防有人跑生成器把坐标改回旧值）。
     # 生成器本身仍禁止对 design/deploy/charts 重跑（见本文件顶部警示）。
-    ("karmada-controlplane", "Karmada 控制面 - 多集群联邦控制面（vendored 上游 chart v1.12.0）", "v1.12.0",
-     "karmada/karmada-controller-manager", "v1.12.0", 443, "infrastructure", "karmada-system",
-     "karmada,multicluster,federation,control-plane", 1, "0.5", "512Mi", "2", "2Gi"),
     ("istio", "Istio 控制面 - Service Mesh 控制面 + 流量治理策略（vendored 上游 1.22.3）", "1.22.3",
      "istio/pilot", "1.22.3", 15010, "infrastructure", "istio-system",
      "istio,service-mesh,mtls,traffic-policy", 1, "1", "2Gi", "2", "4Gi"),
