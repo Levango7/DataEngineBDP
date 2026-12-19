@@ -177,8 +177,10 @@ jobs:
         run: |
           mkdir -p /tmp/doris-pkg /tmp/doris
           cd /tmp/doris-pkg
+          # 2026-12-20：旧 bucket apache-doris-releases 的 ACL 变成匿名无权限（403，2026-12-19 起）→ 本 job 必红。
+          # 官方下载页现在用的是新 bucket apache-doris-downloads（4.1.5 仍在：200 / 4.3GB）。
           curl -sL -C - --max-time 900 -o doris.tar.gz \
-            "https://apache-doris-releases.oss-accelerate.aliyuncs.com/apache-doris-4.1.5-bin-x64.tar.gz"
+            "https://apache-doris-downloads.oss-accelerate.aliyuncs.com/apache-doris-4.1.5-bin-x64.tar.gz"
           echo "size=$(wc -c < doris.tar.gz)"
           cd /tmp/doris
           tar -xzf /tmp/doris-pkg/doris.tar.gz
