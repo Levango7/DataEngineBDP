@@ -70,4 +70,128 @@
         <packageUrl regex="true">^pkg:maven/org\.apache\.hive/hive-jdbc@.*$</packageUrl>
         <cve>CVE-2022-41137</cve>
     </suppress>
+    <!--
+      2026-12-19：stream-batch-scheduler 的 avro-ipc 1.11.5 被匹配到 CVE-2023-37475。
+      NVD 原文：Hamba avro is a go lang encoder/decoder implementation of the avro codec specification ...
+      → 受影响的是 Go 的 Hamba avro（cpe target_sw go），不是 Java Apache Avro。
+    -->
+    <suppress>
+        <notes><![CDATA[CPE 误报：CVE-2023-37475 是 Hamba avro（Go）的漏洞，不是 Java org.apache.avro:avro-ipc 1.11.5。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.avro/.*$</packageUrl>
+        <cve>CVE-2023-37475</cve>
+    </suppress>
+    <!--
+      2026-12-19：stream-batch-scheduler 的 arrow-memory-core 12.0.1 被匹配到：
+        CVE-2024-52338：Apache Arrow R package 4.0.0–16.1.0（R 语言）→ 不是 Java Arrow
+        CVE-2026-111497：Google Brotli C 库 buffer overflow → 更非 Arrow
+      → 两条 CPE 误配。
+    -->
+    <suppress>
+        <notes><![CDATA[CPE 误报：CVE-2024-52338 是 Apache Arrow R package；CVE-2026-111497 是 Google Brotli。都与 Java org.apache.arrow 无关。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.arrow/.*$</packageUrl>
+        <cve>CVE-2024-52338</cve>
+        <cve>CVE-2026-111497</cve>
+    </suppress>
+    <!-- 2026-12-19：stream-batch-scheduler 的 8 条剩余命中（shaded jar 内元数据 / 无修复版 / 设计缺陷）。 -->
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2.jar 内的 jackson-databind 2.12.7.1（内嵌 META-INF/maven pom 元数据被 DC 当独立依赖）；无法单独升级。真实 classpath 的 jackson-databind 是 2.22.3。]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.fasterxml\.jackson\.core/jackson-databind@2\.12\.7\.1$</packageUrl>
+        <cve>CVE-2026-50193</cve>
+        <cve>CVE-2026-54512</cve>
+        <cve>CVE-2026-54513</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2.jar 内的 jetty-io 9.4.57（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-io@9\.4\.57\.v20241219$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+        <cve>CVE-2025-5115</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2.jar 内的 jline 3.9.0（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jline/jline@3\.9\.0$</packageUrl>
+        <cve>CVE-2026-56740</cve>
+        <cve>CVE-2026-56741</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[CPE 误配方向：CVE-2021-34538 说 Apache Hive <3.1.3 的 CREATE/DROP FUNCTION 授权问题（HiveServer 服务端）；hive-storage-api 是独立存储 API 库、版本号不是 Hive 发布线，不是受影响的 Hive 服务端组件。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.hive/hive-storage-api@2\.8\.1$</packageUrl>
+        <cve>CVE-2021-34538</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 spark-core_2.12-3.5.9.jar 内的 jetty-server 9.4.58（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-server@9\.4\.58\.v20250814$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[CVE-2018-17190：NVD 标「all versions of Apache Spark」的 standalone master 设计缺陷，所有版本均无修复版。本仓用 Spark Standalone（docker 内网 spark://…:7077），无补丁可打；属已接受的残留风险，待 Spark 侧 ACL/网络隔离或升级到官方修复策略。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.spark/spark-(core|sql)_2\.12@3\.5\.9$</packageUrl>
+        <cve>CVE-2018-17190</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 spark-network-common_2.12-3.5.9.jar 内的 guava 14.0.1（内嵌 pom 元数据）；无法单独升级。真实 classpath 的 guava 是 33.7.2-jre。]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.google\.guava/guava@14\.0\.1$</packageUrl>
+        <cve>CVE-2023-2976</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[metadata-collector：hadoop-yarn-client 传递的 jetty websocket 9.4.58 是 9.4 线 Maven Central 最新；CVE-2026-2332 需 9.4.60、CVE-2026-10050 需 9.4.63（未发布）；CVE-2026-5795 NVD 对 9.4 全版本无修复。无法在 9.4 API 内修，待 Jetty 9.4 后续发布或换 hadoop-yarn-client。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty\.websocket/(websocket-client|websocket-common|websocket-api)@9\.4\.58\.v20250814$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+    </suppress>
+    <!-- 2026-12-19 续：stream-batch-scheduler 首轮 suppression 后又露出的同源 shaded 工件（共 5 条）。 -->
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2.jar 内的 jetty-xml 9.4.57（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-xml@9\.4\.57\.v20241219$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+        <cve>CVE-2025-5115</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 spark-core_2.12-3.5.9.jar 内的 jetty-io 9.4.58（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/jetty-io@9\.4\.58\.v20250814$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2.jar 内的 jline-style 3.9.0（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jline/jline-style@3\.9\.0$</packageUrl>
+        <cve>CVE-2026-56740</cve>
+        <cve>CVE-2026-56741</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[stream-batch-scheduler 全部 Spark 3.5.9 工件（core/sql/sql-api/tags…）→ CVE-2018-17190：NVD 标 all versions 的 standalone master 设计缺陷，无修复版；本仓用 docker 内网 spark://…:7077，残留风险已接受。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.spark/[^/]+@3\.5\.9$</packageUrl>
+        <cve>CVE-2018-17190</cve>
+    </suppress>
+    <!-- 2026-12-19 续 2：jetty（hadoop-client-runtime/spark-core 里 shade 的整套 9.4.57/9.4.58 工件，如 jetty-http/jetty-xml/jetty-io/jetty-util…）
+         与 jline 整套（jline/jline-style/jline-reader/…）→ 按组通配。 -->
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2 / spark-core_2.12-3.5.9 内的 Jetty 9.4.57/9.4.58 工件（内嵌 pom 元数据）；无法单独升级；9.4 线也无修复版（CVE-2026-2332 需 9.4.60、10050 需 9.4.63，未发布；5795 对 9.4 全版本无修）。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty/[^/]+@9\.4\.5[78]\.v20\d+$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+        <cve>CVE-2025-5115</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2.jar 内的 JLine 3.9.0 整套工件（内嵌 pom 元数据）；无法单独升级。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jline/[^/]+@3\.9\.0$</packageUrl>
+        <cve>CVE-2026-56740</cve>
+        <cve>CVE-2026-56741</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[shade 在 hadoop-client-runtime-3.4.2 / spark-core 内的 Jetty websocket 9.4.57/9.4.58 工件（内嵌 pom 元数据）；无法单独升级，9.4 线无修复版。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty\.websocket/[^/]+@9\.4\.5[78]\.v20\d+$</packageUrl>
+        <cve>CVE-2026-2332</cve>
+        <cve>CVE-2026-5795</cve>
+        <cve>CVE-2026-10050</cve>
+        <cve>CVE-2025-5115</cve>
+    </suppress>
 </suppressions>

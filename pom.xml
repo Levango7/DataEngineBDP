@@ -306,6 +306,18 @@
                 <artifactId>hadoop-mapreduce-client-core</artifactId>
                 <version>3.4.2</version>
             </dependency>
+            <!-- 2026-12-19：stream-batch-scheduler 的 hadoop-client-api/runtime 3.3.4 也命中
+                 CVE-2025-27821 / CVE-2023-26031（及 runtime 内 shade 的一批旧库）→ 统一 3.4.2。 -->
+            <dependency>
+                <groupId>org.apache.hadoop</groupId>
+                <artifactId>hadoop-client-api</artifactId>
+                <version>3.4.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.hadoop</groupId>
+                <artifactId>hadoop-client-runtime</artifactId>
+                <version>3.4.2</version>
+            </dependency>
             <dependency>
                 <groupId>org.jline</groupId>
                 <artifactId>jline</artifactId>
@@ -316,8 +328,9 @@
                    （CVE-2026-2332 9.1 / CVE-2026-5795 / CVE-2026-10050 / CVE-2025-5115；来自 hadoop-yarn-client 3.4.2）
                  · org.eclipse.jetty.ee10:jetty-ee10-servlet/servlets 12.0.34 -> 12.0.39
                    （CVE-2026-10050 8.7 / CVE-2026-10051 7.5；来自 kafka connect-runtime 4.2.1）
-                 · org.apache.flink:flink-shaded-zookeeper-3 3.7.1-17.0 -> 3.8.4-20.0
-                   （CVE-2023-44981 9.1，zookeeper <3.7.2；flink-runtime provided 依赖） -->
+                 · org.apache.flink:flink-shaded-zookeeper-3 3.7.1-17.0 -> 3.8.8-20.1
+                   （先升 3.8.4-20.0 消 CVE-2023-44981 后，又查出 zookeeper 3.8.4 的 5 条 7.4/7.5 CVE：
+                    CVE-2026-24281 / 24308 / 79993 / 59739 / 59969 → 取含 zookeeper 3.8.8 的 shaded 版；flink-runtime provided） -->
             <dependency>
                 <groupId>org.eclipse.jetty.websocket</groupId>
                 <artifactId>websocket-client</artifactId>
@@ -346,7 +359,64 @@
             <dependency>
                 <groupId>org.apache.flink</groupId>
                 <artifactId>flink-shaded-zookeeper-3</artifactId>
-                <version>3.8.4-20.0</version>
+                <version>3.8.8-20.1</version>
+            </dependency>
+            <!-- 2026-12-19 OWASP Dependency-Check 第四批（stream-batch-scheduler 的传递 provided 依赖）：
+                 · org.apache.parquet:* 1.13.1 -> 1.18.2（CVE-2025-46762 7.1；CVE-2026-73334 无修复版另行豁免）
+                 · org.apache.zookeeper:zookeeper(+jute) 3.6.3 -> 3.9.7（CVE-2023-44981 9.1）
+                 · com.google.crypto.tink:tink 1.9.0 -> 1.24.0（CVE-2026-15432 8.2，NVD 无版本区间）
+                 · org.scala-lang.modules:scala-collection-compat_2.12 2.7.0 -> 2.14.0（CVE-2022-36944 9.8，<2.9.0）
+                 （kotlin-stdlib-common 1.9.10 的 CVE-2026-53914 走 stream-batch-scheduler 的 okhttp exclusion：
+                   2.4.x 只发 pom 不发 jar，不能 pin） -->
+            <dependency>
+                <groupId>org.apache.parquet</groupId>
+                <artifactId>parquet-column</artifactId>
+                <version>1.18.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.parquet</groupId>
+                <artifactId>parquet-common</artifactId>
+                <version>1.18.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.parquet</groupId>
+                <artifactId>parquet-encoding</artifactId>
+                <version>1.18.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.parquet</groupId>
+                <artifactId>parquet-hadoop</artifactId>
+                <version>1.18.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.parquet</groupId>
+                <artifactId>parquet-format-structures</artifactId>
+                <version>1.18.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.parquet</groupId>
+                <artifactId>parquet-jackson</artifactId>
+                <version>1.18.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.zookeeper</groupId>
+                <artifactId>zookeeper</artifactId>
+                <version>3.9.7</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.zookeeper</groupId>
+                <artifactId>zookeeper-jute</artifactId>
+                <version>3.9.7</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.crypto.tink</groupId>
+                <artifactId>tink</artifactId>
+                <version>1.24.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.scala-lang.modules</groupId>
+                <artifactId>scala-collection-compat_2.12</artifactId>
+                <version>2.14.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

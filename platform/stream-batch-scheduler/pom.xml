@@ -27,7 +27,8 @@
         <!-- Spark 3.5.0（与 L2.2 批计算详细设计对齐） -->
         <spark.version>3.5.9</spark.version>
         <!-- Flink 1.18.0（与 L2.3 流计算详细设计、T014 Flink CDC 对齐） -->
-        <flink.version>1.20.0</flink.version>
+        <!-- 2026-12-19 OWASP Dependency-Check CVSS≥7：flink 1.20.0→1.20.4（CVE-2026-35194，8.1） -->
+        <flink.version>1.20.4</flink.version>
         <!-- Doris 2.0.0（与 Phase 1 T016 Doris 物化视图对齐） -->
         <doris.version>2.0.0</doris.version>
         <!-- ANTLR 4.13.2：与 sql-gateway Calcite 一致。Spark 3.5.3 传递 antlr4-runtime 4.9.3
@@ -155,6 +156,15 @@
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
             <version>4.12.0</version>
+            <exclusions>
+                <!-- 2026-12-19 OWASP DC：okio 3.6.0 → kotlin-stdlib-common 1.9.10（CVE-2026-53914 9.8）。
+                     kotlin-stdlib-common 2.4.x 只发 pom 不发 jar（2.4.20 jar 404）→ 不能 pin；
+                     排除它，classpath 上已有 kotlin-stdlib 2.4.20（root depMgmt 统一，含 common 类）。 -->
+                <exclusion>
+                    <groupId>org.jetbrains.kotlin</groupId>
+                    <artifactId>kotlin-stdlib-common</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- ===================== 工具库 ===================== -->
