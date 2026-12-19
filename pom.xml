@@ -268,6 +268,28 @@
                 <artifactId>vertx-core</artifactId>
                 <version>5.2.5</version>
             </dependency>
+            <!-- 同一批 CVE（CVE-2026-102462 等）也命中 vertx 同栈其余工件：只 pin core 不够，
+                 fabric8 的 kubernetes-httpclient-vertx 还会带 auth-common / web-client / web-common / uri-template。 -->
+            <dependency>
+                <groupId>io.vertx</groupId>
+                <artifactId>vertx-auth-common</artifactId>
+                <version>5.2.5</version>
+            </dependency>
+            <dependency>
+                <groupId>io.vertx</groupId>
+                <artifactId>vertx-uri-template</artifactId>
+                <version>5.2.5</version>
+            </dependency>
+            <dependency>
+                <groupId>io.vertx</groupId>
+                <artifactId>vertx-web-client</artifactId>
+                <version>5.2.5</version>
+            </dependency>
+            <dependency>
+                <groupId>io.vertx</groupId>
+                <artifactId>vertx-web-common</artifactId>
+                <version>5.2.5</version>
+            </dependency>
             <dependency>
                 <groupId>org.dom4j</groupId>
                 <artifactId>dom4j</artifactId>
@@ -292,6 +314,43 @@
                 <groupId>org.jline</groupId>
                 <artifactId>jline</artifactId>
                 <version>3.30.14</version>
+            </dependency>
+            <!-- 2026-12-19 OWASP Dependency-Check 第三批（metadata-collector / real-time-pipeline）：
+                 · org.eclipse.jetty.websocket:websocket-client/common/api 9.4.57 -> 9.4.58.v20250814
+                   （CVE-2026-2332 9.1 / CVE-2026-5795 / CVE-2026-10050 / CVE-2025-5115；来自 hadoop-yarn-client 3.4.2）
+                 · org.eclipse.jetty.ee10:jetty-ee10-servlet/servlets 12.0.34 -> 12.0.39
+                   （CVE-2026-10050 8.7 / CVE-2026-10051 7.5；来自 kafka connect-runtime 4.2.1）
+                 · org.apache.flink:flink-shaded-zookeeper-3 3.7.1-17.0 -> 3.8.4-20.0
+                   （CVE-2023-44981 9.1，zookeeper <3.7.2；flink-runtime provided 依赖） -->
+            <dependency>
+                <groupId>org.eclipse.jetty.websocket</groupId>
+                <artifactId>websocket-client</artifactId>
+                <version>9.4.58.v20250814</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.jetty.websocket</groupId>
+                <artifactId>websocket-common</artifactId>
+                <version>9.4.58.v20250814</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.jetty.websocket</groupId>
+                <artifactId>websocket-api</artifactId>
+                <version>9.4.58.v20250814</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.jetty.ee10</groupId>
+                <artifactId>jetty-ee10-servlet</artifactId>
+                <version>12.0.39</version>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.jetty.ee10</groupId>
+                <artifactId>jetty-ee10-servlets</artifactId>
+                <version>12.0.39</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.flink</groupId>
+                <artifactId>flink-shaded-zookeeper-3</artifactId>
+                <version>3.8.4-20.0</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

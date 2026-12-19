@@ -23,4 +23,31 @@
         <packageUrl regex="true">^pkg:maven/com\.levango7\.dataenginebdp/sql-gateway@.*$</packageUrl>
         <cve>CVE-2004-0455</cve>
     </suppress>
+    <!--
+      2026-12-19 实测：rule-engine / encaps-layer 等模块的 Java 依赖 io.opentelemetry:opentelemetry-api:1.62.0
+      被 Dependency-Check 匹配到 CVE-2026-54285。
+      NVD 原文：opentelemetry-js is the OpenTelemetry JavaScript Client. Prior to 2.8.0, ...
+      → 受影响的是 npm 的 @opentelemetry/core（opentelemetry-js），CPE 的 target_sw 为 node.js。
+      我们的 Java 工件是 io.opentelemetry:opentelemetry-api（JVM），不是 JS 包，不受该 CVE 影响。
+      证据：NVD CPE = cpe:2.3:a:opentelemetry:opentelemetry:*:*:*:*:node.js:*:*；description 明写
+      "opentelemetry-js ... JavaScript Client"。
+    -->
+    <suppress>
+        <notes><![CDATA[CPE 误配：CVE-2026-54285 影响 opentelemetry-js（Node.js / npm），不是 Java io.opentelemetry:opentelemetry-api。]]></notes>
+        <packageUrl regex="true">^pkg:maven/io\.opentelemetry/opentelemetry-api@.*$</packageUrl>
+        <cve>CVE-2026-54285</cve>
+    </suppress>
+    <!--
+      2026-12-19 实测：real-time-pipeline 的 com.ververica:flink-connector-mysql-cdc:3.0.1 被
+      Dependency-Check 按 artifactId 的 "mysql" 匹配到 cpe:2.3:a:mysql:mysql:3.0.1 → CVE-2017-15945(7.8)。
+      NVD 原文：The installation scripts in the Gentoo dev-db/mysql, dev-db/mariadb, ... packages
+      before 2017-09-29 have chown calls for user-writable directory trees ... → Gentoo 安装脚本漏洞，
+      与 Flink CDC 连接器（Java 库）无关，也不是 MySQL 服务器。
+      证据：NVD CPE = cpe:2.3:a:mysql:mysql:*:r1 / gentoo:linux；description 明确指向 Gentoo dev-db 包。
+    -->
+    <suppress>
+        <notes><![CDATA[CPE 误配：CVE-2017-15945 是 Gentoo dev-db/mysql 安装脚本漏洞，不适用于 com.ververica:flink-connector-mysql-cdc。]]></notes>
+        <packageUrl regex="true">^pkg:maven/com\.ververica/flink-connector-mysql-cdc@.*$</packageUrl>
+        <cve>CVE-2017-15945</cve>
+    </suppress>
 </suppressions>
