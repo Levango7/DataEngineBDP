@@ -20,7 +20,8 @@
     <properties>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <flink.version>1.20.0</flink.version>
+        <!-- 2026-12-19 OWASP Dependency-Check CVSS≥7：flink 1.20.0→1.20.4（CVE-2026-35194，8.1） -->
+        <flink.version>1.20.4</flink.version>
         <flink.cdc.version>3.0.1</flink.cdc.version>
         <iceberg.version>1.12.0</iceberg.version>
         <flink.scope>provided</flink.scope>

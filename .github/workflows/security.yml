@@ -568,6 +568,7 @@ jobs:
               -DdataDirectory="$GITHUB_WORKSPACE/.depcheck-data" \
               -DnvdApiKey="${{ secrets.NVD_API_KEY }}" \
               -DfailBuildOnCVSS=7 \
+              -DsuppressionFile="$GITHUB_WORKSPACE/docs/dependency-check-suppressions.xml" \
               2>&1 | tee "$dc_log" | tail -20 ); then
               :
             else

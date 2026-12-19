@@ -228,6 +228,71 @@
                 <artifactId>fastjson</artifactId>
                 <version>1.2.84</version>
             </dependency>
+            <!-- 2026-12-19 安全修复（OWASP Dependency-Check CVSS≥7，Security 12-18 起新红）：
+                 CVE-2026-53914：「JetBrains Kotlin before 2.4.20 — unsafe deserialization in
+                 build cache metadata」CVSS 9.8，修复版 2.4.20（aliyun 仓 pom 实测 200）。
+                 引入链（rule-engine 本地 dependency-check 实测）：
+                   opentelemetry-exporter-sender-okhttp:1.62.0
+                     -> com.squareup.okhttp3:okhttp-jvm:5.3.2 -> kotlin-stdlib:2.3.21。
+                 全仓集中 pin 到 2.4.20（kotlin 同 2.x 线，API 兼容）。 -->
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-stdlib</artifactId>
+                <version>2.4.20</version>
+            </dependency>
+            <!-- 同一 CVE-2026-53914：jdk7/jdk8 的 stdlib 也要同版本（infra-provider-cloud 的
+                 fabric8 -> kotlin-stdlib-jdk8 -> jdk7 链）。 -->
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-stdlib-jdk7</artifactId>
+                <version>2.4.20</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-stdlib-jdk8</artifactId>
+                <version>2.4.20</version>
+            </dependency>
+            <!-- 2026-12-19 OWASP Dependency-Check（Security 12-18 起新红，CVSS≥7）第二/三批：
+                 · io.vertx:vertx-core 5.2.0 -> 5.2.5
+                   CVE-2026-102462(8.2) 等 14 条（[5.0.0,5.1.10) 等区间；5.2.0 也在列）。
+                   引入链：io.fabric8:kubernetes-httpclient-vertx-5:8.0.0 -> vertx-core。
+                 · org.dom4j:dom4j 2.0.3/1.6.1 -> 2.1.4（CVE-2020-10683，XXE，9.8；修复 2.0.3/2.1.3）。
+                 · com.mysql:mysql-connector-j 9.7.0 / 26.7.0 -> 26.10.0
+                   CVE-2026-60586/60623 影响 9.7.0-9.7.1；CVE-2026-101768 影响 26.7.0。
+                 · org.apache.hadoop:hadoop-mapreduce-client-core 3.4.1 -> 3.4.2（CVE-2025-27821，7.3）
+                 · org.apache.hive:hive-jdbc 4.0.0 -> 4.2.1（CVE-2026-53561，7.4）
+                 · org.jline:jline 3.9.0 -> 3.30.14（CVE-2026-56740/56741，7.5）
+                 以上版本均已在 maven.aliyun.com 的 metadata 确认存在（2026-12-19）。 -->
+            <dependency>
+                <groupId>io.vertx</groupId>
+                <artifactId>vertx-core</artifactId>
+                <version>5.2.5</version>
+            </dependency>
+            <dependency>
+                <groupId>org.dom4j</groupId>
+                <artifactId>dom4j</artifactId>
+                <version>2.1.4</version>
+            </dependency>
+            <dependency>
+                <groupId>com.mysql</groupId>
+                <artifactId>mysql-connector-j</artifactId>
+                <version>26.10.0</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.hadoop</groupId>
+                <artifactId>hadoop-mapreduce-client-core</artifactId>
+                <version>3.4.2</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.hive</groupId>
+                <artifactId>hive-jdbc</artifactId>
+                <version>4.2.1</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jline</groupId>
+                <artifactId>jline</artifactId>
+                <version>3.30.14</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
