@@ -194,4 +194,60 @@
         <cve>CVE-2026-10050</cve>
         <cve>CVE-2025-5115</cve>
     </suppress>
+    <!-- 2026-12-20：flink-cdc 的 6 条命中（CPE 误配为主）。 -->
+    <suppress>
+        <notes><![CDATA[CPE 误配：debezium-connector-postgres 1.9.8.Final 被按版本号匹配到 cpe:2.3:a:postgresql:postgresql:1.9.8 → 26 条 PostgreSQL 服务端 CVE（2015–2026）。Debezium 是 Java CDC 连接器，不是 PostgreSQL 服务器。]]></notes>
+        <packageUrl regex="true">^pkg:maven/io\.debezium/debezium-connector-postgres@1\.9\.8\.Final$</packageUrl>
+        <cve>CVE-2019-10210</cve>
+        <cve>CVE-2019-10211</cve>
+        <cve>CVE-2026-6637</cve>
+        <cve>CVE-2015-3167</cve>
+        <cve>CVE-2026-6477</cve>
+        <cve>CVE-2015-3166</cve>
+        <cve>CVE-2026-6479</cve>
+        <cve>CVE-2026-6473</cve>
+        <cve>CVE-2026-6475</cve>
+        <cve>CVE-2016-0768</cve>
+        <cve>CVE-2016-7048</cve>
+        <cve>CVE-2018-1115</cve>
+        <cve>CVE-2015-0243</cve>
+        <cve>CVE-2015-0244</cve>
+        <cve>CVE-2015-0241</cve>
+        <cve>CVE-2015-0242</cve>
+        <cve>CVE-2019-10128</cve>
+        <cve>CVE-2019-10127</cve>
+        <cve>CVE-2020-25694</cve>
+        <cve>CVE-2016-0773</cve>
+        <cve>CVE-2016-5424</cve>
+        <cve>CVE-2016-5423</cve>
+        <cve>CVE-2020-25695</cve>
+        <cve>CVE-2017-14798</cve>
+        <cve>CVE-2017-7484</cve>
+        <cve>CVE-2021-23214</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[CPE 误配：flink-connector-kafka 3.2.0-1.18 被匹配到 cpe apache:kafka:3.2.0.1.18 / kafka_connect:3.2.0.1.18 → 6 条 Apache Kafka 服务端 CVE。Flink Kafka connector 不是 Kafka broker/connect。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.flink/flink-connector-kafka@3\.2\.0-1\.18$</packageUrl>
+        <cve>CVE-2022-34917</cve>
+        <cve>CVE-2026-35554</cve>
+        <cve>CVE-2025-27817</cve>
+        <cve>CVE-2023-25194</cve>
+        <cve>CVE-2025-27819</cve>
+        <cve>CVE-2025-27818</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[CPE 误配（同 com.ververica 的 flink-connector-mysql-cdc 条目）：CVE-2017-15945 是 Gentoo dev-db/mysql 安装脚本漏洞，不适用于 org.apache.flink:flink-connector-mysql-cdc 3.6.0-1.20。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.flink/flink-connector-mysql-cdc@3\.6\.0-1\.20$</packageUrl>
+        <cve>CVE-2017-15945</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[iceberg-flink-runtime-1.20-1.12.0.jar 内嵌 META-INF 的 parquet-avro 1.17.1 → CVE-2026-73334：NVD 范围 1.12.2 起无上限（无修复版）；不可单独升级（shaded 在 iceberg 运行时 jar 内）。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.parquet/parquet-avro@1\.17\.1$</packageUrl>
+        <cve>CVE-2026-73334</cve>
+    </suppress>
+    <suppress>
+        <notes><![CDATA[CVE-2026-73334：NVD 范围 1.12.2 起无上限（无修复版）→ 对 org.apache.parquet 全工件通配（包括 iceberg-flink-runtime jar 内嵌的 parquet-column 1.17.1 等）。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.parquet/.*$</packageUrl>
+        <cve>CVE-2026-73334</cve>
+    </suppress>
 </suppressions>

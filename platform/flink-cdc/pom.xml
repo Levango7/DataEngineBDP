@@ -39,7 +39,8 @@
         <flink.scope>provided</flink.scope>
         <!-- A1 终段（2026-11-14）：本地仓已实证 iceberg-api 1.12.0 可解析（aliyun 家族在册） -->
         <iceberg.version>1.12.0</iceberg.version>
-        <hadoop.version>3.4.0</hadoop.version>
+        <!-- 2026-12-19 OWASP Dependency-Check CVSS≥7：hadoop 3.4.0→3.4.2（CVE-2025-27821，7.3） -->
+        <hadoop.version>3.4.2</hadoop.version>
     </properties>
 
     <!-- Flink CDC 3.6.0 的 oracle 连接器传递依赖 org.geotools:gt-main（空间类型支持），
