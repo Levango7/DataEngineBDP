@@ -191,6 +191,9 @@ jobs:
           D=/tmp/doris/apache-doris-4.1.5-bin-x64
           sed -i 's/^JAVA_OPTS_FOR_JDK_17=.*/JAVA_OPTS_FOR_JDK_17="-Dfile.encoding=UTF-8 -Djavax.security.auth.useSubjectCredsOnly=false -XX:+UseG1GC -Xmx2048m -Xms1024m --add-opens=java.base\/java.util=ALL-UNNAMED --add-opens=java.base\/java.nio=ALL-UNNAMED --add-opens=java.base\/java.lang=ALL-UNNAMED"/' "$D/fe/conf/fe.conf"
           grep -q "^mem_limit=" "$D/be/conf/be.conf" && sed -i 's/^mem_limit=.*/mem_limit=3221225472/' "$D/be/conf/be.conf" || echo "mem_limit=3221225472" >> "$D/be/conf/be.conf"
+          # 2026-12-20：be.conf 注释写明 storage_root_path 默认 ${DORIS_HOME}/storage，需手工建。
+          # 不建 → BE 被 SHOW BACKENDS 看见但 hdd/ssd disks count={} → CREATE TABLE 报 Failed to find enough backend。
+          mkdir -p "$D/be/storage"
           sudo sysctl -w vm.max_map_count=2000000
           sudo swapoff -a || true
           sudo apt-get install -y -qq mysql-client-core-8.0 >/dev/null 2>&1 || true
