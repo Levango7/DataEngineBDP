@@ -50,4 +50,24 @@
         <packageUrl regex="true">^pkg:maven/com\.ververica/flink-connector-mysql-cdc@.*$</packageUrl>
         <cve>CVE-2017-15945</cve>
     </suppress>
+    <!--
+      2026-12-19：hive-jdbc 4.0.0 的 CVE-2026-53561（7.4，HiveServer2 SAML bearer-token 校验）。
+      修复版 4.2.1 已试过：class file 65（Java 21 编译），本仓 JDK 17 运行直接
+      UnsupportedClassVersionError（HiveMetadataCollectorTest 4 errors，CI Java Build & Test 红）→ 回滚 4.0.0。
+      当前无法在不升 JDK 的前提下修；先做有据豁免，解锁条件：升级 JDK 21 后换 4.2.1 并删本条。
+    -->
+    <suppress>
+        <notes><![CDATA[CVE-2026-53561：hive-jdbc 4.2.1 修复但要求 Java 21（class 65），本仓 JDK 17 无法运行；暂缓豁免，待 JDK 21 升级后解。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.hive/hive-jdbc@.*$</packageUrl>
+        <cve>CVE-2026-53561</cve>
+    </suppress>
+    <!--
+      CVE-2022-41137 的 NVD 范围只到 hive 4.0.0:alpha1（cpeMatch 的 exact 字段），
+      我们的 hive-jdbc 是 4.0.0（非 alpha）→ CPE 误配。
+    -->
+    <suppress>
+        <notes><![CDATA[CPE 误配：CVE-2022-41137 只影响 Apache Hive 4.0.0-alpha1；本仓 hive-jdbc 4.0.0 不在范围。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.hive/hive-jdbc@.*$</packageUrl>
+        <cve>CVE-2022-41137</cve>
+    </suppress>
 </suppressions>

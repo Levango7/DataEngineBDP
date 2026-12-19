@@ -203,6 +203,7 @@ GO_ENGINE_ROOTS = {"r", "router", "engine", "app", "gin", "srv", "server", "mux"
 GO_SERVICE_PREFIXES: dict[str, str] = {
     "/api/v1/ops": "observability/query-api main.go opsGroup（/overview /jobs /alerts /health/overview）",
     "/api/v1/cluster": "observability/query-api main.go clusterGroup（k3s 可用：/overview /nodes /pods /components）",
+    "/api/v1/ai-assistant": "ai-assistant internal/api/handler.go RegisterRoutes（/chat /nl2sql /sessions...）",
 }
 
 

@@ -114,10 +114,9 @@ def test_production_generator_and_configmap_cover_every_exact_prefix(generator) 
     routes, unmapped, conflicts, accepted = generator.build_routes(prefixes, generator.collect_chart_ports())
 
     assert not conflicts
-    assert unmapped == ["/api/v1/propagation-policies", "/api/v1/failover-policies",
-                        "/api/v1/clusters/health", "/api/v1/failover-events",
-                        "/api/finops/v1/billing", "/api/v1/replica-plans",
-                        "/api/v1/mcp/servers", "/api/v1/vector", "/api/v1/audit"]
+    # 2026-12-19：B2-b/B2-c 退役的 vector-engine/karmada 前缀已从 GO_SERVICE_PREFIXES 删除（契约不再
+    #   把 /vector 等报成匹配）→ 原先 9 个 unmapped 里的退役前缀也消失，只剩下面 3 个在册缺口。
+    assert unmapped == ["/api/finops/v1/billing", "/api/v1/mcp/servers", "/api/v1/audit"]
     assert accepted == [
         f"{prefix} —— {generator.ACCEPTED_SHARED_PREFIXES[prefix]}"
         for prefix in sorted(generator.ACCEPTED_SHARED_PREFIXES)
