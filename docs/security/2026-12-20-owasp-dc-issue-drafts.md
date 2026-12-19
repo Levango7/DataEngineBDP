@@ -1,6 +1,6 @@
-# OWASP DC 残留风险 · GitHub Issue 草稿（待创建）
+# OWASP DC 残留风险 · GitHub Issue 草稿（已创建：#1031–#1037）
 
-> 2026-12-20 本机没有可用的 GitHub 写凭据（详见 §为什么还没建），以下 7 条 issue 已拟好，有凭据后可直接创建。
+> 2026-12-20 04:50 已创建（Windows gh，label=security）：R1→#1031、R2→#1032、R3→#1033、R4→#1034、R5→#1035、R6→#1036、R7→#1037。以下为原草稿，保留备查。
 > 对应 `docs/security/2026-12-20-owasp-dc-residual-risks.md` 的 R1–R7。
 
 ## Issue 1（R1）
