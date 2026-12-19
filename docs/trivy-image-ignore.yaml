@@ -132,8 +132,16 @@ vulnerabilities:
   #   apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin ⇒ 两包均升到 2.41-12+deb13u6；
   #   随后 python3 --version = 3.12.16，import ssl/ctypes/threading/sqlite3/socket/asyncio 全通（rc=0）。
   # 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。
+  # ---- 2026-12-20：Debian trixie 半边已消解 ⇒ 按 apt 条目先例窄化为只覆盖 Ubuntu noble 线 ----
+  # 证据（runner 实测）：python:3.12-slim 新构建 digest sha256:83a3d520…（config created 2026-12-19T03:04:49Z）
+  #   tar 与 docker 两侧扫描（--scanners vuln --severity HIGH,CRITICAL --ignore-unfixed，不带 ignorefile）＝各 0 条 / 0 CVE；
+  #   同口径扫旧 digest sha256:5b5fe805… ＝各 11 条 / 5 CVE，其中 CVE-2026-136270 ×2（libc-bin / libc6，
+  #   installed 2.41-12+deb13u5 / fixed 2.41-12+deb13u6）。新构建 dpkg 直读 libc6 / libc-bin = 2.41-12+deb13u6。
+  # Ubuntu noble 线仍承重（maven 基座实扫）：libc-bin / libc6 / locales installed 2.39-0ubuntu8.9 / fixed 2.39-0ubuntu8.13。
+  # 处置：vulnerable_version / fixed_versions 窄化为 Ubuntu 半边（apt 条目同款先例），CVE id 保留在豁免文件里
+  #   （Trivy 豁免按 CVE id 生效，maven 半边仍命中 ⇒ 不可删）。
   - id: CVE-2026-136270
-    statement: "libc-bin / libc6 2.41-12+deb13u5 → 2.41-12+deb13u6（Debian trixie 线，python:3.12-slim 基座引用）；libc-bin / libc6 / locales 2.39-0ubuntu8.9 → 2.39-0ubuntu8.13（Ubuntu noble 线，maven:3.9-eclipse-temurin-17 基座引用）。同一 CVE 跨两条生态线，合并为一条水位（Trivy 豁免按 CVE id 生效，SARIF 无 purl 字段）。出货侧已定向补包：11 个 python 出货运行层的 --only-upgrade 块追加 libc6 libc-bin（本机真容器实测候选 2.41-12+deb13u6，升级后 python3 3.12.16 与 ssl/ctypes/threading/sqlite3/socket/asyncio 导入全通）；maven 侧 22 处引用全为 AS builder 构建期，glibc 不随产物出货，不改码。"
+    statement: "libc-bin / libc6 / locales 2.39-0ubuntu8.9 → 2.39-0ubuntu8.13（Ubuntu noble 线，maven:3.9-eclipse-temurin-17 基座引用）；同一 CVE 的 Debian trixie 半边（python:3.12-slim 基座）已由上游 2026-12-19 自重建消解（现镜像 2.41-12+deb13u6，runner 实测 HIGH/CRITICAL 0 命中），本条只覆盖 Ubuntu 线；maven 侧全为 AS builder 构建期，glibc 不随产物出货"
     expired_at: 2027-01-15
 
   - id: CVE-2026-119373
@@ -148,10 +156,6 @@ vulnerabilities:
 
   - id: CVE-2026-16742
     statement: "libudev1 257.13-1~deb13u1（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libudev1 已至最新可用补丁；容器无 udev 设备管理，利用面窄；风险接受，限期复核"
-    expired_at: 2027-01-15
-
-  - id: CVE-2026-124851
-    statement: "libzstd1 1.5.7+dfsg-1 → 1.5.7+dfsg-1+deb13u1（HIGH），python:3.12-slim 基座引用（trixie，门禁去重后单扫 asset-exchange）；出货侧 --only-upgrade libzstd1 已补至修复版，出货镜像不在受影响区间"
     expired_at: 2027-01-15
 
   # ---- 2026-11-06：alpine:3.20 基座 musl 补丁水位漂移（PR #771 Security run 42297558888 实证）----
@@ -178,19 +182,36 @@ vulnerabilities:
     statement: "maven 3.9-eclipse-temurin-17（jdk-17.0.20.1+1, 2026-09-25）里 Ubuntu noble 的 openssl / libssl3t64 3.0.13-0ubuntu3.15 → 3.0.13-0ubuntu3.16；同线无更新构建 ⇒ 等镜像重建（构建阶段基座，不随产物出货）"
     expired_at: 2027-01-15
 
+  # ---- 2026-12-20：Debian trixie 半边已消解 + Alpine 半边仍承重 ⇒ 本条改为只覆盖 Alpine 线 ----
+  # 本条原记 debian 形态（openssl-provider-legacy 3.5.9-1~deb13u1，fixed_versions=unversioned，「上游无版本级修复线」）；
+  #   2026-12-19 实扫已见 Trivy DB 对同两个 CVE 给出修复线（debian 线 3.5.10-1~deb13u1、alpine 线 3.5.10-r0 与 3.5.9-r2），
+  #   原「unversioned」口径已过期 ⇒ 本条按实测重记为 alpine 形态。
+  # Debian trixie 半边已消解：python:3.12-slim 上游 2026-12-19 自重建（digest sha256:83a3d520…），
+  #   新构建 dpkg 直读 openssl 3.5.10-1~deb13u1，runner 实测该基座 HIGH/CRITICAL 0 命中。
+  # Alpine 半边仍承重：全基座 raw 扫描（run 50509557757 / 工件 17318431948）实测 eclipse-temurin:17-jre-alpine 命中
+  #   libcrypto3 / libssl3 / openssl 3.5.9-r1（CVE-2026-107494 fixed 3.5.10-r0；CVE-2026-124709 libcrypto3 / libssl3 fixed 3.5.9-r2、openssl fixed 3.5.10-r0）。
+  # ⇒ 两个 CVE id 仍必须留在豁免文件里（Trivy 豁免按 CVE id 生效，id-only 语义罩全基座全包形态）。
   - id: CVE-2026-107494
-    statement: "openssl-provider-legacy（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核"
+    statement: "openssl / libcrypto3 / libssl3 3.5.9-r1 → 3.5.10-r0（HIGH），eclipse-temurin:17-jre-alpine 基座引用（Alpine 线）；同一 CVE 的 Debian trixie 半边（python:3.12-slim 基座）已由上游 2026-12-19 自重建消解（现镜像 3.5.10-1~deb13u1，runner 实测 HIGH/CRITICAL 0 命中），本条只覆盖 Alpine 线"
     expired_at: 2027-01-15
   - id: CVE-2026-124709
-    statement: "openssl-provider-legacy（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade openssl 族已至最新可用补丁；应用不加载 legacy provider，利用面窄；风险接受，限期复核"
+    statement: "openssl / libcrypto3 / libssl3 3.5.9-r1 → 3.5.9-r2（HIGH），eclipse-temurin:17-jre-alpine 基座引用（Alpine 线）；同一 CVE 的 Debian trixie 半边（python:3.12-slim 基座）已由上游 2026-12-19 自重建消解（现镜像 3.5.10-1~deb13u1，runner 实测 HIGH/CRITICAL 0 命中），本条只覆盖 Alpine 线"
     expired_at: 2027-01-15
 
   # ---- 2026-12-16：shadow/passwd 新披露 CVE-2026-150246（HIGH），python:3.12-slim 基座引用 ----
   # 现场：PR #1015 head b3349b52 的 Security run 49764591602；artifact trivy-image-reports 16985536601 解出
   #   python 3.12-slim：login.defs / passwd Installed 1:4.17.4-2，Fixed 1:4.17.5-0+deb13u1
   # 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。
+  # ---- 2026-12-20：Debian trixie 半边已消解 ⇒ 按 apt 条目先例窄化为只覆盖 Ubuntu noble 线 ----
+  # 证据（runner 实测）：python:3.12-slim 新构建 digest sha256:83a3d520…（config created 2026-12-19T03:04:49Z）
+  #   tar 与 docker 两侧扫描（--scanners vuln --severity HIGH,CRITICAL --ignore-unfixed，不带 ignorefile）＝各 0 条 / 0 CVE；
+  #   同口径扫旧 digest sha256:5b5fe805… ＝各 11 条 / 5 CVE，其中 CVE-2026-150246 ×2（login.defs / passwd，
+  #   installed 1:4.17.4-2 / fixed 1:4.17.5-0+deb13u1）。新构建 dpkg 直读 login.defs / passwd = 1:4.17.5-0+deb13u1。
+  # Ubuntu noble 线仍承重（maven 基座实扫）：login / passwd installed 1:4.13+dfsg1-4ubuntu3.2 / fixed 1:4.13+dfsg1-4ubuntu3.4。
+  # 处置：包名窄化为 Ubuntu 侧形态（passwd / login），vulnerable_version / fixed_versions 窄化为 Ubuntu 半边
+  #   （apt 条目同款先例），CVE id 保留在豁免文件里（Trivy 豁免按 CVE id 生效，maven 半边仍命中 ⇒ 不可删）。
   - id: CVE-2026-150246
-    statement: "login.defs / passwd 1:4.17.4-2（HIGH），同基座引用；fixed 1:4.17.5-0+deb13u1；出货侧 --only-upgrade login/passwd 可取到修复版；基座引用限期豁免"
+    statement: "passwd / login 1:4.13+dfsg1-4ubuntu3.2 → 1:4.13+dfsg1-4ubuntu3.4（Ubuntu noble 线，maven:3.9-eclipse-temurin-17 基座引用）；同一 CVE 的 Debian trixie 半边（python:3.12-slim 基座）已由上游 2026-12-19 自重建消解（现镜像 1:4.17.5-0+deb13u1，runner 实测 HIGH/CRITICAL 0 命中），本条只覆盖 Ubuntu 线；maven 侧全为 AS builder 构建期，shadow 包不随产物出货"
     expired_at: 2027-01-31
 
   - id: CVE-2026-9538
@@ -399,3 +420,33 @@ vulnerabilities:
 #   出货运行阶段是 nginx:alpine-slim（frontend/Dockerfile:29），只 COPY --from=build /build/dist
 #   ⇒ npm 内置 tar 不随产物出货，与既有 20 条同包同版本同修复线，暴露面不变，仅 CVE 计数 +2。
 # 本机 Trivy 不可用且本地 DB 无这两条 ⇒ 本机复扫自证不可行，闭环交 CI 权威复扫（同 maven ign 旁证先例）。
+
+
+# ==== 2026-12-20：python:3.12-slim 上游自重建带修复版 ⇒ 按机制清出 1 水位 / 1 CVE，另窄化 3 条水位 ====
+# 判据来源：各水位 notes 原文「解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）」。
+# 证据（runner 实测，run 50476111055 / job 155747780683 / 工件 17304883267）：
+#   python:3.12-slim 新构建 digest sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b
+#   （官方 index amd64 子 manifest sha256:c0f2c86b…，annotations created 2026-12-19T02:56:32Z，version 3.12.16-slim-trixie）。
+#   同口径（--scanners vuln --severity HIGH,CRITICAL --ignore-unfixed，不带 ignorefile）：
+#     新构建 tar / docker 两侧 ＝ 各 0 条 / 0 CVE；
+#     旧 digest sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 ＝ 各 11 条 / 5 CVE：
+#       CVE-2026-136270 ×2（libc-bin / libc6）、CVE-2026-107494 ×3（libssl3t64 / openssl / openssl-provider-legacy）、
+#       CVE-2026-124709 ×3（同上三包）、CVE-2026-124851 ×1（libzstd1）、CVE-2026-150246 ×2（login.defs / passwd）。
+#   新构建 dpkg 直读：login.defs / passwd 1:4.17.5-0+deb13u1、libc6 / libc-bin 2.41-12+deb13u6、
+#     libzstd1 1.5.7+dfsg-1+deb13u1、openssl 3.5.10-1~deb13u1。
+# 跨基座清点（run 50509557757 / 工件 17318431948）：按 security.yml「Trivy Image Scan」门禁自身的选源脚本与
+#   FROM 清点范围，对全部 7 个基座做不带 ignorefile 的 raw 扫描（门禁旗标），逐基座命中面见各水位 notes。
+# 删除水位（原文进本段备查）：
+#   · libzstd1@1.5.7+dfsg-1（CVE-2026-124851，expired_at 2027-01-15）——全基座 raw 扫描零命中
+#     （只属 python 线，且 python 线已随上游重建消解）；出货侧 --only-upgrade libzstd1 已补至修复版，出货镜像不在受影响区间。
+# 保留并窄化（同 CVE 跨生态，另一半仍承重 ⇒ CVE id 不能删，按 apt 条目先例窄化为只覆盖仍承重的那半）：
+#   · CVE-2026-136270（libc-bin）⇒ 只覆盖 maven 基座的 Ubuntu noble 线（debian trixie 半边已消解）。
+#   · CVE-2026-150246（passwd / login）⇒ 只覆盖 maven 基座的 Ubuntu noble 线（debian trixie 半边已消解）。
+#   · CVE-2026-107494 / CVE-2026-124709（openssl）⇒ 只覆盖 eclipse-temurin:17-jre-alpine 的 Alpine 线
+#     （debian trixie 半边已消解）；本条原记 debian 形态且 fixed_versions 记 unversioned，
+#     2026-12-19 实扫已见 Trivy DB 给出修复线（alpine 线 3.5.10-r0 与 3.5.9-r2）⇒ 原口径已过期，按实测重记。
+# 未动：util-linux / libacl1 / ncurses-bin / perl-base / libsqlite3-0 / libudev1 这 6 组 unversioned 风险接受水位
+#   （上游无版本级修复线，门禁 --ignore-unfixed 口径下不命中）⇒ 记录保留作风险接受留痕。
+#   另：本批发现新 python 构建上另有 3 个无修复版 HIGH（CVE-2026-154739 / CVE-2026-154740 / CVE-2026-91094，
+#   包为 libsqlite3-0 3.46.1-7+deb13u2 与 dpkg 1.22.22），门禁 --ignore-unfixed 口径下不命中 ⇒ 未登记，
+#   按「新暴露面首次登记」属独立台账专项，待主理人裁定。
