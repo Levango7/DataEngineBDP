@@ -61,4 +61,5 @@ cd platform/<module> && mvn org.owasp:dependency-check-maven:check -DskipTests -
 - `docs/dependency-check-suppressions.xml` — 28 条豁免（本条目的来源）
 - `.github/workflows/security.yml` — Java OWASP Dependency-Check job
 - `docs/security-vuln-triage.md` — Dependabot / Trivy 的 triage 口径（本文是 OWASP DC 的）
+- `docs/security/2026-12-20-owasp-dc-issue-drafts.md` — 7 条待创建 GitHub issue 的草稿（标题/正文/标签）
 - `docs/dependency-vuln-exemptions.yaml` — Dependabot/Trivy 口径豁免账（有 drift 门禁，本文条目**不入**该表）
