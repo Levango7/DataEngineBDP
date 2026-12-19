@@ -83,7 +83,13 @@ set -uo pipefail
 # 故按传输类处理 ⇒ 走既有换源兜底（台账 #93①），不再被判成「代码/依赖类失败」。
 # 只认实测措辞：`application/octet-stream` + `sha256:<hex>` + `not found`；
 # 其它 media-type 未取证，不纳入。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)|unexpected media type application/octet-stream for sha256:[0-9a-f]+: not found'
+#
+# 2026-12-18（第二轮健壮性）：再补几个**无状态码**的网络类签名（`unexpected EOF` /
+# `connection refused` / `no route to host` / DNS 临时失败）与 docker.io 的 OAuth token 端点
+# 429/5xx（`failed to fetch oauth token …: 429`，Docker Build Verify 实证）；POST 也纳入 status 形态。
+# 注意：不能把 `failed to resolve source metadata` 单独当传输类——它同样出现在 404 报文中（内容类），
+# 会让「加速器 HEAD 404 ⇒ 1」的既有判据回归成 2（本批自测已抓到）。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|BUILD_HANG_TIMEOUT|stream error|received from peer|INTERNAL_ERROR|unexpected EOF|connection refused|no route to host|temporary failure in name resolution|failed to fetch oauth token.*(429|5[0-9][0-9])|unexpected status from (HEAD|GET|POST) request to [^ ]*: (5[0-9][0-9]|429|401)|unexpected media type application/octet-stream for sha256:[0-9a-f]+: not found'
 
 # 上游依赖仓库限流签名（Maven Central / npm / PyPI 等**构建期下载依赖**的仓库）。
 #
@@ -357,6 +363,8 @@ main() {
   kind_of() {
     if grep -qE "$UPSTREAM_RATE_LIMIT_PATTERN" "$1" 2>/dev/null; then
       echo rate
+    elif grep -qE "failed to fetch oauth token.*(429|5[0-9][0-9])" "$1" 2>/dev/null; then
+      echo rate
     elif grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$1" 2>/dev/null; then
       echo notfound
     else
@@ -453,6 +461,11 @@ case "${STUB_MODE:-ok}" in
   maven429thenTransport) if [ "$n" -eq 0 ]; then echo "$M429" >&2; else echo "$TLS" >&2; fi; exit 1 ;;
   maven404) echo "$M404" >&2; exit 1 ;;
   maven404once) if [ "$n" -eq 0 ]; then echo "$M404" >&2; exit 1; fi; echo "BUILD OK"; exit 0 ;;
+  transportThen429) if [ "$n" -eq 0 ]; then echo "$TLS" >&2; else echo "$M429" >&2; fi; exit 1 ;;
+  transportThen429once) if [ "$n" -eq 0 ]; then echo "$TLS" >&2; exit 1; elif [ "$n" -eq 1 ]; then echo "$M429" >&2; exit 1; else echo "BUILD OK"; exit 0; fi ;;
+  transportThen404) if [ "$n" -eq 0 ]; then echo "$TLS" >&2; else echo "$M404" >&2; fi; exit 1 ;;
+  transportThenAuth429once) if [ "$n" -eq 0 ]; then echo "$TLS" >&2; exit 1; elif [ "$n" -eq 1 ]; then echo 'ERROR: failed to authorize: failed to fetch oauth token: unexpected status from POST request to https://auth.docker.io/token: 429 Too Many Requests: too many failed login attempts for username' >&2; exit 1; else echo "BUILD OK"; exit 0; fi ;;
+  transportThenAuth429) if [ "$n" -eq 0 ]; then echo "$TLS" >&2; else echo 'ERROR: failed to fetch oauth token: unexpected status from POST request to https://auth.docker.io/token: 429 Too Many Requests' >&2; fi; exit 1 ;;
   code) echo "ERROR: COPY failed: file not found" >&2; exit 1 ;;
   *) exit 1 ;;
 esac
@@ -602,6 +615,39 @@ STUB
   STUB_ARGS_FILE="$tmp/args" STUB_MODE=ok UPSTREAM_RATE_LIMIT_WAIT=-1 \
     bash "$0" "$tmp/stub.sh" --tag t 2>/dev/null
   check "UPSTREAM_RATE_LIMIT_WAIT 非整数 ⇒ 64" 64 $?
+
+  # 2026-12-18（Kind/K3s 实证）：换源重试后仍命中 Maven 429/404——必须进入冷却重试而不是 exit 2
+  rm -f "$tmp/brk"; echo 0 >"$tmp/ct1"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/ct1" STUB_MODE=transportThen429once \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "换源后 429 一次即恢复 ⇒ 0" 0 $?
+  check "换源后 429 冷却路径共 3 次（TLS + 换源 429 + 冷却成功）" 3 "$(cat "$tmp/ct1" 2>/dev/null)"
+  check "冷却仍沿用换源后的 docker.io" "BASE_REGISTRY=docker.io" "$(grep -m1 '^BASE_REGISTRY=' "$tmp/args" 2>/dev/null)"
+
+  rm -f "$tmp/brk"; echo 0 >"$tmp/ct2"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/ct2" STUB_MODE=transportThen429 \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "换源后持续 429 + 冷却=2 ⇒ 3（不冒充基础设施失败）" 3 $?
+  check "换源后持续 429 共 4 次（TLS + 换源 + 2 冷却）" 4 "$(cat "$tmp/ct2" 2>/dev/null)"
+  check "持续 429 耗尽落熔断标记" present "$(present "$tmp/brk")"
+
+  rm -f "$tmp/brk"; echo 0 >"$tmp/ct3"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/ct3" STUB_MODE=transportThen404 \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "换源后持续 404 + 冷却=2 ⇒ 1（依赖类）" 1 $?
+  check "换源后持续 404 共 4 次" 4 "$(cat "$tmp/ct3" 2>/dev/null)"
+
+  rm -f "$tmp/brk"; echo 0 >"$tmp/ct4"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/ct4" STUB_MODE=transportThenAuth429once \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "换源后 docker auth 429 一次即恢复 ⇒ 0" 0 $?
+  check "docker auth 429 冷却路径共 3 次" 3 "$(cat "$tmp/ct4" 2>/dev/null)"
+
+  rm -f "$tmp/brk"; echo 0 >"$tmp/ct5"
+  STUB_ARGS_FILE="$tmp/args" STUB_COUNT_FILE="$tmp/ct5" STUB_MODE=transportThenAuth429 \
+    env "${rl_env[@]}" bash "$0" "$tmp/stub.sh" --build-arg "BASE_REGISTRY=docker.m.daocloud.io" 2>/dev/null
+  check "换源后持续 docker auth 429 ⇒ 3" 3 $?
+  check "持续 docker auth 429 共 4 次" 4 "$(cat "$tmp/ct5" 2>/dev/null)"
 
   # 换源确实生效：stub 记录的参数里 BASE_REGISTRY 应变成 docker.io
   STUB_ARGS_FILE="$tmp/args" STUB_MODE=transport \

@@ -57,7 +57,10 @@ set -uo pipefail
 # sha256:<hex>: not found`（实测原句见 job 154446948252 日志 L615/L627、
 # job 154447463323 日志 L3267/L3279；两处都在**构建**路径，compose 侧属预防性对称扩表）。
 # 只认实测措辞；其它 media-type 未取证，不纳入。
-TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected status from (HEAD|GET) request to [^ ]*: (5[0-9][0-9]|429|401)|unexpected media type application/octet-stream for sha256:[0-9a-f]+: not found'
+# 2026-12-18（第二轮健壮性）：同 build-retry——补无状态码网络签名与 docker.io OAuth token
+# 端点 429/5xx；POST 纳入 status 形态。不把 `failed to resolve source metadata` 单独当传输类
+# （它同样出现在 404 报文里，会把内容类误判成可重试）。
+TRANSPORT_PATTERN='TLS handshake timeout|no such host|context deadline exceeded|i/o timeout|connection reset by peer|TLS handshake failure|Could not transfer artifact|Connection reset|stream error|received from peer|INTERNAL_ERROR|unexpected EOF|connection refused|no route to host|temporary failure in name resolution|failed to fetch oauth token.*(429|5[0-9][0-9])|unexpected status from (HEAD|GET|POST) request to [^ ]*: (5[0-9][0-9]|429|401)|unexpected media type application/octet-stream for sha256:[0-9a-f]+: not found'
 FALLBACK="${BASE_REGISTRY_FALLBACK:-docker.io}"
 ACCEL="${BASE_REGISTRY_ACCEL:-docker.m.daocloud.io}"
 # 上游依赖仓库签名（2026-12-15，见文件头）：429 与「Central 回 404」都属「换源救不了」；
@@ -195,6 +198,8 @@ main() {
   kind_of() {
     if grep -qE "$UPSTREAM_RATE_PATTERN" "$1" 2>/dev/null; then
       echo rate
+    elif grep -qE "failed to fetch oauth token.*(429|5[0-9][0-9])" "$1" 2>/dev/null; then
+      echo rate
     elif grep -qE "$UPSTREAM_NOTFOUND_PATTERN" "$1" 2>/dev/null; then
       echo notfound
     else
@@ -272,6 +277,9 @@ case "${STUB_MODE:-ok}" in
   mediatypeonce) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   mediatypenotfound) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1; else echo 'Error response from daemon: manifest for python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1; fi ;;
   mediatypeandunknown) echo 'ERROR: failed to resolve source metadata for docker.m.daocloud.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: unexpected media type application/octet-stream for sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; echo 'Error response from daemon: manifest for python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016: not found' >&2; exit 1 ;;
+  transportThen429) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'failed to do request: Head "https://docker.m.daocloud.io/v2/library/maven/manifests/3.9-eclipse-temurin-17": net/http: TLS handshake timeout' >&2; else echo 'Non-resolvable parent POM ... status code: 429, reason phrase: Too Many Requests (429)' >&2; fi; exit 1 ;;
+  transportThen429once) n=$(grep -c . "$STUB_ENV_FILE" 2>/dev/null); if [ "$n" -le 1 ]; then echo 'net/http: TLS handshake timeout' >&2; exit 1; elif [ "$n" -eq 2 ]; then echo 'Non-resolvable parent POM ... status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1; else echo "Container started"; exit 0; fi ;;
+  transportThenAuth429once) n=$(grep -c . "$STUB_ENV_FILE" 2>/dev/null); if [ "$n" -le 1 ]; then echo 'net/http: TLS handshake timeout' >&2; exit 1; elif [ "$n" -eq 2 ]; then echo 'ERROR: failed to fetch oauth token: unexpected status from POST request to https://auth.docker.io/token: 429 Too Many Requests' >&2; exit 1; else echo "Container started"; exit 0; fi ;;
   maven429) echo 'Non-resolvable parent POM ... Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1 ;;
   maven429once) if [ "$(grep -c . "$STUB_ENV_FILE" 2>/dev/null)" -le 1 ]; then echo 'Non-resolvable parent POM ... status code: 429, reason phrase: Too Many Requests (429)' >&2; exit 1; fi; echo "Container started"; exit 0 ;;
   maven404) echo 'Non-resolvable parent POM ... (absent): Could not find artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 in central (https://repo.maven.apache.org/maven2)' >&2; exit 1 ;;
@@ -399,6 +407,27 @@ FLAKY
   check "持续 404 + 冷却重试=2 ⇒ 1（依赖类，不冒充限流）" 1 $?
   check "持续 404 确实尝试了 3 次" 3 "$(attempts "$tmp/e10")"
   check "404 耗尽落熔断标记" present "$(present "$tmp/brk")"
+
+  # 9) 2026-12-18：换源重试后仍命中上游 429 / docker auth 429——必须冷却重试而不是 exit 2
+  rm -f "$tmp/brk"; : >"$tmp/e11"; STUB_ENV_FILE="$tmp/e11" STUB_MODE=transportThen429once \
+    UPSTREAM_RATE_LIMIT_RETRIES=2 UPSTREAM_RATE_LIMIT_WAIT=0 UPSTREAM_RATE_LIMIT_BREAKER_FILE="$tmp/brk" \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d 2>/dev/null
+  check "换源后 429 一次即恢复 ⇒ 0" 0 $?
+  check "换源后 429 冷却路径共 3 次（TLS + 换源 429 + 冷却成功）" 3 "$(attempts "$tmp/e11")"
+  check "换源后 429 冷却成功不落熔断标记" absent "$(present "$tmp/brk")"
+
+  rm -f "$tmp/brk"; : >"$tmp/e12"; STUB_ENV_FILE="$tmp/e12" STUB_MODE=transportThen429 \
+    UPSTREAM_RATE_LIMIT_RETRIES=2 UPSTREAM_RATE_LIMIT_WAIT=0 UPSTREAM_RATE_LIMIT_BREAKER_FILE="$tmp/brk" \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d 2>/dev/null
+  check "换源后持续 429 + 冷却=2 ⇒ 3" 3 $?
+  check "换源后持续 429 共 4 次（TLS + 换源 + 2 冷却）" 4 "$(attempts "$tmp/e12")"
+  check "持续 429 耗尽落熔断标记" present "$(present "$tmp/brk")"
+
+  rm -f "$tmp/brk"; : >"$tmp/e13"; STUB_ENV_FILE="$tmp/e13" STUB_MODE=transportThenAuth429once \
+    UPSTREAM_RATE_LIMIT_RETRIES=2 UPSTREAM_RATE_LIMIT_WAIT=0 UPSTREAM_RATE_LIMIT_BREAKER_FILE="$tmp/brk" \
+    BASE_REGISTRY=docker.m.daocloud.io bash "$0" "$tmp/stub.sh" up -d 2>/dev/null
+  check "换源后 docker auth 429 一次即恢复 ⇒ 0" 0 $?
+  check "docker auth 429 冷却路径共 3 次" 3 "$(attempts "$tmp/e13")"
 
   # 7) 无参数 ⇒ 64
   bash "$0" 2>/dev/null
