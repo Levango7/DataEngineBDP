@@ -164,7 +164,8 @@ jobs:
   # 精简栈 = encaps-layer（登录）+ prometheus + 9 个 nightly-extra 服务；
   # 仅按名启动这些服务（及其 depends_on），不跑 Python/其它 Java。
   # 仅非 PR 触发（PR 的稳定子集不需要这些服务，不为其加 ~15 分钟）。
-  # 说明：15 个 spec 已由 #392/#400 改为“**仅 404 才 skip**”⇒ 服务就绪时断言自动生效；
+  # 说明：14 个 spec 已由 #392/#400 改为“**仅 404 才 skip**”⇒ 服务就绪时断言自动生效；
+  #       vector 随退役域移除（2026-12-20；platform/vector-engine 已无，compose 中无该服务）。
   #       本 job 只跑接口级断言（`--grep "返回 200|返回 401"`）——DOM 用例需要
   #       encaps-tenant 等完整基础栈，标准 runner 装不下。
   # ============================================================
@@ -233,14 +234,13 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
-      - name: 运行扩栈相关 15 个 spec 的 API/401 断言（精简栈）
+      - name: 运行扩栈相关 14 个 spec 的 API/401 断言（精简栈）
         working-directory: frontend
-        # 15 个文件的接口级断言（每文件 200 + 401 两例）：8 个第一期为 #395/#392 既有，
-        # 7 个第二期为 #400 新增（本地 14/14 passed，服务在精简栈内真跑）。
+        # 14 个文件的接口级断言（每文件 200 + 401 两例）：7 个第一期为 #395/#392 既有
+        # （vector 随退役域移除，2026-12-20），7 个第二期为 #400 新增（本地 14/14 passed，服务在精简栈内真跑）。
         # DOM 用例不在此跑：需要 encaps-tenant 等完整基础栈，标准 runner 装不下（方案 D）。
         run: |
           npx playwright test \
-            tests/e2e/vector.spec.ts \
             tests/e2e/ai-assistant.spec.ts \
             tests/e2e/cluster-overview.spec.ts \
             tests/e2e/dashboard.spec.ts \

@@ -50,7 +50,7 @@ class TestChain2HealthCheck:
         record_test_result(CHAIN_NAME, "编排引擎健康检查", passed, detail, duration_ms)
         assert passed, detail
 
-    def test_knowledge_engine_health(self, k3s_client, knowledge_engine_url):
+    def test_knowledge_engine_health(self, k3s_client):
         # B2-c：knowledge-engine 已移出 platform/（骨架退役），该链路端点不再存在。
         pytest.skip("knowledge-engine 已退役（B2-c）")
 
@@ -174,17 +174,17 @@ class TestChain2Orchestrator:
 class TestChain2AgentToolCall:
     """Agent 工具调用测试：验证 Agent 可调用知识引擎工具."""
 
-    def test_create_knowledge_space(self, k3s_client, knowledge_engine_url):
+    def test_create_knowledge_space(self, k3s_client):
         # B2-c：knowledge-engine 已移出 platform/（骨架退役），该链路端点不再存在。
         pytest.skip("knowledge-engine 已退役（B2-c）")
 
     _space_name: str = ""
 
-    def test_extract_knowledge(self, k3s_client, knowledge_engine_url):
+    def test_extract_knowledge(self, k3s_client):
         # B2-c：knowledge-engine 已移出 platform/（骨架退役），该链路端点不再存在。
         pytest.skip("knowledge-engine 已退役（B2-c）")
 
-    def test_list_spaces(self, k3s_client, knowledge_engine_url):
+    def test_list_spaces(self, k3s_client):
         # B2-c：knowledge-engine 已移出 platform/（骨架退役），该链路端点不再存在。
         pytest.skip("knowledge-engine 已退役（B2-c）")
 
@@ -196,7 +196,7 @@ class TestChain2EndToEnd:
     """端到端：编排引擎协调多个 Agent 工具调用."""
 
     def test_orchestrate_agent_tools(
-        self, k3s_client, infra_orchestrator_url, knowledge_engine_url
+        self, k3s_client, infra_orchestrator_url
     ):
         # B2-c：knowledge-engine 已移出 platform/（骨架退役），该链路端点不再存在。
         pytest.skip("knowledge-engine 已退役（B2-c）")

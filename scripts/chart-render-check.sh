@@ -41,6 +41,9 @@ for cf in $(find design/deploy/charts platform/industry-templates/charts -name C
   extra_args=()
   case "$name" in
     catalog)                extra_args=(--set "auth.jwtSigningKey=${SMOKE_JWT}") ;;
+    # 2026-12-20：apisix chart 的 configmap-routes 模板也改成 required auth.jwtSigningKey
+    #（fail-closed，防默认密钥）→ 冒烟渲染同 catalog 注入占位值。
+    apisix)                 extra_args=(--set "auth.jwtSigningKey=${SMOKE_JWT}") ;;
     dataenginebdp-umbrella) extra_args=(--set "catalog.auth.jwtSigningKey=${SMOKE_JWT}") ;;
     # nacos chart 含安全 fail-fast：auth.enabled=true 且 auth.tokenSecretKey 为空时拒绝渲染
     # （生产语义正确）。冒烟渲染需注入 ≥32 字符测试值，与 catalog JWT 同模式。
