@@ -13,7 +13,7 @@
 # ── Stage 1: builder ────────────────────────────────────────────
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
-FROM ${BASE_REGISTRY}/library/python:3.12-slim AS builder
+FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b AS builder
 WORKDIR /build
 COPY requirements.txt .
 # 装到 /install（便于 runtime 阶段精确拷贝，不含 pip/setuptools 等工具）
@@ -63,7 +63,7 @@ RUN set -eux; \
     echo ">>> 运行时依赖安装完成（实耗 $(( $(date +%s) - PY_DEPS_START_TS ))s，墙钟上限 ${PY_DEPS_INSTALL_TIMEOUT_SECONDS}s）"
 
 # ── Stage 2: runtime ────────────────────────────────────────────
-FROM ${BASE_REGISTRY}/library/python:3.12-slim AS runtime
+FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b AS runtime
 WORKDIR /app
 
 # 定向补包（台账 #115，承 #74/#98 C-1 口径）：同 asset-exchange——python:3.12-slim 浮动 tag
