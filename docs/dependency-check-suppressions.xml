@@ -250,4 +250,9 @@
         <packageUrl regex="true">^pkg:maven/org\.apache\.parquet/.*$</packageUrl>
         <cve>CVE-2026-73334</cve>
     </suppress>
+    <suppress>
+        <notes><![CDATA[RetireJS：swagger-ui webjar 5.32.14 内嵌 DOMPurify 3.4.13 → 已升 webjar 5.36.0 → DOMPurify 3.4.17（修 116803/116804）。CVE-2026-144292 需 DOMPurify 3.5.0，但 swagger-ui 最新 5.36.0 仍带 3.4.17（无修复版可升）；且 prod profile 已关 springdoc.api-docs/swagger-ui 端点（application-prod.yml），dev 才可达。]]></notes>
+        <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+        <cve>CVE-2026-144292</cve>
+    </suppress>
 </suppressions>
