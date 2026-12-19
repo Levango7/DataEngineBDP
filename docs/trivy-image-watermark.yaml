@@ -527,3 +527,20 @@ watermarks:
     cves:
       - id: CVE-2026-119586
         statement: 'sqlite-libs 3.53.4-r0（HIGH），同基座引用；fixed 3.54.1-r1；出货侧 apk upgrade 已追加；基座引用限期豁免'
+  - package: 'busybox / busybox-binsh / ssl_client'
+    ecosystem: 'alpine'
+    vulnerable_version: '1.38.0-r9, 1.37.0-r31'
+    fixed_versions:
+      - '1.38.0-r12'
+      - '1.37.0-r35'
+    expired_at: '2027-01-31'
+    statement: 'busybox / busybox-binsh / ssl_client 1.38.0-r9 → 1.38.0-r12（Alpine，golang:1.26-alpine 与 node:24-alpine 基座引用）；busybox / busybox-binsh / ssl_client 1.37.0-r31 → 1.37.0-r35（Alpine，nginx:alpine-slim 与 eclipse-temurin:17-jre-alpine 基座引用）。同一 CVE-2026-124747 HIGH 跨 alpine 两条包版本线，合并为一条水位（Trivy 豁免按 CVE id 生效）。'
+    notes:
+      - '# ---- 2026-12-19：busybox 新披露 CVE-2026-124747（HIGH），4 个 alpine 基座两条版本线命中 ----'
+      - '# 现场：本地 trivy 0.76 用 12-18 DB 复扫（trivy image --skip-db-update --pkg-types os，--ignorefile 现账）'
+      - '#   golang:1.26-alpine / node:24-alpine：busybox / busybox-binsh / ssl_client Installed 1.38.0-r9，Fixed 1.38.0-r12'
+      - '#   nginx:alpine-slim / eclipse-temurin:17-jre-alpine：busybox / busybox-binsh / ssl_client Installed 1.37.0-r31，Fixed 1.37.0-r35'
+      - '# 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。'
+    cves:
+      - id: CVE-2026-124747
+        statement: 'busybox / busybox-binsh / ssl_client 1.38.0-r9 → 1.38.0-r12（golang:1.26-alpine、node:24-alpine）；1.37.0-r31 → 1.37.0-r35（nginx:alpine-slim、eclipse-temurin:17-jre-alpine）；CVE-2026-124747 HIGH，同 CVE 合并水位'
