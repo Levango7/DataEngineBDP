@@ -307,3 +307,4 @@ vulnerabilities:
 - `scripts/trivy-sarif-report.py` — SARIF 渲染与门禁脚本
 - `docs/trivy-image-ignore.yaml` — 镜像 CVE 豁免账（模板参考）
 - `SECURITY.md` — 安全政策与报告流程
+- [`docs/security/2026-12-20-owasp-dc-residual-risks.md`](security/2026-12-20-owasp-dc-residual-risks.md) — OWASP Dependency-Check 豁免与残留风险（2026-12-18→20 批次，解锁条件/复核）

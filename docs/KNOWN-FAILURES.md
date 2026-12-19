@@ -35,3 +35,7 @@
 - `scripts/check-ledger-budget.py` —— 预算校验
 - `scripts/check-completion-claims.py --ratchet` —— 无证据断言棘轮
 - `scripts/gen-status.py --check` —— 组件状态一致性
+
+## 其它安全记录
+
+- [`docs/security/2026-12-20-owasp-dc-residual-risks.md`](security/2026-12-20-owasp-dc-residual-risks.md) —— OWASP Dependency-Check 豁免与残留风险（2026-12-18→20 批次；7 项接受风险 + CPE 误报清单 + 解锁条件）
