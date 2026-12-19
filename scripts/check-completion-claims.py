@@ -79,6 +79,9 @@ FENCE = re.compile(r"^\s*(```|~~~)")
 
 def fingerprint(rel: str, line: str) -> str:
     norm = re.sub(r"\s+", " ", line.strip())
+    # 核实依据：sha1 只作「完成度宣称」文本行的去重指纹（与 baseline.fingerprints 对齐），不用于签名/口令等安全用途；
+    # 换算法会作废已存 baseline（棘轮对比），故沿用并就地豁免。
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
     return hashlib.sha1(f"{rel}::{norm}".encode("utf-8")).hexdigest()[:16]
 
 

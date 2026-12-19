@@ -9,6 +9,8 @@
 from __future__ import annotations
 
 import sys
+# 核实依据：只解析本地 jacoco.xml（CI 构建产物，路径由 ROOT.glob 在仓库内固定），非外部输入。
+# nosemgrep: python.lang.security.use-defused-xml.use-defused-xml
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -17,6 +19,8 @@ ROOT = Path("/mnt/f/Nexus/DataEngineBDP")
 
 def counters(report: Path) -> dict[str, tuple[int, int]]:
     """返回 {TYPE: (covered, missed)}，取自 report 根级 counter。"""
+    # 核实依据：report 由 CI 构建生成（本地 target/site/jacoco/jacoco.xml），非外部输入；不解析外部实体。
+    # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse
     root = ET.parse(report).getroot()
     out: dict[str, tuple[int, int]] = {}
     for c in root.findall("counter"):

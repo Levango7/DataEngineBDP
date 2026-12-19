@@ -58,6 +58,8 @@ def get(uri: str, token: str | None = None) -> int:
     if token:
         req.add_header("Authorization", "Bearer " + token)
     try:
+        # 核实依据：URL=BASE+uri；BASE 来自 b3-verify 本地配置（验证者可控），uri 为脚本内写死的 /v1 路径，非终端用户输入；仅本机验证脚本。
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status
     except urllib.error.HTTPError as e:
@@ -70,6 +72,8 @@ def post(uri: str) -> int:
     """B1：AK/SK 调用为 POST，且不经网关 jwt-auth（应用层 X-API-Key 鉴权）。"""
     req = urllib.request.Request(BASE + uri, data=b"{}", method="POST")
     try:
+        # 核实依据：同 get()：URL=BASE+uri，BASE 为 b3-verify 本地配置，uri 为脚本内常量，非终端用户输入。
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status
     except urllib.error.HTTPError as e:

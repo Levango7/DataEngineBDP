@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 import sys
 import tempfile
+# 核实依据：只解析仓库自带的 pom.xml（SCM 内可信文件，非外部输入；本脚本不做网络/用户上传解析）。
+# nosemgrep: python.lang.security.use-defused-xml.use-defused-xml
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -29,6 +31,8 @@ COMPOSE = REPO / "tests" / "integration" / "docker-compose.yml"
 
 def pom_modules(pom: Path) -> list[str]:
     """返回 <modules><module> 的目录（相对 pom 所在目录，POSIX 形式）。"""
+    # 核实依据：pom 为仓库工作区内的受版本控制文件（可信），仅读 <module> 文本，不解析外部实体。
+    # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse
     root = ET.parse(pom).getroot()
     # 去掉 Maven 命名空间，兼容有无 ns 两种写法
     def local(tag: str) -> str:
