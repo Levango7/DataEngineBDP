@@ -15,10 +15,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 向 main 分支发起 PR 时触发
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 支持手动触发（便于按需验证 SonarCloud 配置）
   workflow_dispatch:
 

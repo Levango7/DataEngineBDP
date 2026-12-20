@@ -13,9 +13,13 @@ on:
       - main
     tags:
       - 'v*'
+    paths-ignore:
+      - 'docs/**'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 手动触发：支持指定组件列表与是否推送/签名
   workflow_dispatch:
     inputs:

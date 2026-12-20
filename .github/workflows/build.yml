@@ -12,6 +12,8 @@ on:
       - 'release/**'
     tags:
       - 'v*'  # T-10: 合并自 multi-arch-build.yml，打 tag 时触发多架构构建
+    paths-ignore:
+      - 'docs/**'
   # 支持手动触发，便于按需重建镜像
   workflow_dispatch:
     inputs:

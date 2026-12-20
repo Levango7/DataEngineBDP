@@ -8,10 +8,14 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 向 main 分支发起 PR 时触发
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 每周一 02:00 UTC 定时执行全量扫描
   schedule:
     - cron: '0 2 * * 1'

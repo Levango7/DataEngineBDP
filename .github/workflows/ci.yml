@@ -25,10 +25,15 @@ on:
       - 'release/**'
     tags:
       - 'v*'  # 打标签时自动触发 CI（版本发布门禁）
+    # 2026-12-20：docs-only 变更不触发重型 CI（省账号吞吐；文档门禁本地/其他 job 有）。
+    paths-ignore:
+      - 'docs/**'
   # 向 main 分支发起 PR 时触发
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 每日凌晨2点定时触发（主要用于性能压测，非每次 PR 触发）
   schedule:
     - cron: '0 2 * * *'

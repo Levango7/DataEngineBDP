@@ -8,9 +8,13 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
   # 每周二 02:00 UTC 全量安全扫描 + 每周三 03:00 UTC（合并自 security-scan.yml）
   schedule:
     - cron: '0 2 * * 2'
