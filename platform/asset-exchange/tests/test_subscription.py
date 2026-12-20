@@ -206,7 +206,10 @@ class TestApproverIdentityFromToken:
         c = jwt_client(monkeypatch, app)
         aid = _list_asset(c, name="approver-identity-asset", headers=_admin_headers())
         sid = _subscribe(c, aid, subscriber_id="tenant-b", headers=_admin_headers())
-        forger = make_token(sub="attacker", tenant="tenant-b", role="user")
+        # 2026-12-21：审批门禁收紧为资产所属租户提供方或 admin（require_asset_owner），
+        # 本用例改由资产所属租户 tenant-A 的普通用户（非 admin）审批，仍只验证
+        # 「approverId 取 token 身份、不采信请求体自报」。
+        forger = make_token(sub="attacker", tenant="tenant-A", role="user")
         resp = c.post(
             f"/api/v1/asset-subscriptions/{sid}/approve",
             json={"action": "approve", "approverId": "platform-admin"},

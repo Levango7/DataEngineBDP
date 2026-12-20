@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
+from openapi_catalog.api.jwt_auth import AuthContext, getAuthContext
 from openapi_catalog.api.routers.deps import get_registry, status_for_error
 from openapi_catalog.models import (
     APISubscription,
@@ -22,6 +23,24 @@ from openapi_catalog.repositories import CatalogError
 from openapi_catalog.services.registry import ServiceRegistry
 
 router = APIRouter(prefix="/apis", tags=["subscriptions"])
+
+
+async def _require_subscription_manager(
+    registry: ServiceRegistry,
+    subscription_id: str,
+    ctx: AuthContext,
+) -> APISubscription:
+    """订阅管理面对象级授权（2026-12-21，Mimosa business-logic 二轮复核）.
+
+    审批 / 暂停 / 恢复 / 吊销只允许订阅所属 API 的提供方租户或 admin。
+    此前这些 handler 不接收 AuthContext、也不校验角色，任何持合法 JWT 的租户
+    都能审批（并拿到响应里的 AK/SK）或停用他人的订阅。
+    """
+    sub = await registry.subscriptionService.get_subscription(subscription_id)
+    api = await registry.apiRegistryService.get_api(sub.apiId)
+    if ctx.role != "admin" and api.providerTenantId != ctx.tenantId:
+        raise HTTPException(status_code=403, detail="无权管理此订阅")
+    return sub
 
 
 @router.post(
@@ -133,9 +152,11 @@ async def approve_subscription(
     subscription_id: str,
     req: ApproveRequest,
     registry: ServiceRegistry = Depends(get_registry),
+    ctx: AuthContext = Depends(getAuthContext),
 ) -> APISubscription:
-    """审批订阅申请（通过则发放 AK/SK）."""
+    """审批订阅申请（通过则发放 AK/SK）；仅 API 提供方租户或 admin."""
     try:
+        await _require_subscription_manager(registry, subscription_id, ctx)
         sub = await registry.subscriptionService.approve_subscription(subscription_id, req)
         # 配置订阅级限流
         if sub.grantedQuota > 0:
@@ -153,9 +174,11 @@ async def approve_subscription(
 async def suspend_subscription(
     subscription_id: str,
     registry: ServiceRegistry = Depends(get_registry),
+    ctx: AuthContext = Depends(getAuthContext),
 ) -> APISubscription:
-    """暂停订阅."""
+    """暂停订阅（仅 API 提供方租户或 admin）."""
     try:
+        await _require_subscription_manager(registry, subscription_id, ctx)
         return await registry.subscriptionService.suspend_subscription(subscription_id)
     except CatalogError as exc:
         raise HTTPException(status_code=status_for_error(exc), detail=str(exc))
@@ -169,9 +192,11 @@ async def suspend_subscription(
 async def resume_subscription(
     subscription_id: str,
     registry: ServiceRegistry = Depends(get_registry),
+    ctx: AuthContext = Depends(getAuthContext),
 ) -> APISubscription:
-    """恢复订阅."""
+    """恢复订阅（仅 API 提供方租户或 admin）."""
     try:
+        await _require_subscription_manager(registry, subscription_id, ctx)
         return await registry.subscriptionService.resume_subscription(subscription_id)
     except CatalogError as exc:
         raise HTTPException(status_code=status_for_error(exc), detail=str(exc))
@@ -185,9 +210,11 @@ async def resume_subscription(
 async def revoke_subscription(
     subscription_id: str,
     registry: ServiceRegistry = Depends(get_registry),
+    ctx: AuthContext = Depends(getAuthContext),
 ) -> APISubscription:
-    """吊销订阅（清空 AK/SK）."""
+    """吊销订阅（清空 AK/SK）；仅 API 提供方租户或 admin."""
     try:
+        await _require_subscription_manager(registry, subscription_id, ctx)
         return await registry.subscriptionService.revoke_subscription(subscription_id)
     except CatalogError as exc:
         raise HTTPException(status_code=status_for_error(exc), detail=str(exc))

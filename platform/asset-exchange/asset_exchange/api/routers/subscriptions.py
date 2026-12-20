@@ -23,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 
 from asset_exchange.api.jwt_auth import AuthContext, getAuthContext, requireAdmin
-from asset_exchange.api.routers.deps import get_registry, status_for_error
+from asset_exchange.api.routers.deps import get_registry, require_asset_owner, status_for_error
 from asset_exchange.models.base import AuditAction, SubscriptionStatus
 from asset_exchange.models.billing import BillingRecord
 from asset_exchange.models.delivery import (
@@ -116,8 +116,15 @@ async def approve_subscription(
     registry: ServiceRegistry = Depends(get_registry),
     ctx: AuthContext = Depends(getAuthContext),
 ) -> Subscription:
-    """审批订阅（通过或驳回）. 审批人身份一律取 JWT（approverId 自报不再采信）."""
+    """审批订阅（通过或驳回）. 审批人身份一律取 JWT（approverId 自报不再采信）.
+
+    对象级授权（2026-12-21，Mimosa business-logic 二轮复核）：审批/驳回只允许
+    资产所属租户（提供方）或 admin（`require_asset_owner`）；此前只挂
+    `getAuthContext`，任意持合法 JWT 的租户都能审批/驳回他人资产订阅。
+    """
     try:
+        sub = await registry.subscriptionService.get_subscription(subscription_id)
+        await require_asset_owner(registry, sub.assetId, ctx)
         if req.action == "approve":
             result = await registry.subscriptionService.approve(subscription_id, ctx.userId)
         elif req.action == "reject":
