@@ -551,7 +551,12 @@ jobs:
 
       - name: 启动 etcd + Milvus + vector-engine（真 Milvus 栈）
         working-directory: tests/integration
-        run: docker compose -f docker-compose.vector-milvus.yml up -d --build
+        run: |
+          if ! bash "$GITHUB_WORKSPACE/scripts/compose-retry.sh" docker compose -f docker-compose.vector-milvus.yml up -d --build; then
+            echo "::error::vector-milvus 栈启动失败（compose-retry 后仍失败）"
+            docker compose -f docker-compose.vector-milvus.yml ps -a || true
+            exit 1
+          fi
 
       - name: 等待 vector-engine 健康
         run: |
