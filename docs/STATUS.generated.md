@@ -7,15 +7,15 @@
 
 | state | 组件数 | 含义 |
 |---|---|---|
-| verified | 9 | 四条判据全真且证据 ≤30 天 |
+| verified | 10 | 四条判据全真且证据 ≤30 天 |
 | partial | 20 | 至少可起或可对真实依赖验证 |
-| skeleton | 5 | 代码/接口在，主链路未闭环 |
+| skeleton | 4 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**198,998** 行；其中 verified 部分 **94,109** 行（占 47.3%）。
+- 非测试源码合计：**198,998** 行；其中 verified 部分 **96,962** 行（占 48.7%）。
 
-## verified（9）
+## verified（10）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -28,6 +28,7 @@
 | `rule-engine` | java | 12,336 | rule-engine | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天） |
 | `sql-gateway` | java | 31,171 | sql-gateway | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天） |
 | `stream-batch-scheduler` | java | 5,896 | stream-batch-scheduler | ✓/✓/✓/✓ | Flink/Spark 真实提交仅自评；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
+| `vector-engine` | go | 2,853 | vector-engine | ✓/✓/✓/✓ | 2026-12-21 按 B0 判据转 verified：c1-c4 全真；真 Milvus 证据 docs/e2e/2026-12-20-vector-engine-milvus-verify.md + nightly vector-milvus-e2e（≤30 天）；mock 仅默认集成栈 |
 
 ## partial（20）
 
@@ -54,7 +55,7 @@
 | `storage-io` | java | 1,042 | storage-io | ·/✓/·/· | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
 | `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |
 
-## skeleton（5）
+## skeleton（4）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -62,7 +63,6 @@
 | `industry-templates` | python | 9,952 | industry-templates | ✓/·/✓/· | 模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用 |
 | `master-data` | java | 1,168 | master-data | ·/·/·/· | 模型定义/记录 CRUD；审批流与分发未做 |
 | `operations-api` | python | 852 | operations-api | ·/·/·/· | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
-| `vector-engine` | go | 2,853 | vector-engine | ✓/·/✓/· | compose 在册但真实实现需专用构建产物 |
 
 ## planned（3）
 

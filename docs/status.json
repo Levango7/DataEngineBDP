@@ -33,8 +33,7 @@
       "data-standard",
       "industry-templates",
       "master-data",
-      "operations-api",
-      "vector-engine"
+      "operations-api"
     ],
     "verified": [
       "asset-exchange",
@@ -45,17 +44,18 @@
       "open-api-catalog",
       "rule-engine",
       "sql-gateway",
-      "stream-batch-scheduler"
+      "stream-batch-scheduler",
+      "vector-engine"
     ]
   },
   "counts": {
     "dormant": 0,
     "partial": 20,
     "planned": 3,
-    "skeleton": 5,
-    "verified": 9
+    "skeleton": 4,
+    "verified": 10
   },
   "criteria_version": "B0-v1",
   "loc_total": 198998,
-  "verified_loc": 94109
+  "verified_loc": 96962
 }

@@ -489,16 +489,19 @@ components:
     lang: go
     loc: 2853
     chart: vector-engine
-    state: skeleton
+    state: verified
     c1_up: true
-    c2_real_dep: false
+    c2_real_dep: true
     c3_down: true
-    c4_recent_run: false
+    c4_recent_run: true
+    verified_at: "2026-12-21"
     evidence:
       - tests: 117（func Test）
       - compose: tests/integration/docker-compose.yml
       - build_tag: 真实 Milvus 需 -tags milvus_enabled；未启用即 fail-fast
-    notes: "compose 在册但真实实现需专用构建产物"
+      - e2e: docs/e2e/2026-12-20-vector-engine-milvus-verify.md（2026-12-20 真 Milvus：建集合→插 3→search 200→stats=3；并发 200 条/8 并发、16x40 并发检索、重启持久化）
+      - nightly: nightly-e2e.yml vector-milvus-e2e（2026-12-20 run 50651902204 success；etcd + S3 + Milvus v2.4.0 + vector-engine）
+    notes: "2026-12-21 按 B0 判据转 verified：c1-c4 全真；真 Milvus 证据 docs/e2e/2026-12-20-vector-engine-milvus-verify.md + nightly vector-milvus-e2e（≤30 天）；mock 仅默认集成栈"
   industry-templates:
     lang: python
     loc: 9952
