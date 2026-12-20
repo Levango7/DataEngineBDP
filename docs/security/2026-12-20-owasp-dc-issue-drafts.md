@@ -4,6 +4,7 @@
 > 对应 `docs/security/2026-12-20-owasp-dc-residual-risks.md` 的 R1–R7。
 
 ## Issue 1（R1）
+
 - title: `[security] hive-jdbc CVE-2026-53561：修复版 4.2.1 需 JDK 21，当前豁免`
 - labels: security, dependencies
 
@@ -15,6 +16,7 @@ hive-jdbc 4.0.0（metadata-collector）命中 CVE-2026-53561（7.4，HiveServer2
 ```
 
 ## Issue 2（R2）
+
 - title: `[security] Jetty 9.4.58 websocket 3 CVE：9.4 线无修复版（hadoop-yarn-client 传递）`
 
 ```markdown
@@ -25,6 +27,7 @@ Maven Central 9.4 线最高 9.4.58。当前豁免（R2）。
 ```
 
 ## Issue 3（R3）
+
 - title: `[security] hadoop-client-runtime 3.4.2 shade 旧库（jackson 2.12.7.1 / jetty 9.4.57 / jline 3.9.0）`
 
 ```markdown
@@ -35,6 +38,7 @@ jackson-databind 2.12.7.1（CVE-2026-50193/54512/54513）、jetty 9.4.57（CVE-2
 ```
 
 ## Issue 4（R4）
+
 - title: `[security] spark-core 3.5.9 内 shade 的 jetty 9.4.58 / guava 14.0.1`
 
 ```markdown
@@ -44,6 +48,7 @@ spark-core_2.12-3.5.9 / spark-network-common 内 shade：jetty-server/io/http 9.
 ```
 
 ## Issue 5（R5）
+
 - title: `[security] Spark CVE-2018-17190：NVD 标 all versions（standalone master 设计缺陷）`
 
 ```markdown
@@ -53,6 +58,7 @@ CVE-2018-17190（9.8）：NVD 范围 all versions，无修复版；Spark standal
 ```
 
 ## Issue 6（R6）
+
 - title: `[security] Parquet CVE-2026-73334：无修复版（1.12.2+ 无上限）`
 
 ```markdown
@@ -62,6 +68,7 @@ parquet 已升 1.18.2（最新）仍中。当前豁免（R6，org.apache.parquet
 ```
 
 ## Issue 7（R7）
+
 - title: `[security] swagger-ui 5.36.0 内嵌 DOMPurify 3.4.17 → CVE-2026-144292（需 3.5.0）`
 
 ```markdown
