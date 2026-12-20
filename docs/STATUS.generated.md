@@ -9,11 +9,11 @@
 |---|---|---|
 | verified | 9 | 四条判据全真且证据 ≤30 天 |
 | partial | 20 | 至少可起或可对真实依赖验证 |
-| skeleton | 4 | 代码/接口在，主链路未闭环 |
+| skeleton | 5 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**196,145** 行；其中 verified 部分 **94,109** 行（占 48.0%）。
+- 非测试源码合计：**198,998** 行；其中 verified 部分 **94,109** 行（占 47.3%）。
 
 ## verified（9）
 
@@ -54,7 +54,7 @@
 | `storage-io` | java | 1,042 | storage-io | ·/✓/·/· | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
 | `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |
 
-## skeleton（4）
+## skeleton（5）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -62,6 +62,7 @@
 | `industry-templates` | python | 9,952 | industry-templates | ✓/·/✓/· | 模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用 |
 | `master-data` | java | 1,168 | master-data | ·/·/·/· | 模型定义/记录 CRUD；审批流与分发未做 |
 | `operations-api` | python | 852 | operations-api | ·/·/·/· | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
+| `vector-engine` | go | 2,853 | vector-engine | ✓/·/✓/· | compose 在册但真实实现需专用构建产物 |
 
 ## planned（3）
 

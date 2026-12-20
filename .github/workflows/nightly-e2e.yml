@@ -216,7 +216,7 @@ jobs:
           export BASE_REGISTRY
           echo "启动精简栈：encaps-layer + prometheus + 9 个 nightly-extra 服务"
           if ! bash "$GITHUB_WORKSPACE/scripts/compose-retry.sh" docker compose --profile nightly-extra up -d --wait --wait-timeout 600 \
-                encaps-layer prometheus ai-assistant query-api \
+                encaps-layer prometheus vector-engine ai-assistant query-api \
                 infra-orchestrator lineage-analyzer \
                 stream-batch-scheduler encaps-data encaps-gateway; then
             echo "::error::精简栈启动失败或健康检查超时"

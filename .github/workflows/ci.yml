@@ -97,6 +97,7 @@ jobs:
             platform/dqctl/go.sum
             platform/infra-provider-baremetal/go.sum
             platform/observability/query-api/go.sum
+            platform/vector-engine/go.sum
 
       - name: 对每个 Go 组件执行 go vet
         # 评估报告 9: 注释声称 go vet + gofmt 但实际只跑 gofmt；补上 go vet
@@ -1797,6 +1798,7 @@ jobs:
             platform/dqctl/go.sum
             platform/infra-provider-baremetal/go.sum
             platform/observability/query-api/go.sum
+            platform/vector-engine/go.sum
 
       - name: 发现并遍历所有 Go 组件（含 go.mod）
         if: steps.converge.outputs.converge != 'true'
@@ -3511,6 +3513,20 @@ jobs:
             echo "::warning::platform/stream-batch-scheduler/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 platform/vector-engine/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/vector-engine/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/vector-engine/**/*.md" > /dev/null; then
+            markdownlint 'platform/vector-engine/**/*.md'
+            echo "platform/vector-engine/ 文档 lint 通过（$(compgen -G 'platform/vector-engine/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/vector-engine/ 下无 .md 文件，跳过"
+          fi
 
       - name: 校验 platform/asset-exchange/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
         # 第五批补覆盖盲区：此前不在任何门禁 glob 内（实测 0 违规，属「没被校验过」而非「干净」），本批随剩余组件一并整目录纳入 markdown-lint。

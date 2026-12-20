@@ -122,6 +122,9 @@ integration:
 # L4.5 智能数据层（P2）
 # ----------------------------------------------------------------------------
 aiLayer:
+  vector:
+    image: "sq-vector-engine:0.1.0"
+    replicas: 2
   kb:
     image: "sq-knowledge-engine:0.1.0"            # 知识工程 RAG
     replicas: 1

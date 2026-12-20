@@ -48,7 +48,7 @@ CORE_SERVICES=(catalog encaps-layer encaps-tenant encaps-data sql-gateway
                asset-exchange business-portal industry-templates open-api-catalog)
 
 # 全铺档 = 核心 + 运维类这批（nightly-extra profile 里的服务 + 其依赖）
-EXTRA_SERVICES=(prometheus rule-engine query-api ai-assistant
+EXTRA_SERVICES=(prometheus rule-engine query-api vector-engine ai-assistant
                  infra-orchestrator stream-batch-scheduler lineage-analyzer encaps-gateway)
 FULL_SERVICES=("${CORE_SERVICES[@]}" "${EXTRA_SERVICES[@]}")
 

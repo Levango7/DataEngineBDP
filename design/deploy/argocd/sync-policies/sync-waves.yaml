@@ -37,7 +37,7 @@
 #
 #   wave   1 │ 应用与可视化层
 #            │ superset, jupyter, mlflow, model-finetuning,
-#            │ ai-assistant, theia, vscode-server
+#            │ ai-assistant, theia, vscode-server, vector-engine
 #
 #   wave   2 │ 行业模板与可观测性
 #            │ finance-template, industry-templates,

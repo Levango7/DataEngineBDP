@@ -33,7 +33,8 @@
       "data-standard",
       "industry-templates",
       "master-data",
-      "operations-api"
+      "operations-api",
+      "vector-engine"
     ],
     "verified": [
       "asset-exchange",
@@ -51,10 +52,10 @@
     "dormant": 0,
     "partial": 20,
     "planned": 3,
-    "skeleton": 4,
+    "skeleton": 5,
     "verified": 9
   },
   "criteria_version": "B0-v1",
-  "loc_total": 196145,
+  "loc_total": 198998,
   "verified_loc": 94109
 }

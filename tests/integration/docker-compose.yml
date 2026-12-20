@@ -430,6 +430,40 @@ services:
   # ===========================================================================
 
   # ---------------------------------------------------------------------------
+  # 向量检索引擎（Go/Gin, 容器 8086 → 主机 18091）
+  # ---------------------------------------------------------------------------
+  vector-engine:
+    profiles: ["nightly-extra"]
+    build:
+      context: ../../platform/vector-engine
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/vector-engine:0.1.0
+    container_name: it-vector-engine
+    ports:
+      - "18091:8086"
+    environment:
+      - VECTOR_ENGINE_PORT=8086
+      # 栈内没有 Milvus：显式选内存 mock 存储（非静默回退）。
+      - STORE_TYPE=mock
+      - MOCK_FALLBACK=true
+      - VECTOR_ENGINE_VERSION=0.1.0
+      # 与 encaps-layer 同密钥/issuer：login 签发的 token 可直接通过本服务校验。
+      # 注意：**不得**设 VECTOR_AUTH_REQUIRED=false——spec 含“未认证返回 401”断言。
+      - JWT_SIGNING_KEY=it-test-jwt-secret-at-least-32-bytes-long
+      - JWT_ISSUER=shuqing-bigdata
+      - CORS_ORIGINS=http://localhost:5173
+    healthcheck:
+      # 健康端点在 /api/v1/health（镜像内置 HEALTHCHECK 写的 /health 是 404，此处覆盖为正确路径）
+      test: ["CMD", "wget", "-qO-", "http://localhost:8086/api/v1/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
   # AI 助手（Go/Gin, 容器 18110 → 主机 18092）
   # ---------------------------------------------------------------------------
   ai-assistant:

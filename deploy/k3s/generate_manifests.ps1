@@ -15,6 +15,7 @@ $modules = @(
     @{Name="lineage-analyzer"; Image="sq/lineage-analyzer:0.1.0"; Port=8086; Type="Java"; HealthPath="/actuator/health"},
     @{Name="metadata-collector"; Image="sq/metadata-collector:0.1.0"; Port=8084; Type="Java"; HealthPath="/actuator/health"},
     @{Name="catalog"; Image="sq/catalog:0.1.0"; Port=8082; Type="Go"; HealthPath="/api/v1/health"},
+    @{Name="vector-engine"; Image="sq/vector-engine:0.1.0"; Port=8086; Type="Go"; HealthPath="/health"},
     @{Name="infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"; Port=8080; Type="Go"; HealthPath="/health"},
     @{Name="asset-exchange"; Image="sq/asset-exchange:0.1.0"; Port=8087; Type="Python"; HealthPath="/health"},
     @{Name="business-portal"; Image="sq/business-portal:0.1.0"; Port=8088; Type="Python"; HealthPath="/health"},

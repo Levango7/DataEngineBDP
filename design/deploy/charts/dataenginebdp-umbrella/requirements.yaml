@@ -73,6 +73,11 @@ dependencies:
     version: "2.0.0"
     repository: "file://../tag-engine"
     condition: tag-engine.enabled
+  - name: vector-engine
+    version: "2.0.0"
+    repository: "file://../vector-engine"
+    condition: vector-engine.enabled
+  # ---- 大数据引擎（默认禁用，按需启用） ----
   - name: spark
     version: "2.0.0"
     repository: "file://../spark"

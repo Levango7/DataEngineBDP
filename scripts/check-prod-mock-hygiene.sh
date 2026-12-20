@@ -60,6 +60,7 @@ check_chart model-finetuning 'LOOP_MOCK_MODE'   '"?(true|True)"?'
 check_chart model-finetuning 'LOOP_DEV_MODE'    '"?(true|True)"?'
 check_chart knowledge-engine 'KE_STORE_TYPE'    'mock'
 check_chart knowledge-engine 'KE_EXTRACTOR_TYPE' 'mock'
+check_chart vector-engine   'STORE_TYPE'        'mock'
 
 if [ "$errors" -gt 0 ]; then
   echo "::error::共 $errors 处生产交付物 Mock 烘焙违规"
