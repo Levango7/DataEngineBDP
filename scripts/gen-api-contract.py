@@ -198,11 +198,12 @@ GO_ENGINE_ROOTS = {"r", "router", "engine", "app", "gin", "srv", "server", "mux"
 
 # 显式注册表：RegisterRoutes 间接注册模式的 Go 服务业务前缀
 # （gin 的 RegisterRoutes(g) 内部 g.VERB(path) 无法静态绑定挂载点，显式声明保证可审计）
-# 2026-12-19：B2-b/B2-c 退役后 vector-engine / karmada（failover-api、karmada-api）已移出 platform，
-#   对应显式前缀一并删除（否则契约会把 /vector 等前端调用误报为「✅ 匹配」）。
+# 2026-12-19：B2-b 退役后 karmada（failover-api、karmada-api）前缀已删除；
+# 2026-12-20：vector-engine 已恢复（试点），/api/v1/vector 显式前缀加回。
 GO_SERVICE_PREFIXES: dict[str, str] = {
     "/api/v1/ops": "observability/query-api main.go opsGroup（/overview /jobs /alerts /health/overview）",
     "/api/v1/cluster": "observability/query-api main.go clusterGroup（k3s 可用：/overview /nodes /pods /components）",
+    "/api/v1/vector": "vector-engine internal/api/handler.go RegisterRoutes（/vector /vector/search /collections...）",
     "/api/v1/ai-assistant": "ai-assistant internal/api/handler.go RegisterRoutes（/chat /nl2sql /sessions...）",
 }
 

@@ -3,7 +3,7 @@
 > 由 `scripts/gen-api-contract.py` 自动生成（Sprint 2.2 多语言版），勿手改。
 
 - 前端入口：`frontend/src/api/*.ts`（共 41 个文件）
-- 后端前缀：Java 67 / Python 14 / Go 8（含显式注册表 3 项）
+- 后端前缀：Java 67 / Python 14 / Go 9（含显式注册表 4 项）
 - 扫描范围：Java `@RequestMapping`、Python `APIRouter(prefix)`、Go `Group(...)`+`GO_SERVICE_PREFIXES` 注册表
 - 前端 baseURL=`/api/v1`（client.ts，engine.ts 物化视图例外用 `/api`）；「首段」为去掉 baseURL 后第一段
 
@@ -520,8 +520,8 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 | 前端调用 | 首段 | 后端模块 | 状态 |
 |---|---|---|---|
-| `/vector`  | `/vector` | - | ❌ |
-| `/vector/search`  | `/vector` | - | ❌ |
+| `/vector`  | `/vector` | vector-engine | ✅ |
+| `/vector/search`  | `/vector` | vector-engine | ✅ |
 
 ## workspace.ts
 
@@ -534,7 +534,7 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 ## 汇总
 
-- 匹配：276
-- 未匹配：23
+- 匹配：278
+- 未匹配：21
 
 > ❌ 项为真实待收敛缺口（后端无此前缀的任何路由）。Sprint 2.2 已消除多语言误报，剩余项需按 Sprint 计划补建。
