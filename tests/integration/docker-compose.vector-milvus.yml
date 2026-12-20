@@ -12,6 +12,10 @@
 #       → 用 LocalStack S3 顶替，仅用于本地功能验证，不代表生产推荐。生产仍应使用 Milvus 官方要求的 MinIO/S3。
 name: vector-milvus
 
+# 台账 #72：base 镜像源可由 CI 的选源脚本注入；没给时用今天的默认宿主
+x-base-args: &base-args
+  - BASE_REGISTRY=${BASE_REGISTRY:-docker.m.daocloud.io}
+
 services:
   etcd:
     image: quay.io/coreos/etcd:v3.5.5
@@ -60,6 +64,7 @@ services:
     build:
       context: ../../platform/vector-engine
       dockerfile: Dockerfile
+      args: *base-args
     image: shuqing/vector-engine:0.1.0-milvus
     ports:
       - "18091:8086"
