@@ -25,7 +25,7 @@
 | R7 | CVE-2026-144292 (10.0) | swagger-ui webjar 5.36.0 内嵌 **DOMPurify 3.4.17**（4 个 encaps-*，经 springdoc） | 需 DOMPurify **3.5.0**；swagger-ui 最新 5.36.0 仍带 3.4.17（已从 5.32.14 的 3.4.13 升上来，修了 116803/116804 两条）；无带 3.5.0 的 swagger-ui 发布 | **prod profile 已关** springdoc.api-docs / swagger-ui 端点（各模块 application-prod.yml）→ 仅 dev/test 可达 | 新 swagger-ui 带 DOMPurify ≥3.5.0 → 升 webjar → 删豁免 |
 
 > 复核节奏：每次 Security 刷新后若转红先看本表；上表 7 项**每季度**（下个复核点 2027-03-31）复看上游是否已发修复版 / 是否满足解锁条件。
-
+>
 > **已建 GitHub issue（2026-12-20 04:50，label=security）**：R1→#1031、R2→#1032、R3→#1033、R4→#1034、R5→#1035、R6→#1036、R7→#1037。
 
 ## 3. CPE 误报（不是漏洞；豁免只为了让门禁不被误报打红）
