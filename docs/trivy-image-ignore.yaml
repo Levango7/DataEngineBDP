@@ -87,6 +87,17 @@ vulnerabilities:
     statement: "busybox / busybox-binsh / ssl_client 1.38.0-r9 → 1.38.0-r12（golang:1.26-alpine、node:24-alpine）；1.37.0-r31 → 1.37.0-r35（nginx:alpine-slim、eclipse-temurin:17-jre-alpine）；CVE-2026-124747 HIGH，同 CVE 合并水位"
     expired_at: 2027-01-31
 
+  # ---- 2026-12-20：dpkg 新披露 CVE-2026-91094（HIGH），python:3.12-slim 基座引用（首次登记）----
+  # 证据：全基座 raw 扫描（run 50509557757 / 工件 17318431948）对 python:3.12-slim 基座补做不带 --ignore-unfixed 的全量扫描，
+  #   命中 dpkg 1.22.22，Trivy 未给修复版（Fixed 为空）。
+  # 处置：按「新暴露面首次登记」新开一条水位，expired_at 2027-01-31（与 2026-12-16 / 12-17 / 12-19 三批同批，非挪日期）。
+  # 理由：出货镜像运行期不执行包安装操作，应用层不直接调用 dpkg 二进制，利用面窄；风险接受，限期复核。
+  # 解锁判据：上游基座重建带上修复版后按机制删本条（不挪 expired_at）。
+  # 门禁影响：门禁旗标带 --ignore-unfixed，本条无修复版 ⇒ 不被报告、不阻断 Trivy 镜像门禁；登记的目的是风险接受留痕与到期复核。
+  - id: CVE-2026-91094
+    statement: "dpkg（HIGH），同基座引用；上游无修复版，出货镜像运行期不执行包安装操作，应用层不直接调用 dpkg 二进制，利用面窄；风险接受，限期复核"
+    expired_at: 2027-01-31
+
   # ---- maven:3.9-eclipse-temurin-17：2026-10-28 扫描报基座自带 guava 33.6.0-jre ----
   # CVE-2026-102554（HIGH，修复版 33.7.2）。这个 guava 是 Maven 发行包 lib/ 内的自有依赖，
   # 不是本仓依赖：本仓的 guava 传递依赖已由根 pom dependencyManagement 抬到 33.7.2-jre（见提交说明），
@@ -144,6 +155,13 @@ vulnerabilities:
     statement: "libc-bin / libc6 / locales 2.39-0ubuntu8.9 → 2.39-0ubuntu8.13（Ubuntu noble 线，maven:3.9-eclipse-temurin-17 基座引用）；同一 CVE 的 Debian trixie 半边（python:3.12-slim 基座）已由上游 2026-12-19 自重建消解（现镜像 2.41-12+deb13u6，runner 实测 HIGH/CRITICAL 0 命中），本条只覆盖 Ubuntu 线；maven 侧全为 AS builder 构建期，glibc 不随产物出货"
     expired_at: 2027-01-15
 
+  # ---- 2026-12-20：新 python 构建披露 2 条新 id，同包同版本同口径 ⇒ 按 tar 条目先例扩 cves 列表 ----
+  # 证据：全基座 raw 扫描（run 50509557757 / 工件 17318431948）对 python:3.12-slim 基座补做不带 --ignore-unfixed 的全量扫描，
+  #   命中 CVE-2026-154739 / CVE-2026-154740，包 libsqlite3-0，Installed 3.46.1-7+deb13u2，Trivy 未给修复版。
+  # 暴露面不变（同一基座、同一包、同一版本、同一无修复版口径），仅 CVE 计数 +2 ⇒ 与 2026-12-02 tar 条目同型处置。
+  # expired_at 不挪（仍 2027-01-15，到期按判据复核）；本批属「新披露进账」，非挪日期过关。
+  # 同一次扫描还见 CVE-2026-119586 命中本基座的 libsqlite3-0 3.46.1-7+deb13u2（无修复版）；该 id 已在册（sqlite-libs 的 alpine 半边），
+  #   而 Trivy 豁免按 CVE id 生效、仓内不允许同 id 重复登记 ⇒ 本条不重复登记，由在册的 sqlite-libs 条目罩住。
   - id: CVE-2026-119373
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
     expired_at: 2027-01-15
@@ -152,6 +170,12 @@ vulnerabilities:
     expired_at: 2027-01-15
   - id: CVE-2026-119379
     statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式、CVE 利用需特制数据库输入，暴露面有限；风险接受，限期复核"
+    expired_at: 2027-01-15
+  - id: CVE-2026-154739
+    statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
+    expired_at: 2027-01-15
+  - id: CVE-2026-154740
+    statement: "libsqlite3-0（HIGH），同基座引用；上游无修复版，出货侧 --only-upgrade libsqlite3-0 已至最新可用补丁；应用默认 SQLite 模式使用该库、CVE 利用需特制数据库输入，实际暴露面有限；风险接受，限期复核"
     expired_at: 2027-01-15
 
   - id: CVE-2026-16742
@@ -450,3 +474,20 @@ vulnerabilities:
 #   另：本批发现新 python 构建上另有 3 个无修复版 HIGH（CVE-2026-154739 / CVE-2026-154740 / CVE-2026-91094，
 #   包为 libsqlite3-0 3.46.1-7+deb13u2 与 dpkg 1.22.22），门禁 --ignore-unfixed 口径下不命中 ⇒ 未登记，
 #   按「新暴露面首次登记」属独立台账专项，待主理人裁定。
+
+
+# ==== 2026-12-20：python:3.12-slim 新构建的无修复版残余面补登记（扩 1 条水位 + 新登记 1 条）====
+# 触发：全基座 raw 扫描（run 50509557757 / 工件 17318431948）对 python:3.12-slim 基座补做不带 --ignore-unfixed 的全量扫描，
+#   该基座 HIGH/CRITICAL 共 15 个唯一 id，分三部分：
+#   · 既有在册 12 个：util-linux 族 4 条（76642 / 78408 / 78409 / 78410）、libacl1（54369）、ncurses-bin（69720）、
+#     perl-base（9538）、libsqlite3-0 3 条（119373 / 119374 / 119379）、libudev1（16742）；
+#   · 已由上游 2026-12-19 重建消解的 5 个：124851 / 107494 / 124709 / 136270 / 150246（门禁 --ignore-unfixed 口径下已不命中）；
+#   · 本批新增 3 个无修复版 id：CVE-2026-154739、CVE-2026-154740（libsqlite3-0 3.46.1-7+deb13u2）、
+#     CVE-2026-91094（dpkg 1.22.22）。
+# 本批处置（按 2026-12-02 tar 条目「同条目扩 cves 列表」先例 + 「新暴露面首次登记」口径）：
+#   · libsqlite3-0 水位（debian）扩 cves 列表：119373 / 119374 / 119379 三条 → 五条（增 154739 / 154740）；
+#     暴露面不变（同一基座、同一包、同一版本、同一无修复版口径），仅 CVE 计数 +2；expired_at 不挪（仍 2027-01-15）。
+#   · 新登记 dpkg 水位（debian，1.22.22，unversioned，expired_at 2027-01-31）。
+#   · CVE-2026-119586 在同一扫描里也命中本基座的 libsqlite3-0（无修复版）；该 id 已在册（sqlite-libs 的 alpine 半边），
+#     而 Trivy 豁免按 CVE id 生效、仓内不允许同 id 重复登记 ⇒ 本批不重复登记，由在册条目罩住。
+# 门禁影响：这 3 个 id 无修复版 ⇒ 在门禁 --ignore-unfixed 口径下不报告、不阻断 Trivy 镜像门禁；登记目的是风险接受留痕与到期复核。
