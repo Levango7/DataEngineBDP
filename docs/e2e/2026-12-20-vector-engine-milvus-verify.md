@@ -1,0 +1,53 @@
+# vector-engine × 真 Milvus 试点验证（2026-12-20）
+
+> 触发：2026-12-20 决定「把 B2-c 骨架补成真能用」，选 vector-engine 试点（代码最全：真 Milvus 实现已在 `milvus_enabled.go`，Dockerfile 已带 `-tags milvus_enabled`，前端 Vector.vue 也在）。
+> 结果：**链路打通** —— 建集合 → 插 3 条向量 → 检索（相似度排序）→ stats。走的是 **真 Milvus**，不是 mock。
+
+## 栈（本地验证用，不进默认 CI）
+
+`tests/integration/docker-compose.vector-milvus.yml`：
+
+| 服务 | 镜像 | 说明 |
+|---|---|---|
+| etcd | `quay.io/coreos/etcd:v3.5.5` | Milvus 元数据 |
+| milvus | `docker.m.daocloud.io/milvusdb/milvus:v2.4.0` | standalone，19530；健康 9091→宿主 19091（9091 被占） |
+| S3 | 宿主 `moto_server 5.2.7`（0.0.0.0:9000） | 顶替 MinIO（镜像拉不到，见下）；Milvus 用 `host.docker.internal:9000` |
+| vector-engine | 由 `platform/vector-engine/Dockerfile` 构建（`-tags milvus_enabled`） | `STORE_TYPE=milvus`、`MILVUS_HOST=milvus`、宿主 18091→8086 |
+
+## 实测结果（2026-12-20 19:50 本地，WSL Ubuntu 24.04 / Docker 29.1.3）
+
+- `POST /api/v1/collections` → **201** `{"dimension":4,"indexType":"FLAT","metricType":"COSINE","name":"e2e_vec"}`
+- `POST /api/v1/collections/e2e_vec/vectors`（3 条）→ **201** `{"inserted":3}`
+- `POST /api/v1/collections/e2e_vec/search`（query=[1,0,0,0], topK=3）→ **200**
+  `{"results":[{"id":"a","score":1,"metadata":{"label":"alpha"}},{"id":"c","score":0,...},{"id":"b","score":0,...}],"total":3}`
+- `GET /api/v1/collections/e2e_vec/stats` → **200** `{"vectorCount":3,...}`
+
+JWT：HS256，`JWT_SIGNING_KEY=it-test-jwt-secret-at-least-32-bytes-long`，`iss=shuqing-bigdata`，claims 需 `tenantId`（**不能用连字符**，Milvus 集合名 = `<tenantId>__<name>`，只允许字母数字下划线）、`sub`、`exp`。
+
+## 踩到的坑（都记了下来）
+
+1. **MinIO 官方镜像拉不到**：docker.io 的 2023 旧 tag `not found`、较新 tag 也 404；daocloud 403；quay 401 → 最终用 **moto_server**（`pip install moto[server]`）当 S3。LocalStack 2026.12 `latest` 要 license（exit 55）→ 弃。
+   - 备注：moto 只是本地验证用，**生产仍应使用 Milvus 官方要求的 MinIO/S3**。
+2. 宿主 9091 已被占用 → Milvus metrics 映射改 19091。
+3. daocloud 拉 `golang:1.26-alpine` 层 500s 只下 3MB → 用本机已有 `golang:1.26-alpine`/`alpine:3.20` **docker tag 成 daocloud 原名**命中缓存后 build 成功。
+4. tenantId `it-test-tenant` 带连字符 → Milvus 报 `Invalid collection name: it-test-tenant__e2e_vec`（500）→ 换 `it_test_tenant` 即 201。
+5. **insert 后立刻 search → 500**（Milvus 还在 load 段：日志 `load field done` 在 11:50:14）；等 load 完成后同一请求 200。→ 这算已知的「最终一致」窗口，不是实现 bug。
+6. vector-engine 的 `writeStoreError` 默认分支只回 `internal_error` 不打日志 —— 排查时靠 Milvus 日志定位。
+
+## 复现
+
+```bash
+# WSL，repo 根
+pip install --break-system-packages --ignore-installed blinker -i https://pypi.tuna.tsinghua.edu.cn/simple "moto[server]"
+moto_server -H 0.0.0.0 -p 9000 &   # 宿主机 S3
+docker compose -f tests/integration/docker-compose.vector-milvus.yml up -d --build
+curl -s http://127.0.0.1:18091/api/v1/health
+# 之后用 HS256 JWT（见上）打上面 4 个 API
+```
+
+## 尚未做（下一步）
+
+- 默认 `tests/integration/docker-compose.yml` 的 vector-engine 仍是 `STORE_TYPE=mock`（CI 基线不动）；这条真 Milvus 栈还没进 CI/nightly。
+- 生产 chart：`design/deploy/charts/milvus` 是单 Pod，**没有 etcd/minio 依赖**（待评估是否补）；umbrella 里 vector 已恢复（revert）。
+- `frontend/tests/e2e/vector.spec.ts` 在 12-20 早些时候的退役清理里被删了，还没恢复；nightly 扩栈 spec 仍是 14 个。
+- 没做并发/大规模/持久化重启验证；moto 重启数据是否还在未验证。

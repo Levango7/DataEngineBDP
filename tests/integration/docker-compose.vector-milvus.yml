@@ -1,0 +1,84 @@
+# 2026-12-20：vector-engine 接真 Milvus 的本地试点栈（不是默认 CI 栈，不动 tests/integration/docker-compose.yml）
+#
+# 背景：vector-engine 2026-12-17 被 B2-c 迁出、2026-12-20 恢复试点。
+# 默认 compose 的 vector-engine 是 STORE_TYPE=mock（内存），这个文件把「真存储」跑起来：
+#   etcd + S3(moto_server，宿主机 9000) + Milvus standalone v2.4.0 + vector-engine（Dockerfile 带 -tags milvus_enabled）
+#
+# 用法：
+#   docker compose -f tests/integration/docker-compose.vector-milvus.yml up -d --build
+#   curl -s http://127.0.0.1:18091/api/v1/health
+#
+# 说明：MinIO 官方镜像在本机 registry mirror 拉不到（docker.io 2023 tag 404、daocloud 403、quay 401，2026-12-20 实测）
+#       → 用 LocalStack S3 顶替，仅用于本地功能验证，不代表生产推荐。生产仍应使用 Milvus 官方要求的 MinIO/S3。
+name: vector-milvus
+
+services:
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+      - ETCD_SNAPSHOT_COUNT=50000
+    volumes:
+      - etcd-data:/etcd
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    healthcheck:
+      test: ["CMD", "etcdctl", "endpoint", "health"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+    networks: [vector-net]
+
+  milvus:
+    image: docker.m.daocloud.io/milvusdb/milvus:v2.4.0
+    command: ["milvus", "run", "standalone"]
+    environment:
+      ETCD_ENDPOINTS: etcd:2379
+      # 2026-12-20：MinIO 镜像拉不到、LocalStack 2026.12 要 license → 用宿主上的 moto_server（S3 模拟器）
+      #   先启动：moto_server -H 0.0.0.0 -p 9000
+      MINIO_ADDRESS: host.docker.internal:9000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "19530:19530"
+      - "19091:9091"  # 宿主 9091 被本机占用（实测）→ 换 19091
+    volumes:
+      - milvus-data:/var/lib/milvus
+    depends_on:
+      etcd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    networks: [vector-net]
+
+  vector-engine:
+    build:
+      context: ../../platform/vector-engine
+      dockerfile: Dockerfile
+    image: shuqing/vector-engine:0.1.0-milvus
+    ports:
+      - "18091:8086"
+    environment:
+      STORE_TYPE: milvus
+      MILVUS_HOST: milvus
+      MILVUS_PORT: "19530"
+      VECTOR_ENGINE_PORT: "8086"
+      JWT_SIGNING_KEY: it-test-jwt-secret-at-least-32-bytes-long
+      JWT_ISSUER: shuqing-bigdata
+      CORS_ORIGINS: http://localhost:5173
+    depends_on:
+      milvus:
+        condition: service_healthy
+    networks: [vector-net]
+
+volumes:
+  etcd-data:
+  milvus-data:
+
+networks:
+  vector-net:
