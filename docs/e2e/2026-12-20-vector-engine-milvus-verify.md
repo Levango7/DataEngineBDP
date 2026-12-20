@@ -58,7 +58,6 @@ curl -s http://127.0.0.1:18091/api/v1/health
 - 没做并发/大规模/持久化重启验证；moto 重启数据是否还在未验证。
 - nightly 新 job 的首次实跑还在等（push 后看结论）。
 
-
 ## 2026-12-21：生产 chart 补齐（milvus standalone + etcd + S3）
 
 此前 `design/deploy/charts/milvus` 是通用模板骨架（没有 command/env、探针指 19530、replicaCount=2），
@@ -79,7 +78,6 @@ curl -s http://127.0.0.1:18091/api/v1/health
   `MILVUS_HOST=sq-milvus`、command `milvus run standalone`、9091 探针。
 - 注意：umbrella 默认仍 `milvus.enabled=false` / `vector-engine.enabled=false`（可选试点，跟 12-20 口径一致）；
   本机 kubeconform 因下载 schema 的网络失败没跑，CI 的 chart-render-check 会验证。
-
 
 ## 2026-12-21：并发 / 规模 / 重启持久化验证（本地）
 
