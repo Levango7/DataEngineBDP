@@ -11,7 +11,7 @@
 # 目标冷启动：≤ 3s（slim 镜像 + 预编译 .pyc + 依赖预装）
 # ============================================================================
 ARG BASE_REGISTRY=docker.m.daocloud.io
-FROM ${BASE_REGISTRY}/library/python:3.12-slim AS builder
+FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b AS builder
 
 WORKDIR /build
 
@@ -29,7 +29,7 @@ RUN python -m compileall /build/app/
 # ----------------------------------------------------------------------------
 # runtime 阶段：极简镜像
 # ----------------------------------------------------------------------------
-FROM ${BASE_REGISTRY}/library/python:3.12-slim AS runtime
+FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b AS runtime
 
 # 从 builder 复制预装依赖与预编译字节码
 COPY --from=builder /install /usr/local
