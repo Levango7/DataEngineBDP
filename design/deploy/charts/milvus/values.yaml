@@ -11,7 +11,8 @@ image:
   pullPolicy: IfNotPresent
 
 # ---- 副本数 ----
-replicaCount: 2
+# standalone 模式单实例（2 副本会共享同一个 etcd/S3，Milvus standalone 不支持多副本）
+replicaCount: 1
 
 # ---- Service 配置 ----
 service:
@@ -19,6 +20,8 @@ service:
   port: 19530
   # 容器端口
   containerPort: 19530
+  # 指标/健康端口（/healthz /readyz 在 9091，不在 19530）
+  metricsPort: 9091
 
 # ---- 资源配额（默认 standard 档）----
 resources:
@@ -49,16 +52,16 @@ probes:
     enabled: true
     httpGet:
       path: /healthz
-      port: 19530
-    initialDelaySeconds: 30
+      port: 9091
+    initialDelaySeconds: 60
     periodSeconds: 10
-    failureThreshold: 3
+    failureThreshold: 6
   readiness:
     enabled: true
     httpGet:
       path: /readyz
-      port: 19530
-    initialDelaySeconds: 10
+      port: 9091
+    initialDelaySeconds: 30
     periodSeconds: 5
     failureThreshold: 3
 
@@ -118,3 +121,77 @@ serviceMonitor:
   interval: 30s
   scrapeTimeout: 10s
   additionalLabels: {}
+
+
+# ============================================================================
+# 2026-12-21：Milvus standalone 可部署化（此前 chart 是模板骨架，起不来）
+#   - standalone 只能单副本：replicaCount 1
+#   - command: milvus run standalone（此前没写 command，镜像 entrypoint 不是它）
+#   - 探针改到 9091（/healthz、/readyz）；19530 是 gRPC 数据端口，没有 HTTP 健康端点
+#   - env: ETCD_ENDPOINTS / MINIO_ADDRESS 指向下面内嵌的 etcd/S3
+#   - 内嵌 etcd（元数据）与 RustFS 1.0.6（S3；与 minio chart 同实现，MinIO 社区版已停供）
+#   本地验证见 docs/e2e/2026-12-20-vector-engine-milvus-verify.md（compose 同构：etcd+S3+Milvus）
+# ============================================================================
+command:
+  - milvus
+  - run
+  - standalone
+
+# Milvus 数据目录（/var/lib/milvus）。persistence.enabled=true 时挂 PVC；否则 emptyDir。
+persistence:
+  enabled: false
+  size: 10Gi
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ""
+
+# ---- 内嵌依赖：etcd（Milvus 元数据；standalone 必须）----
+etcd:
+  enabled: true
+  image:
+    repository: "quay.io/coreos/etcd"
+    tag: "v3.5.5"
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+  persistence:
+    enabled: false
+    size: 1Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClassName: ""
+  autoCompactionRetention: "1000"
+
+# ---- 内嵌依赖：S3（RustFS 1.0.6；与 minio chart 同实现）----
+s3:
+  enabled: true
+  image:
+    repository: "rustfs/rustfs"
+    tag: "1.0.6"
+    pullPolicy: IfNotPresent
+  credentials:
+    # 留空则用下面 accessKey/secretKey 生成一个 Secret（默认 minioadmin：Milvus 2.4 的内置默认，
+    # 只要两边一致即可）。生产请用已有 Secret 或覆盖这两个值。
+    existingSecret: ""
+    accessKeyKey: "access-key"
+    secretKeyKey: "secret-key"
+    accessKey: "minioadmin"
+    secretKey: "minioadmin"
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "256Mi"
+    limits:
+      cpu: "500m"
+      memory: "1Gi"
+  persistence:
+    enabled: false
+    size: 20Gi
+    accessModes:
+      - ReadWriteOnce
+    storageClassName: ""

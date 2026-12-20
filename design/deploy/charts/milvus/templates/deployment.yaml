@@ -40,13 +40,26 @@ spec:
         - name: {{ .Chart.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.command }}
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.service.containerPort | int }}
               protocol: TCP
+            - name: metrics
+              containerPort: {{ .Values.service.metricsPort | int }}
+              protocol: TCP
           envFrom:
             - configMapRef:
                 name: {{ include "milvus.configmapName" . }}
+          env:
+            # Milvus standalone 的两个必需依赖地址（内嵌 etcd / RustFS S3）
+            - name: ETCD_ENDPOINTS
+              value: {{ include "milvus.etcdEndpoint" . | quote }}
+            - name: MINIO_ADDRESS
+              value: {{ include "milvus.s3Endpoint" . | quote }}
           {{- if .Values.probes.liveness.enabled }}
           livenessProbe:
             httpGet:
@@ -65,6 +78,9 @@ spec:
             periodSeconds: {{ .Values.probes.readiness.periodSeconds | int }}
             failureThreshold: {{ .Values.probes.readiness.failureThreshold | int }}
           {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/milvus
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
 {{- if .Values.securityContext.enabled }}
@@ -80,3 +96,11 @@ spec:
                 - {{ . }}
 {{- end }}
 {{- end }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "milvus.dataVolumeName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

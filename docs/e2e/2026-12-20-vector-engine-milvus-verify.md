@@ -57,3 +57,25 @@ curl -s http://127.0.0.1:18091/api/v1/health
 - 生产 chart：`design/deploy/charts/milvus` 是单 Pod，**没有 etcd/minio 依赖**（待评估是否补）；umbrella 里 vector 已恢复（revert）。
 - 没做并发/大规模/持久化重启验证；moto 重启数据是否还在未验证。
 - nightly 新 job 的首次实跑还在等（push 后看结论）。
+
+
+## 2026-12-21：生产 chart 补齐（milvus standalone + etcd + S3）
+
+此前 `design/deploy/charts/milvus` 是通用模板骨架（没有 command/env、探针指 19530、replicaCount=2），
+在集群里起不来；也没有 etcd / S3 部署。本次把它补成可部署的 standalone：
+
+- `values.yaml`：`replicaCount: 1`；`command: [milvus, run, standalone]`；探针 → **9091** `/healthz` `/readyz`；
+  `service.metricsPort: 9091`；新增 `persistence`、`etcd`、`s3` 配置块（默认持久化关 → emptyDir，同 minio chart 口径）。
+- `templates/deployment.yaml`：加 command、metrics 端口、`ETCD_ENDPOINTS` / `MINIO_ADDRESS` env、`/var/lib/milvus` 数据卷。
+- 新增 `templates/etcd.yaml`（etcd v3.5.5 Deployment+可选 PVC+Service）、
+  `templates/s3.yaml`（RustFS 1.0.6 + Secret + 可选 PVC + Service；与 minio chart 同实现）、
+  `templates/pvc.yaml`（Milvus 数据 PVC，可选）。
+- `vector-engine` chart：deployment 加 `MILVUS_HOST`（默认 `<release>-milvus`）/ `MILVUS_PORT`（19530）。
+- 两个 chart 重新 `helm package` 进了 umbrella 的 `charts/*.tgz`。
+- 本地验证：`helm lint` milvus / vector-engine 0 failed；
+  `helm template` milvus 共 7 个对象（3 Deployment/3 Service/Secret…）；
+  umbrella `--set milvus.enabled=true --set vector-engine.enabled=true` 渲染通过，
+  渲染出 `ETCD_ENDPOINTS=sq-milvus-etcd:2379`、`MINIO_ADDRESS=sq-milvus-s3:9000`、
+  `MILVUS_HOST=sq-milvus`、command `milvus run standalone`、9091 探针。
+- 注意：umbrella 默认仍 `milvus.enabled=false` / `vector-engine.enabled=false`（可选试点，跟 12-20 口径一致）；
+  本机 kubeconform 因下载 schema 的网络失败没跑，CI 的 chart-render-check 会验证。

@@ -65,3 +65,27 @@ Service account name.
 {{- default "default" .Values.serviceAccount.name -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+内嵌依赖地址：etcd / S3。
+值为空时用同一 release 内的内嵌部署服务名（<fullname>-etcd / <fullname>-s3）。
+*/}}
+{{- define "milvus.etcdEndpoint" -}}
+{{- if .Values.etcd.endpoints -}}
+{{- .Values.etcd.endpoints -}}
+{{- else -}}
+{{- printf "%s-etcd:2379" (include "milvus.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "milvus.s3Endpoint" -}}
+{{- if .Values.s3.address -}}
+{{- .Values.s3.address -}}
+{{- else -}}
+{{- printf "%s-s3:9000" (include "milvus.fullname" .) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "milvus.dataVolumeName" -}}
+{{- printf "%s-data" (include "milvus.fullname" .) -}}
+{{- end -}}

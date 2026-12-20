@@ -127,3 +127,8 @@ serviceMonitor:
   interval: 30s
   scrapeTimeout: 10s
   additionalLabels: {}
+
+# ---- Milvus 连接（STORE_TYPE 默认 milvus；host 留空则指向同 release 的 milvus 子 chart 服务 <release>-milvus）----
+milvus:
+  host: ""
+  port: "19530"

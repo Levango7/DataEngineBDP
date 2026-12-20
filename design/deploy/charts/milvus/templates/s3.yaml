@@ -1,0 +1,142 @@
+{{- if .Values.s3.enabled }}
+{{- $secretName := .Values.s3.credentials.existingSecret | default (printf "%s-s3-creds" (include "milvus.fullname" .)) }}
+# 2026-12-21：Milvus standalone 的 S3 依赖（RustFS 1.0.6，与 minio chart 同实现；MinIO 社区版已停供）。
+{{- if not .Values.s3.credentials.existingSecret }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  labels:
+    {{- include "milvus.labels" . | nindent 4 }}
+    app.kubernetes.io/component: s3
+type: Opaque
+stringData:
+  {{ .Values.s3.credentials.accessKeyKey | quote }}: {{ .Values.s3.credentials.accessKey | quote }}
+  {{ .Values.s3.credentials.secretKeyKey | quote }}: {{ .Values.s3.credentials.secretKey | quote }}
+---
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "milvus.fullname" . }}-s3
+  labels:
+    {{- include "milvus.labels" . | nindent 4 }}
+    app.kubernetes.io/component: s3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "milvus.name" . }}-s3
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "milvus.name" . }}-s3
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    spec:
+      securityContext:
+        # 上游 rustfs 镜像的 uid/gid 是 10001（见 minio chart 同款注释）
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: s3
+          image: "{{ .Values.s3.image.repository }}:{{ .Values.s3.image.tag }}"
+          imagePullPolicy: {{ .Values.s3.image.pullPolicy }}
+          env:
+            - name: RUSTFS_VOLUMES
+              value: "/data"
+            - name: RUSTFS_ADDRESS
+              value: "0.0.0.0:9000"
+            - name: RUSTFS_CONSOLE_ADDRESS
+              value: "0.0.0.0:9001"
+            - name: RUSTFS_CONSOLE_ENABLE
+              value: "true"
+            - name: RUSTFS_OBS_LOGGER_LEVEL
+              value: "warn"
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.s3.credentials.accessKeyKey | quote }}
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName }}
+                  key: {{ .Values.s3.credentials.secretKeyKey | quote }}
+          ports:
+            - name: http
+              containerPort: 9000
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: 9000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: 9000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.s3.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: data
+          {{- if .Values.s3.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "milvus.fullname" . }}-s3
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+{{- if .Values.s3.persistence.enabled }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "milvus.fullname" . }}-s3
+  labels:
+    {{- include "milvus.labels" . | nindent 4 }}
+    app.kubernetes.io/component: s3
+spec:
+  accessModes:
+    {{- toYaml .Values.s3.persistence.accessModes | nindent 4 }}
+  {{- if .Values.s3.persistence.storageClassName }}
+  storageClassName: {{ .Values.s3.persistence.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.s3.persistence.size | quote }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "milvus.fullname" . }}-s3
+  labels:
+    {{- include "milvus.labels" . | nindent 4 }}
+    app.kubernetes.io/component: s3
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 9000
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: {{ include "milvus.name" . }}-s3
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+{{- end }}

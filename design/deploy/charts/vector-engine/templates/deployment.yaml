@@ -58,6 +58,10 @@ spec:
               value: {{ .Values.embedding.api | quote }}
             - name: VECTOR_EMBEDDING_MODEL
               value: {{ .Values.embedding.model | default "text-embedding-3-small" | quote }}
+            - name: MILVUS_HOST
+              value: {{ .Values.milvus.host | default (printf "%s-milvus" .Release.Name) | quote }}
+            - name: MILVUS_PORT
+              value: {{ .Values.milvus.port | default "19530" | quote }}
             {{- if .Values.embedding.apiKeySecretName }}
             - name: VECTOR_EMBEDDING_API_KEY
               valueFrom:
