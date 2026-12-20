@@ -45,9 +45,15 @@ curl -s http://127.0.0.1:18091/api/v1/health
 # 之后用 HS256 JWT（见上）打上面 4 个 API
 ```
 
+## 2026-12-20 晚补充：已进 nightly + e2e spec 恢复
+
+- `nightly-e2e.yml` 新增 job **`vector-milvus-e2e`**（非 PR）：moto_server → `docker compose -f docker-compose.vector-milvus.yml up -d --build` → 等 health → `python3 tests/integration/vector_milvus_smoke.py` → always 清理。
+- `tests/integration/vector_milvus_smoke.py`：health/401 → 建集合 → 插 3 条 → **轮询 search 到 200** → stats=3，本地实跑 **SMOKE PASS**。
+- 恢复 `frontend/tests/e2e/vector.spec.ts`，nightly 扩栈 spec 列表 **14→15**（注释同步）。
+
 ## 尚未做（下一步）
 
-- 默认 `tests/integration/docker-compose.yml` 的 vector-engine 仍是 `STORE_TYPE=mock`（CI 基线不动）；这条真 Milvus 栈还没进 CI/nightly。
+- 默认 `tests/integration/docker-compose.yml` 的 vector-engine 仍是 `STORE_TYPE=mock`（CI 基线不动）；真 Milvus 只在 nightly 新 job。
 - 生产 chart：`design/deploy/charts/milvus` 是单 Pod，**没有 etcd/minio 依赖**（待评估是否补）；umbrella 里 vector 已恢复（revert）。
-- `frontend/tests/e2e/vector.spec.ts` 在 12-20 早些时候的退役清理里被删了，还没恢复；nightly 扩栈 spec 仍是 14 个。
 - 没做并发/大规模/持久化重启验证；moto 重启数据是否还在未验证。
+- nightly 新 job 的首次实跑还在等（push 后看结论）。
