@@ -79,3 +79,21 @@ curl -s http://127.0.0.1:18091/api/v1/health
   `MILVUS_HOST=sq-milvus`、command `milvus run standalone`、9091 探针。
 - 注意：umbrella 默认仍 `milvus.enabled=false` / `vector-engine.enabled=false`（可选试点，跟 12-20 口径一致）；
   本机 kubeconform 因下载 schema 的网络失败没跑，CI 的 chart-render-check 会验证。
+
+
+## 2026-12-21：并发 / 规模 / 重启持久化验证（本地）
+
+脚本：`tests/integration/vector_milvus_stress.py`（手动跑，不进 CI）。
+
+| 项 | 结果 |
+|---|---|
+| 200 条向量 / 8 并发插入（每批 25） | 0.1s 全 201，stats vectorCount=200 |
+| 检索 topK=3 | top1 = v0，score 0.99999994；再检索 v137 / v67 |
+| 16 线程 × 40 次并发检索 | 40/40 → 200（0.1s） |
+| `docker compose restart milvus vector-engine` 后 | stats 仍 200，top1 v0（0.99999994）→ **PERSIST OK** |
+| `docker compose down`（保留 named volumes）→ `up -d` 后 | 仍 200 / v0 → **PERSIST OK** |
+
+**发现（robustness）**：`docker compose restart` 不遵守 depends_on 的 health 条件 → vector-engine 可能先于 Milvus 就绪启动，
+`failed to create milvus store: ... connect fail` → FATAL exit(1)（设计如此：拒绝静默回退 mock）。
+用 `docker compose up -d` 会等 milvus healthy 再起 vector-engine（正常）；k8s 里 Pod 会 CrashLoop 重启直到 Milvus 就绪。
+本次重启验证时先遇到这个（vector-engine 退出），随后 `compose up -d` 拉起来并通过 verify。
