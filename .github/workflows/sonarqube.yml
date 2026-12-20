@@ -21,8 +21,6 @@ on:
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - 'docs/**'
   # 支持手动触发（便于按需验证 SonarCloud 配置）
   workflow_dispatch:
 

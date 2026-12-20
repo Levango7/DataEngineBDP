@@ -32,8 +32,6 @@ on:
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - 'docs/**'
   # 每日凌晨2点定时触发（主要用于性能压测，非每次 PR 触发）
   schedule:
     - cron: '0 2 * * *'
