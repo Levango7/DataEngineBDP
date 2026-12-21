@@ -3,7 +3,7 @@
 > 由 `scripts/gen-api-contract.py` 自动生成（Sprint 2.2 多语言版），勿手改。
 
 - 前端入口：`frontend/src/api/*.ts`（共 41 个文件）
-- 后端前缀：Java 67 / Python 14 / Go 9（含显式注册表 4 项）
+- 后端前缀：Java 67 / Python 18 / Go 9（含显式注册表 4 项）
 - 扫描范围：Java `@RequestMapping`、Python `APIRouter(prefix)`、Go `Group(...)`+`GO_SERVICE_PREFIXES` 注册表
 - 前端 baseURL=`/api/v1`（client.ts，engine.ts 物化视图例外用 `/api`）；「首段」为去掉 baseURL 后第一段
 
@@ -167,9 +167,9 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 | `/jobs/${id}/run` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
 | `/jobs/${id}/cancel` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
 | `/jobs/${id}/logs` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
-| `/models`  | `/models` | - | ❌ |
-| `/models/${encodeURIComponent(name)}/versions` （1 变量） | `/models` | - | ❌ |
-| `/models/${id}` （1 变量） | `/models` | - | ❌ |
+| `/models`  | `/models` | ml-platform/ml_platform | ✅ |
+| `/models/${encodeURIComponent(name)}/versions` （1 变量） | `/models` | ml-platform/ml_platform | ✅ |
+| `/models/${id}` （1 变量） | `/models` | ml-platform/ml_platform | ✅ |
 | `/llmops/inference-services`  | `/llmops` | - | ❌ |
 | `/llmops/inference-services/${id}` （1 变量） | `/llmops` | - | ❌ |
 | `/llmops/inference-services/${id}/scale` （1 变量） | `/llmops` | - | ❌ |
@@ -534,7 +534,7 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 
 ## 汇总
 
-- 匹配：278
-- 未匹配：21
+- 匹配：281
+- 未匹配：18
 
 > ❌ 项为真实待收敛缺口（后端无此前缀的任何路由）。Sprint 2.2 已消除多语言误报，剩余项需按 Sprint 计划补建。
