@@ -135,6 +135,8 @@ ai-assistant:
   enabled: false
 vector-engine:
   enabled: false
+ml-platform:
+  enabled: false
 model-finetuning:
   enabled: false
 registry:

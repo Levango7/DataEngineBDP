@@ -3425,6 +3425,20 @@ jobs:
             echo "::warning::platform/master-data/ 下无 .md 文件，跳过"
           fi
 
+      - name: 校验 platform/ml-platform/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
+        # 第五批逐目录扩门禁：platform/ml-platform/ 此前不在任何门禁覆盖内，改坏了不红。
+        # 本批先清零该目录 markdownlint 0.49.1 实测的 1 处违规（当前 1 个 .md，规则 MD047：末尾补 1 个 LF），
+        # 再整目录纳入 markdown-lint；判空同样显式开启 globstar
+        # （`**` 只匹配一层时实测命中 0 ⇒ 恒走 else 分支空转，同 PR #949 缺陷）。
+
+        run: |
+          shopt -s globstar
+          if compgen -G "platform/ml-platform/**/*.md" > /dev/null; then
+            markdownlint 'platform/ml-platform/**/*.md'
+            echo "platform/ml-platform/ 文档 lint 通过（$(compgen -G 'platform/ml-platform/**/*.md' | wc -l) 个文件）"
+          else
+            echo "::warning::platform/ml-platform/ 下无 .md 文件，跳过"
+          fi
 
       - name: 校验 platform/nl2sql/ 下所有 Markdown（逐目录扩门禁，2026-12-07）
         # 第五批逐目录扩门禁：platform/nl2sql/ 此前不在任何门禁覆盖内，改坏了不红。

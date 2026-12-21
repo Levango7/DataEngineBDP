@@ -502,6 +502,22 @@ components:
       - e2e: docs/e2e/2026-12-20-vector-engine-milvus-verify.md（2026-12-20 真 Milvus：建集合→插 3→search 200→stats=3；并发 200 条/8 并发、16x40 并发检索、重启持久化）
       - nightly: nightly-e2e.yml vector-milvus-e2e（2026-12-20 run 50651902204 success；etcd + S3 + Milvus v2.4.0 + vector-engine）
     notes: "2026-12-21 按 B0 判据转 verified：c1-c4 全真；真 Milvus 证据 docs/e2e/2026-12-20-vector-engine-milvus-verify.md + nightly vector-milvus-e2e（≤30 天）；mock 仅默认集成栈"
+
+  ml-platform:
+    lang: python
+    loc: 4217
+    chart: ml-platform
+    state: skeleton
+    c1_up: false
+    c2_real_dep: false
+    c3_down: false
+    c4_recent_run: false
+    evidence:
+      - tests: 15（def test_）
+      - default: ML_BACKEND_TYPE=sklearn；MLflow 总开关默认 false
+    notes: "训练/实验的真实规模运行需外部 MLflow/Spark"
+
+
   industry-templates:
     lang: python
     loc: 9952

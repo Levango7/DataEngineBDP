@@ -940,6 +940,54 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/experiments"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
+  - uri: "/api/v1/experiments/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
+  - uri: "/api/v1/feature-groups"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
+  - uri: "/api/v1/feature-groups/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
   - uri: "/api/v1/finops/billing"
     upstream:
       type: "roundrobin"
@@ -1436,6 +1484,30 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/models"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
+  - uri: "/api/v1/models/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
   - uri: "/api/v1/ops"
     upstream:
       type: "roundrobin"
@@ -2128,6 +2200,30 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/training/jobs"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
+  - uri: "/api/v1/training/jobs/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "ml-platform:8080": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
   - uri: "/api/v1/vector"
     upstream:
       type: "roundrobin"

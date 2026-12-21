@@ -65,6 +65,10 @@ dependencies:
     version: "2.0.0"
     repository: "file://../ai-assistant"
     condition: ai-assistant.enabled
+  - name: ml-platform
+    version: "2.0.0"
+    repository: "file://../ml-platform"
+    condition: ml-platform.enabled
   - name: nl2sql
     version: "2.0.0"
     repository: "file://../nl2sql"

@@ -420,6 +420,11 @@ updates:
       prefix: '[deps-pip]'
       include: scope
 
+  # ml-platform
+  - package-ecosystem: pip
+    directory: /platform/ml-platform
+    schedule:
+      interval: weekly
       day: thursday
       time: '03:00'
       timezone: Asia/Shanghai

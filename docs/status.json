@@ -33,6 +33,7 @@
       "data-standard",
       "industry-templates",
       "master-data",
+      "ml-platform",
       "operations-api"
     ],
     "verified": [
@@ -52,10 +53,10 @@
     "dormant": 0,
     "partial": 20,
     "planned": 3,
-    "skeleton": 4,
+    "skeleton": 5,
     "verified": 10
   },
   "criteria_version": "B0-v1",
-  "loc_total": 198998,
+  "loc_total": 203215,
   "verified_loc": 96962
 }
