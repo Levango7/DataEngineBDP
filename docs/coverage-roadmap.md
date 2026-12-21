@@ -5,17 +5,17 @@
 > 本文档定义 DataEngineBDP 项目从当前覆盖率水平逐步提升至 GA 标准（85%）的路线图，
 > 以及配套的 CI 门禁策略调整计划。
 >
-> **v1.4 变更说明**：2026-12-20 口径订正——
-> ① **Python 模块计数区分两个口径**：CI 覆盖率门禁实际覆盖 **8 个 `platform/` 运行组件**
+> **v1.4 变更说明**：2026-12-20 口径订正（2026-12-21 同步 ml-platform 迁回 `platform/` 后的 9 模块口径）——
+> ① **Python 模块计数区分两个口径**：CI 覆盖率门禁实际覆盖 **9 个 `platform/` 运行组件**
 > （asset-exchange / batch-pipeline / business-portal / chunker / industry-templates /
-> nl2sql / open-api-catalog / operations-api，门禁发现逻辑为 `find platform …`，
+> ml-platform / nl2sql / open-api-catalog / operations-api，门禁发现逻辑为 `find platform …`，
 > 阈值 ≥55%，batch-pipeline 由独立 job `batch-pipeline-test` 同阈值专跑）；
-> 另 **4 个模块（knowledge-engine / ml-platform / llmops / llm-gateway·evaluation）
+> 另 **3 个模块（knowledge-engine / llmops / llm-gateway·evaluation）
 > 已迁至 `design/planned/b2c/` 骨架**，**不在覆盖门禁范围内**。
-> ② §2.3 Python 表更新为 8 个门禁内模块的实测覆盖率（CI artifact 实测）。
+> ② §2.3 Python 表更新为 9 个门禁内模块的实测覆盖率（CI artifact 实测）。
 > ③ **历史快照段落（§1、§3、§5）保留原 12 模块口径与旧数值不作改写**，仅作历史记录；
-> 它们引用的 ml-platform / knowledge-engine / llmops / llm-gateway·evaluation
-> 即上述 4 个已迁出骨架。
+> 它们引用的 knowledge-engine / llmops / llm-gateway·evaluation 即上述 3 个已迁出骨架
+> （ml-platform 已于 2026-12-21 随试点恢复迁回 `platform/`，纳入门禁，实测 84%）。
 > ④ 本文件**不改动** `docs/模块数口径定义.md` 的「自研组件数」计数口径
 > （其 47 = 25 pom + 10 go.mod + 12 pyproject 含 design/planned 骨架，属另一条口径线，
 > 见该文档 §1/§2.1）；本次仅订正本路线图的覆盖门禁口径。
@@ -137,11 +137,12 @@
 | karmada/failover/engine | 30% | P0 | 总覆盖率 30%；子包 health 90.7% / karmada 88.5% / weight 95.6%（2026-09-01基线） |
 | ai-assistant | 37% | P1 | AI 助手服务（2026-09-01基线） |
 
-### 2.3 Python 模块（8 个门禁内 + 4 个骨架）
+### 2.3 Python 模块（9 个门禁内 + 3 个骨架）
 
-**CI 覆盖率门禁覆盖范围：8 个 `platform/`运行组件**（阈值 ≥55%，
+**CI 覆盖率门禁覆盖范围：9 个 `platform/`运行组件**（阈值 ≥55%，
 发现逻辑 `find platform -name pytest.ini -o -name pyproject.toml`，batch-pipeline 由独立 job 同阈值专跑）。
-实测覆盖率（CI artifact `python-coverage-summary` / `batch-pipeline-coverage-summary`，run 50528727298）：
+实测覆盖率（CI artifact `python-coverage-summary` / `batch-pipeline-coverage-summary`，run 50528727298；
+ml-platform 为 2026-12-21 试点恢复迁回后 CI 实测，main `84c528be` 的 python-test 日志）：
 
 | 模块 | 覆盖率 | 优先级 | 备注 |
 |------|--------|--------|------|
@@ -151,11 +152,12 @@
 | operations-api | 88% | P1 | 运维 API 服务 |
 | open-api-catalog | 87% | P0 | API 目录 |
 | asset-exchange | 85% | P2 | 资产交换 |
+| ml-platform | 84% | P0 | ML 平台（2026-12-21 试点恢复迁回 `platform/`） |
 | business-portal | 80% | P1 | 业务门户 |
 | batch-pipeline | 77% | P1 | 批处理流水线（独立 job `batch-pipeline-test`） |
 
-**不在覆盖门禁内的 4 个模块**（已迁至 `design/planned/b2c/` 骨架，
-门禁发现逻辑仅扫 `platform/`，故不计入）：knowledge-engine、ml-platform、llmops、llm-gateway/evaluation。
+**不在覆盖门禁内的 3 个模块**（已迁至 `design/planned/b2c/` 骨架，
+门禁发现逻辑仅扫 `platform/`，故不计入）：knowledge-engine、llmops、llm-gateway/evaluation。
 
 > 注：历史快照段落（§1、§3、§5）仍按原 12 模块口径记录，未改写。
 
@@ -271,9 +273,9 @@
 
 - **Java**：对所有 24 个模块执行 JaCoCo 门禁，行 < 40% 或分支 < 18% 阻断 CI
 - **Go**：对所有 10 个模块执行 `go test -coverprofile` + `go tool cover -func`，覆盖率 < 30% 阻断 CI
-- **Python**：对 8 个 `platform/` 模块执行 `pytest --cov`，覆盖率 < 55% 阻断 CI
+- **Python**：对 9 个 `platform/` 模块执行 `pytest --cov`，覆盖率 < 55% 阻断 CI
   （batch-pipeline 由独立 job `batch-pipeline-test` 同阈值专跑；
-  另 4 个已迁至 `design/planned/b2c/` 的骨架模块不在门禁范围内）
+  另 3 个已迁至 `design/planned/b2c/` 的骨架模块不在门禁范围内）
 
 ### 4.2 趋势阻断（本次已实现）
 
