@@ -63,6 +63,46 @@ def outsider_headers() -> dict[str, str]:
     return auth_headers(make_token(sub="outsider-user", tenant=OUTSIDER))
 
 
+def subscriber_headers() -> dict[str, str]:
+    return auth_headers(make_token(sub="subscriber-user", tenant=SUBSCRIBER))
+
+
+def register_api(c: TestClient, name: str) -> str:
+    """管理员以 PROVIDER 名义注册一个 API，返回 api_id."""
+    resp = c.post(
+        "/api/v1/apis",
+        json={
+            "name": name,
+            "version": "1.0.0",
+            "method": "GET",
+            "path": f"/{name}",
+            "upstream": {"type": "trino", "url": "http://trino:8080", "method": "GET"},
+            "providerTenantId": PROVIDER,
+        },
+        headers=admin_headers(),
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["id"]
+
+
+def subscribe_as_admin(c: TestClient, api_id: str, tenant: str, label: str) -> str:
+    """管理员代指定租户提交一条 PENDING 订阅，返回 subscription_id."""
+    resp = c.post(
+        f"/api/v1/apis/{api_id}/subscribe",
+        json={
+            "subscriberId": f"sub-{label}",
+            "subscriberTenantId": tenant,
+            "purpose": "授权回归测试",
+            "quotaExpect": 10,
+        },
+        headers=admin_headers(),
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    assert body["status"] == "pending", body
+    return body["id"]
+
+
 def jwt_client(monkeypatch, app) -> TestClient:
     monkeypatch.setenv("AUTH_MODE", "jwt")
     monkeypatch.setenv("JWT_SECRET", SECRET)
@@ -174,3 +214,105 @@ def test_suspend_resume_revoke_cross_tenant_403(app, monkeypatch) -> None:
     assert subscription_status(c, sid) == "active"
     assert c.post(f"/api/v1/subscriptions/{sid}/revoke", headers=provider_headers()).status_code == 200
     assert subscription_status(c, sid) == "revoked"
+
+
+# ---------- 2026-12-22：订阅读取面租户隔离 + subscribe 主体绑定 ----------
+
+
+def test_subscribe_non_admin_cross_tenant_403(app, monkeypatch) -> None:
+    """非 admin 不能用别家租户的 subscriberTenantId 提交订阅."""
+    c = jwt_client(monkeypatch, app)
+    api_id = register_api(c, "sub-read-subscribe-403")
+    resp = c.post(
+        f"/api/v1/apis/{api_id}/subscribe",
+        json={
+            "subscriberId": "outsider-sub",
+            "subscriberTenantId": SUBSCRIBER,
+            "purpose": "越权申请",
+            "quotaExpect": 10,
+        },
+        headers=outsider_headers(),
+    )
+    assert resp.status_code == 403, resp.text
+
+
+def test_subscribe_non_admin_own_tenant_201(app, monkeypatch) -> None:
+    c = jwt_client(monkeypatch, app)
+    api_id = register_api(c, "sub-read-subscribe-own")
+    resp = c.post(
+        f"/api/v1/apis/{api_id}/subscribe",
+        json={
+            "subscriberId": "subscriber-user",
+            "subscriberTenantId": SUBSCRIBER,
+            "purpose": "本租户申请",
+            "quotaExpect": 10,
+        },
+        headers=subscriber_headers(),
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["subscriberTenantId"] == SUBSCRIBER
+
+
+def test_get_subscription_visibility_by_role_and_tenant(app, monkeypatch) -> None:
+    c = jwt_client(monkeypatch, app)
+    sid = seed_pending_subscription(c, "sub-read-get")
+    # 旁观租户 403
+    assert c.get(f"/api/v1/subscriptions/{sid}", headers=outsider_headers()).status_code == 403
+    # 订阅方租户 200
+    assert c.get(f"/api/v1/subscriptions/{sid}", headers=subscriber_headers()).status_code == 200
+    # 提供方租户 200
+    assert c.get(f"/api/v1/subscriptions/{sid}", headers=provider_headers()).status_code == 200
+    # admin 200
+    assert c.get(f"/api/v1/subscriptions/{sid}", headers=admin_headers()).status_code == 200
+    # 无 token 401
+    assert c.get(f"/api/v1/subscriptions/{sid}").status_code == 401
+
+
+def test_list_subscriptions_forced_to_own_tenant(app, monkeypatch) -> None:
+    c = jwt_client(monkeypatch, app)
+    api1 = register_api(c, "sub-read-list-api1")
+    api2 = register_api(c, "sub-read-list-api2")
+    sid_own = subscribe_as_admin(c, api1, SUBSCRIBER, "own")
+    sid_other = subscribe_as_admin(c, api2, OUTSIDER, "other")
+
+    # 本租户用户只能看到本租户的订阅
+    resp = c.get("/api/v1/subscriptions", headers=subscriber_headers())
+    assert resp.status_code == 200, resp.text
+    ids = {item["id"] for item in resp.json()}
+    assert sid_own in ids
+    assert sid_other not in ids
+    assert all(item["subscriberTenantId"] == SUBSCRIBER for item in resp.json())
+
+    # 伪造 subscriberTenantId 查别家 → 403
+    resp = c.get(
+        f"/api/v1/subscriptions?subscriberTenantId={OUTSIDER}",
+        headers=subscriber_headers(),
+    )
+    assert resp.status_code == 403, resp.text
+
+    # admin 可看全部
+    resp = c.get("/api/v1/subscriptions", headers=admin_headers())
+    assert resp.status_code == 200, resp.text
+    assert {item["id"] for item in resp.json()} >= {sid_own, sid_other}
+
+    # 无 token 401
+    assert c.get("/api/v1/subscriptions").status_code == 401
+
+
+def test_list_subscribers_provider_or_admin_only(app, monkeypatch) -> None:
+    c = jwt_client(monkeypatch, app)
+    api_id = register_api(c, "sub-read-subscribers")
+    sid = subscribe_as_admin(c, api_id, SUBSCRIBER, "subscribers")
+
+    # 旁观租户 / 订阅方租户均不可读订阅者名册
+    assert c.get(f"/api/v1/apis/{api_id}/subscribers", headers=outsider_headers()).status_code == 403
+    assert c.get(f"/api/v1/apis/{api_id}/subscribers", headers=subscriber_headers()).status_code == 403
+
+    # 提供方租户 200 且含该订阅
+    resp = c.get(f"/api/v1/apis/{api_id}/subscribers", headers=provider_headers())
+    assert resp.status_code == 200, resp.text
+    assert sid in {item["id"] for item in resp.json()}
+
+    # admin 200；无 token 401
+    assert c.get(f"/api/v1/apis/{api_id}/subscribers", headers=admin_headers()).status_code == 200
+    assert c.get(f"/api/v1/apis/{api_id}/subscribers").status_code == 401
