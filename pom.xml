@@ -26,7 +26,9 @@
              11.0.24 存在 3 个 CRITICAL（CVE-2026-65182 / 65905 / 68525），
              Trivy 给出修复版本 11.0.25（patch 级，兼容性风险极低）。
              该项在全仓 fs 扫描中命中 141 次，占全部漏洞约 30%。 -->
-        <tomcat.version>11.0.25</tomcat.version>
+        <!-- 2026-12-22 安全修复（Trivy 库刷新）：11.0.25 命中 CVE-2026-118028（CRITICAL），
+             修复版 11.0.29（同线 patch，Maven Central 已确认）。 -->
+        <tomcat.version>11.0.29</tomcat.version>
         <!-- 2026-09-29 安全修复（台账 #45）：覆盖 Spring Boot 4.1.1 托管的两个 jackson BOM。
              CVE-2026-68497 / GHSA-q4xh-88c3-wmh7（high，Duration XMLGregorianCalendar
              无界数字解析 DoS）的官方修复版为 jackson2 线 2.21.6、jackson3(tools.jackson)

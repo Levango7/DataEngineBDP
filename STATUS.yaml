@@ -516,7 +516,7 @@ components:
     evidence:
       - tests: 120 passed / 10 skipped（pytest；本地 sklearn 1.10.0）
       - compose: tests/integration/docker-compose.yml（ml-platform，host 18106→8080，ML_BACKEND_TYPE=sklearn）
-      - e2e: docs/e2e/2026-12-22-ml-platform-sklearn-verify.md（2026-12-22：4 passed，真 sklearn 训练 accuracy=1.0 → predict）
+      - e2e: docs/e2e/2026-12-22-ml-platform-sklearn-verify.md（2026-12-22：5 passed，AUTH_MODE=jwt，真 sklearn 训练 accuracy=1.0 → predict）
     notes: "2026-12-22 按 B0 判据转 verified：compose 在册 + 真 sklearn 训练/预测集成测试 + compose down + 证据；集成栈 feature/experiment 显式 mock"
 
 
