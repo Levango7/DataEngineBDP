@@ -33,7 +33,6 @@
       "data-standard",
       "industry-templates",
       "master-data",
-      "ml-platform",
       "operations-api"
     ],
     "verified": [
@@ -42,6 +41,7 @@
       "encaps-layer",
       "encaps-tenant",
       "finops",
+      "ml-platform",
       "open-api-catalog",
       "rule-engine",
       "sql-gateway",
@@ -53,10 +53,10 @@
     "dormant": 0,
     "partial": 20,
     "planned": 3,
-    "skeleton": 5,
-    "verified": 10
+    "skeleton": 4,
+    "verified": 11
   },
   "criteria_version": "B0-v1",
   "loc_total": 203215,
-  "verified_loc": 96962
+  "verified_loc": 101179
 }

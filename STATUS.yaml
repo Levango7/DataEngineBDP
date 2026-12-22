@@ -507,15 +507,17 @@ components:
     lang: python
     loc: 4217
     chart: ml-platform
-    state: skeleton
-    c1_up: false
-    c2_real_dep: false
-    c3_down: false
-    c4_recent_run: false
+    state: verified
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: true
+    verified_at: "2026-12-22"
     evidence:
-      - tests: 15（def test_）
-      - default: ML_BACKEND_TYPE=sklearn；MLflow 总开关默认 false
-    notes: "训练/实验的真实规模运行需外部 MLflow/Spark"
+      - tests: 120 passed / 10 skipped（pytest；本地 sklearn 1.10.0）
+      - compose: tests/integration/docker-compose.yml（ml-platform，host 18106→8080，ML_BACKEND_TYPE=sklearn）
+      - e2e: docs/e2e/2026-12-22-ml-platform-sklearn-verify.md（2026-12-22：4 passed，真 sklearn 训练 accuracy=1.0 → predict）
+    notes: "2026-12-22 按 B0 判据转 verified：compose 在册 + 真 sklearn 训练/预测集成测试 + compose down + 证据；集成栈 feature/experiment 显式 mock"
 
 
   industry-templates:

@@ -59,9 +59,9 @@ RUN groupadd --system app && useradd --system --gid app --home-dir /app --shell 
 COPY --from=builder --chown=app:app /build/ml_platform/ ./ml_platform/
 COPY --chown=app:app main.py ./
 
-# 健康检查
+# 健康检查（runtime 镜像无 curl → 用 venv 的 python 探；health router 不带 /api/v1 前缀，正确路径是 /health）
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -fsS http://localhost:8080/api/v1/health || exit 1
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health').status == 200 else 1)"
 
 EXPOSE 8080
 

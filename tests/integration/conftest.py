@@ -60,6 +60,8 @@ BASE_URLS: Dict[str, str] = {
     # FinOps：cost-model 与 dashboard 都在默认栈里（台账 #91）。
     "cost_model": "http://localhost:18084",
     "finops_dashboard": "http://localhost:18087",
+    # ML Platform：compose 服务（宿主 18106 → 容器 8080）。
+    "ml_platform": "http://localhost:18106",
 }
 
 # HTTP 请求默认超时（秒），避免测试卡死。
@@ -524,6 +526,12 @@ def lineage_url():
 @pytest.fixture(scope="session")
 def cost_model_url():
     return BASE_URLS["cost_model"]
+
+
+@pytest.fixture(scope="session")
+def ml_platform_url():
+    """ML Platform 基础 URL（compose 服务，宿主 18106）。"""
+    return BASE_URLS["ml_platform"]
 
 
 @pytest.fixture(scope="session")

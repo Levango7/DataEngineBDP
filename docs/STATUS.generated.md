@@ -7,15 +7,15 @@
 
 | state | 组件数 | 含义 |
 |---|---|---|
-| verified | 10 | 四条判据全真且证据 ≤30 天 |
+| verified | 11 | 四条判据全真且证据 ≤30 天 |
 | partial | 20 | 至少可起或可对真实依赖验证 |
-| skeleton | 5 | 代码/接口在，主链路未闭环 |
+| skeleton | 4 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**203,215** 行；其中 verified 部分 **96,962** 行（占 47.7%）。
+- 非测试源码合计：**203,215** 行；其中 verified 部分 **101,179** 行（占 49.8%）。
 
-## verified（10）
+## verified（11）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -24,6 +24,7 @@
 | `encaps-layer` | java | 19,148 | encaps-layer | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天） |
 | `encaps-tenant` | java | 3,540 | encaps-tenant | ✓/✓/✓/✓ | 少量 Mock 分支待清理（component-maturity 自述）；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
 | `finops` | java | 6,997 | finops | ✓/✓/✓/✓ | 成本归集依赖 Prometheus/K8s 真实采集；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
+| `ml-platform` | python | 4,217 | ml-platform | ✓/✓/✓/✓ | 2026-12-22 按 B0 判据转 verified：compose 在册 + 真 sklearn 训练/预测集成测试 + compose down + 证据；集成栈 feature/experiment 显式 mock |
 | `open-api-catalog` | python | 6,334 | open-api-catalog | ✓/✓/✓/✓ | 网关策略下发需真实 APISIX 环境；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
 | `rule-engine` | java | 12,336 | rule-engine | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天） |
 | `sql-gateway` | java | 31,171 | sql-gateway | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天） |
@@ -55,14 +56,13 @@
 | `storage-io` | java | 1,042 | storage-io | ·/✓/·/· | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
 | `tag-engine` | java | 3,580 | tag-engine | ·/·/·/· | Doris 宽表链路需真实 Doris；不在 compose 在册 |
 
-## skeleton（5）
+## skeleton（4）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
 | `data-standard` | java | 1,199 | data-standard | ·/·/·/· | 标准定义/分类/版本 CRUD 已就绪；标准校验与映射未完善 |
 | `industry-templates` | python | 9,952 | industry-templates | ✓/·/✓/· | 模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用 |
 | `master-data` | java | 1,168 | master-data | ·/·/·/· | 模型定义/记录 CRUD；审批流与分发未做 |
-| `ml-platform` | python | 4,217 | ml-platform | ·/·/·/· | 训练/实验的真实规模运行需外部 MLflow/Spark |
 | `operations-api` | python | 852 | operations-api | ·/·/·/· | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
 
 ## planned（3）

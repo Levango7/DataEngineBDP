@@ -464,6 +464,37 @@ services:
       - it-net
 
   # ---------------------------------------------------------------------------
+  # ML Platform（Python/FastAPI，宿主 18106 → 容器 8080）
+  # ---------------------------------------------------------------------------
+  ml-platform:
+    build:
+      context: ../../platform/ml-platform
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/ml-platform:0.1.0
+    container_name: it-ml-platform
+    ports:
+      - "18106:8080"
+    environment:
+      - ML_HOST=0.0.0.0
+      - ML_PORT=8080
+      # 默认 sklearn 就是真后端：训练/预测走 scikit-learn（不是 mock）。
+      - ML_BACKEND_TYPE=sklearn
+      # 默认 feature=redis / experiment=mlflow 需要外部服务；本栈不接，显式 mock。
+      - ML_FEATURE_STORE_TYPE=mock
+      - ML_EXPERIMENT_STORE_TYPE=mock
+      - AUTH_MODE=none
+    healthcheck:
+      # 健康端点在 /health（health router 不带前缀）；runtime 镜像无 curl → 用 python 探。
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health').status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
   # AI 助手（Go/Gin, 容器 18110 → 主机 18092）
   # ---------------------------------------------------------------------------
   ai-assistant:
