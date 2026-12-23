@@ -32,7 +32,7 @@ dependencies = [
     "pydantic-settings==2.15.0",
     "httpx==0.28.1",
     "loguru==0.7.3",
-    "sqlparse==0.6.0",
+    "sqlparse==0.6.1",
     "python-dateutil==2.9.0",
     "jinja2==3.1.6",
 ]
@@ -58,13 +58,13 @@ test = [
     "pytest>=9.0.3,<10.0",
     "pytest-asyncio>=1.4.0,<2.0",
     "httpx==0.28.1",
-    "sqlparse==0.6.0",
+    "sqlparse==0.6.1",
 ]
 dev = [
     "pytest>=9.0.3,<10.0",
     "pytest-asyncio>=1.4.0,<2.0",
     "httpx==0.28.1",
-    "sqlparse==0.6.0",
+    "sqlparse==0.6.1",
     "langchain-core==1.6.12",
     "langchain-openai==1.7.0",
     "openai==3.29.0",
