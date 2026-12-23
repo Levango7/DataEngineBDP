@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.1.4</version>
         <relativePath/>
     </parent>
 
@@ -21,7 +21,12 @@
     <properties>
         <!-- Spring Boot 4.1.x 要求 JDK 17+（本升级保持 17，后续可评估 25 LTS） -->
         <java.version>17</java.version>
-        <spring-boot.version>4.1.1</spring-boot.version>
+        <!-- 2026-12-23 安全修复（Trivy 库刷新）：4.1.1 命中 CVE-2026-59414 / GHSA-qrf8-rpgm-gx6r
+             （CRITICAL，请求匹配器尾斜杠路径规范化导致授权绕过）；4.1.x 修复线为 4.1.3，
+             本次取同线最新 patch 4.1.4（Maven Central 已确认，OSV 查询 0 漏洞）。
+             与 pom.xml 第 10 行 parent 版本同步抬升（两处都管：parent 管插件/属性，
+             本属性供下方 spring-boot-dependencies BOM import）。 -->
+        <spring-boot.version>4.1.4</spring-boot.version>
         <!-- 2026-09-24 安全修复：覆盖 Spring Boot 4.1.1 托管的 tomcat 版本。
              11.0.24 存在 3 个 CRITICAL（CVE-2026-65182 / 65905 / 68525），
              Trivy 给出修复版本 11.0.25（patch 级，兼容性风险极低）。
