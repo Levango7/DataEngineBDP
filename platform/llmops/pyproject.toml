@@ -30,7 +30,7 @@ dependencies = [
     "uvicorn[standard]==0.54.0",
     "pydantic==2.14.1",
     "pydantic-settings==2.15.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "psycopg[binary]==3.3.9",
     "psycopg-pool==3.3.3",
     "loguru==0.7.3",
@@ -44,12 +44,12 @@ mlflow = ["mlflow==3.18.0"]
 test = [
     "pytest==9.0.3",
     "pytest-asyncio==1.4.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
 ]
 dev = [
     "pytest==9.0.3",
     "pytest-asyncio==1.4.0",
-    "httpx==0.28.1",
+    "httpx==0.29.0",
     "mlflow==3.18.0",
 ]
 
