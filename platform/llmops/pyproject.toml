@@ -43,12 +43,12 @@ dependencies = [
 mlflow = ["mlflow==3.18.0"]
 test = [
     "pytest==9.0.3",
-    "pytest-asyncio==1.4.0",
+    "pytest-asyncio==1.5.0",
     "httpx==0.28.1",
 ]
 dev = [
     "pytest==9.0.3",
-    "pytest-asyncio==1.4.0",
+    "pytest-asyncio==1.5.0",
     "httpx==0.28.1",
     "mlflow==3.18.0",
 ]
