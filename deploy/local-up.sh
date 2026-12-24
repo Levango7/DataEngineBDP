@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# 本地一键部署 v2.1.0-RC（kind + 核心 5 服务 + 可选 ArgoCD GitOps）
+# 本地一键部署 v2.2.0-RC（kind + 核心 5 服务 + 可选 ArgoCD GitOps）
 #
 # 前置要求：
 #   docker / kind / kubectl / helm  （WSL2 或 Linux 环境）

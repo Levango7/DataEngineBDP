@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+## [2.2.0-RC] - 2026-12-25
+
+### Security
+
+- **依赖安全收口**：Tomcat 11.0.25 → 11.0.29（CVE-2026-118028）；Spring Boot 4.1.1 → 4.1.4（CVE-2026-59414）；axios 1.20.0 → 1.23.0（CVE-2026-139876）；kafka-clients 3.9.2 → 4.2.2（CVE-2026-111108 / CVE-2026-111115）；postcss-selector-parser 6.1.5/7.1.6 → 6.1.6/7.2.1（CVE-2026-144684）；business-portal / ml-platform / llmops 改用 `mlflow-skinny==3.18.0` 去掉 matplotlib→pillow 传递闭包（CVE-2026-137940）；jjwt-impl 0.13.0 上游无修复版，按 `tolerable_risk` 登记豁免。
+- **OAC 订阅管理面对象级授权**：`GET /subscriptions`、`GET /subscriptions/{id}`、`GET /apis/{id}/subscribers` 加租户/角色隔离；`POST /apis/{id}/subscribe` 的 `subscriberTenantId` 绑定 JWT 租户。
+- **Mimosa business-logic 二轮复核**：asset-exchange `approve_subscription` 增加 `require_asset_owner`；open-api-catalog `approve/suspend/resume/revoke` 增加提供方租户/admin 门禁；审计读端点租户隔离；分诊结论入库。
+
 ### Added
 
 - **AutoBatch 归并**（2026-09-04 落地，commit `03c9129f`）：外部原型仓库 `Levango7/AutoBatch` 的五阶段批处理流水线引擎迁入 `platform/batch-pipeline`，形成平台第 46 个自研组件——python/polars/spark × local_csv/parquet/iceberg 正交引擎矩阵、8 类数据质量规则执行（DQ Score + 坏行隔离）、高水位 / Iceberg snapshot diff 增量、断点续跑、OpenLineage 血缘（经 lineage-analyzer 落平台）、批次台账；FastAPI 提交/查询壳按 `AUTH_MODE=jwt` 与租户上下文接入，工件路径按 `run/<tenant>/<batch>/` 分区。规则管理仍归 rule-engine（新增 `BatchPipelineRuleAdapter` 桥接，本组件保留行级求值执行）；平台 DAG 编排走 stream-batch-scheduler `BATCH_PIPELINE` TaskChannel。CI 加独立 job `batch-pipeline-test`（依赖重、需 MinIO service，不进通用矩阵）。源仓库已归档（readme 横幅 + tag `v-final`）、不再接受功能变更。登记与审计日志见 `docs/MERGE-LOG-autobatch.md`。
@@ -265,7 +273,8 @@
 - 本项目采用 AI 辅助开发模式，由华为云码道(CodeArts)代码智能体协助完成
 - 所有代码均经过人工审查与验证
 
+[2.2.0-RC]: https://github.com/Levango7/DataEngineBDP/releases/tag/v2.2.0-RC
 [2.1.0-RC]: https://github.com/Levango7/DataEngineBDP/releases/tag/v2.1.0-RC
-[Unreleased]: https://github.com/Levango7/DataEngineBDP/compare/v2.1.0-RC...HEAD
+[Unreleased]: https://github.com/Levango7/DataEngineBDP/compare/v2.2.0-RC...HEAD
 [2.0.0]: https://github.com/Levango7/DataEngineBDP/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/Levango7/DataEngineBDP/releases/tag/v1.0.0
