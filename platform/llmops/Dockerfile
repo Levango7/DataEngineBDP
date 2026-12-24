@@ -6,6 +6,11 @@ ARG BASE_REGISTRY=docker.m.daocloud.io
 
 FROM ${BASE_REGISTRY}/library/python:3.12-slim AS builder
 
+# 默认 0：生产 llmops 镜像只装 mlflow-skinny 客户端（避免 matplotlib→pillow 闭包）。
+# 集成测试的 mlflow tracking server 服务以 INSTALL_MLFLOW_SERVER=1 构建，装完整
+# mlflow==3.18.0（tracking server 需要 Flask/gunicorn/alembic/sqlalchemy 等依赖）。
+ARG INSTALL_MLFLOW_SERVER=0
+
 WORKDIR /build
 
 # 系统依赖
@@ -21,7 +26,11 @@ COPY llmops/ llmops/
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir --upgrade pip wheel setuptools \
-    && pip install --no-cache-dir ".[mlflow]"
+    && if [ "$INSTALL_MLFLOW_SERVER" = "1" ]; then \
+         pip install --no-cache-dir "." "mlflow==3.18.0"; \
+       else \
+         pip install --no-cache-dir ".[mlflow]"; \
+       fi
 
 # ---------- runtime ----------
 FROM ${BASE_REGISTRY}/library/python:3.12-slim AS runtime
