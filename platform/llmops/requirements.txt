@@ -14,7 +14,7 @@ mlflow==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复�
 httpx==0.28.1
 
 # PostgreSQL 前端视图持久化（生产持久层；DSN 只经环境变量/K8s Secret 注入，源码不写凭据）
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 psycopg-pool==3.3.3
 
 # Testing
