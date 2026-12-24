@@ -13,9 +13,9 @@ numpy==1.26.4
 joblib==1.6.0
 
 # MLflow integration (optional, enabled when experiment_store.type=mlflow)
-mlflow==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复版，依赖约束仅放宽 pyarrow<27）
-# Pillow 为 mlflow 传递依赖；显式 pin 便于豁免账逐字核对（CVE-2026-137940 上游尚无修复版）
-pillow==13.0.0
+# 用 mlflow-skinny（仅客户端 API：set_tracking_uri / MlflowClient / get_experiment_by_name），
+# 避免完整 mlflow 的 matplotlib→pillow 传递依赖（pillow 13.0.0 命中 CVE-2026-137940 且上游无修复版）。
+mlflow-skinny==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复版）
 
 # HTTP client (for MLflow SDK / external calls)
 httpx==0.28.1

@@ -318,11 +318,9 @@ jobs:
   #   本批新增的 scripts/check-dep-exemptions-drift.py 正是为了把这类隐形豁免判红（撤除前真跑它报这 3 条）。
   #   撤除后的风险（**预期行为**，不是回归）：若将来 cryptography<50.0.0 或 setuptools<83.0.0 或
   #   mlflow<3.15.2 进入任一组件闭包，本门禁会**立即报出并打红 CI** —— 这正是门禁该有的行为。
-  # 2026-12-22 新增定向豁免：--ignore-vuln CVE-2026-137940（pillow 13.0.0，GHSA-rr9w-vmjp-9cg9）
-  #   上游无修复版（OSV last_affected=13.0.0、fix_versions=[]）；经 mlflow 3.18.0 传递进入
-  #   business-portal / ml-platform 闭包。已登记 docs/dependency-vuln-exemptions.yaml
-  #   （pip_audit_ignore: true，declared 指向两处显式 pillow==13.0.0 pin）。
-  #   豁免范围仅限这一个 CVE；其余漏洞仍全部阻断；上游发布修复版后升级 pillow 并撤除本条。
+  # 2026-12-22 曾新增定向豁免：--ignore-vuln CVE-2026-137940（pillow 13.0.0，GHSA-rr9w-vmjp-9cg9）；
+  #   2026-12-23 已撤除：business-portal / ml-platform 改用 mlflow-skinny==3.18.0（仅客户端 API），
+  #   不再引入完整 mlflow 的 matplotlib→pillow 传递依赖，pillow 退出两组件闭包，告警 #123/#124 随之修复。
   # ============================================================
   python-audit:
     name: Python Dependency Audit (pip-audit)
@@ -359,7 +357,7 @@ jobs:
             echo "============================================"
             # 先删旧报告：下面用「是否生成了 JSON」区分两类失败（见 2026-10-19 事故）
             rm -f "$audit_json"
-            if (cd "$mod_dir" && pip-audit --strict -r requirements.txt --ignore-vuln CVE-2026-137940 --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
+            if (cd "$mod_dir" && pip-audit --strict -r requirements.txt --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
               echo "✓ $mod_name 无已知漏洞"
             else
               # 失败详情必须落到 artifact：本仓库 job 日志 API 取不到内容，
@@ -419,7 +417,7 @@ jobs:
               then
                 echo "::error file=platform/${mod_name}/pyproject.toml::$mod_name 依赖闭包为空或报表解析失败——审计失明，不放行"
                 fail_count=$((fail_count + 1))
-              elif (cd "$mod_dir" && pip-audit --strict -r "$audit_req" --ignore-vuln CVE-2026-137940 --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
+              elif (cd "$mod_dir" && pip-audit --strict -r "$audit_req" --format=json --output="$audit_json" 2>&1) > "$audit_log" 2>&1; then
                 echo "✓ $mod_name 无已知漏洞（审计 $(wc -l < "$audit_req") 个包）"
               else
                 echo "✗ $mod_name pip-audit 失败，完整输出（同存于 python-audit-reports/${mod_name}-audit.log）："
