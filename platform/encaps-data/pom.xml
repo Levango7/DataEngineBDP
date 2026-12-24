@@ -49,10 +49,14 @@
         </dependency>
 
         <!-- Kafka 客户端：KafkaController 调用 AdminClient/KafkaConsumer 管理集群 -->
+        <!-- 2026-12-24 安全修复（Trivy 库刷新）：3.9.2 命中 CVE-2026-111108 / CVE-2026-111115
+             （CRITICAL，Kafka 协议解析数组预分配 / tagged-field 分配放大 OOM；
+             GHSA-ppj6-m59w-vr92 / GHSA-7xcv-9qfj-9q57），修复版 4.2.2；
+             与 Spring Boot 4.1.4 托管的 kafka.version=4.2.2 对齐（Maven Central 已确认，OSV 0 漏洞）。 -->
         <dependency>
             <groupId>org.apache.kafka</groupId>
             <artifactId>kafka-clients</artifactId>
-            <version>3.9.2</version>
+            <version>4.2.2</version>
         </dependency>
 
         <dependency>
