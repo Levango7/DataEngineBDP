@@ -497,6 +497,82 @@ services:
       - it-net
 
   # ---------------------------------------------------------------------------
+  # MLflow（真 Tracking/Registry 服务，宿主 15000 → 容器 5000）
+  # llmops 的 LLMOPS_STORE_TYPE=mlflow 走真实 MLflow SDK → 本服务（非内存 mock）。
+  # ---------------------------------------------------------------------------
+  mlflow:
+    # 复用 llmops 镜像：它已装 mlflow==3.18.0（.[mlflow] extra），command 覆盖为 tracking server。
+    # 不依赖 ghcr.io/mlflow/mlflow 镜像（本机/runner 拉取不稳定）。
+    build:
+      context: ../../platform/llmops
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/llmops:0.1.0
+    container_name: it-mlflow
+    environment:
+      # 本服务与 llmops 共用同一镜像（模块目录含 jwt_auth.py），it-auth-mode 棘轮门禁
+      # 按「build context 里有 jwt_auth.py」判定并检查 AUTH_MODE；mlflow server 自身
+      # 不读这两个变量，补上使 compose 声明对门禁自洽（实际 JWT 鉴权在 llmops 服务）。
+      - AUTH_MODE=jwt
+      - JWT_SECRET=it-test-jwt-secret-at-least-32-bytes-long
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////tmp/mlflow.db
+      - --default-artifact-root
+      - /tmp/mlflow-artifacts
+    ports:
+      - "15000:5000"
+    healthcheck:
+      # MLflow server 自带 GET /health（200 = ok）；镜像内有 python 可直接 urllib 探测。
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/health').status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
+  # LLMOps（Python/FastAPI，宿主 18107 → 容器 8080）
+  # ---------------------------------------------------------------------------
+  llmops:
+    build:
+      context: ../../platform/llmops
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/llmops:0.1.0
+    container_name: it-llmops
+    ports:
+      - "18107:8080"
+    environment:
+      - LLMOPS_HOST=0.0.0.0
+      - LLMOPS_PORT=8080
+      # 真 MLflow 存储（不是 mock）：模型/版本元数据经 MLflow SDK 落 compose 的 mlflow 服务。
+      - LLMOPS_STORE_TYPE=mlflow
+      - LLMOPS_MLFLOW_URI=http://mlflow:5000
+      # 自带 jwt_auth 的服务必须显式钉 AUTH_MODE=jwt（it-auth-mode 棘轮门禁）。
+      - AUTH_MODE=jwt
+      - JWT_SECRET=it-test-jwt-secret-at-least-32-bytes-long
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    healthcheck:
+      # 健康端点在 /health（health router 不带前缀）；用 python urllib（与 ml-platform 同形态）。
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health').status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+      start_period: 20s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
   # AI 助手（Go/Gin, 容器 18110 → 主机 18092）
   # ---------------------------------------------------------------------------
   ai-assistant:

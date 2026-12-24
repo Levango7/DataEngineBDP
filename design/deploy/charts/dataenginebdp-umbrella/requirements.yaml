@@ -65,6 +65,10 @@ dependencies:
     version: "2.0.0"
     repository: "file://../ai-assistant"
     condition: ai-assistant.enabled
+  - name: llmops
+    version: "2.0.0"
+    repository: "file://../llmops"
+    condition: llmops.enabled
   - name: ml-platform
     version: "2.0.0"
     repository: "file://../ml-platform"

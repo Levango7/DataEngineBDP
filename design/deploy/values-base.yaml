@@ -128,6 +128,10 @@ aiLayer:
   kb:
     image: "sq-knowledge-engine:0.1.0"            # 知识工程 RAG
     replicas: 1
+  llmops:
+    image: "sq-llmops:0.1.0"
+    replicas: 1
+    gpuNodePool: "gpu-pool"         # 微调任务调度到 GPU 节点池
   llmGateway:
     image: "sq-llm-gateway:0.1.0"   # OpenAI 兼容网关
     replicas: 2

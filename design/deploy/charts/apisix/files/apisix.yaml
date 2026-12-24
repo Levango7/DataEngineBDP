@@ -884,6 +884,34 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/deployments"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llmops:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/deployments/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llmops:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
   - uri: "/api/v1/develop"
     upstream:
       type: "roundrobin"
@@ -1379,6 +1407,34 @@ routes:
       type: "roundrobin"
       nodes:
         "lineage-analyzer:8086": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/llmops"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llmops:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/llmops/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llmops:8080": 1
     plugins:
           jwt-auth: {}
           limit-req:
@@ -2203,6 +2259,34 @@ routes:
       type: "roundrobin"
       nodes:
         "encaps-layer:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/training"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llmops:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/training/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llmops:8080": 1
     plugins:
           jwt-auth: {}
           limit-req:

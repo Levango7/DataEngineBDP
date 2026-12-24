@@ -420,6 +420,12 @@ updates:
       prefix: '[deps-pip]'
       include: scope
 
+  # llmops
+  - package-ecosystem: pip
+    directory: /platform/llmops
+    schedule:
+      interval: weekly
+
   # ml-platform
   - package-ecosystem: pip
     directory: /platform/ml-platform

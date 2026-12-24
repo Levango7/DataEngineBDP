@@ -13,6 +13,7 @@ $batches = @(
         @{Name="nl2sql"; Path="$base\nl2sql"; Image="sq/nl2sql:0.1.0"}
     ),
     @(
+        @{Name="llmops"; Path="$base\llmops"; Image="sq/llmops:0.1.0"},
         @{Name="ml-platform"; Path="$base\ml-platform"; Image="sq/ml-platform:0.1.0"},
     ),
     @(

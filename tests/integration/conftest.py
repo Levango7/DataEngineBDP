@@ -62,6 +62,8 @@ BASE_URLS: Dict[str, str] = {
     "finops_dashboard": "http://localhost:18087",
     # ML Platform：compose 服务（宿主 18106 → 容器 8080）。
     "ml_platform": "http://localhost:18106",
+    # LLMOps：compose 服务（宿主 18107 → 容器 8080）；存储=mlflow（compose 的 mlflow 服务）。
+    "llmops": "http://localhost:18107",
 }
 
 # HTTP 请求默认超时（秒），避免测试卡死。
@@ -532,6 +534,12 @@ def cost_model_url():
 def ml_platform_url():
     """ML Platform 基础 URL（compose 服务，宿主 18106）。"""
     return BASE_URLS["ml_platform"]
+
+
+@pytest.fixture(scope="session")
+def llmops_url():
+    """LLMOps 基础 URL（compose 服务，宿主 18107，真 MLflow 存储）。"""
+    return BASE_URLS["llmops"]
 
 
 @pytest.fixture(scope="session")

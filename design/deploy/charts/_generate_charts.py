@@ -137,6 +137,9 @@ CHARTS = [
     ("ml-platform", "机器学习平台 - MLlib/MLflow 训练编排", "0.1.0",
      "sq-ml-platform", "0.1.0", 8080, "intelligent", "sq-intelligent",
      "ml,platform,intelligent", 1, "1", "2Gi", "2", "4Gi"),
+    ("llmops", "LLMOps 平台 - 大模型训练部署运营", "0.1.0",
+     "sq-llmops", "0.1.0", 8080, "intelligent", "sq-intelligent",
+     "llm,ops,intelligent", 1, "1", "2Gi", "2", "4Gi"),
 
     # ===== 平台核心类 (10) =====
     ("encaps-layer", "封装层 - K8s 产品化业务语义翻译", "0.1.0",

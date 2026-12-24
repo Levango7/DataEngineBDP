@@ -9,7 +9,8 @@
 # 新增或删除副本时，必须同步维护下面的清单。
 # 2026-12-18：B2/B7 收窄后 llmops / ml-platform / llm-gateway / knowledge-engine
 # 已迁出 platform/，原清单中的 base=llmops 与 4 份副本不存在 ⇒ 校验必红。
-# 现 base 改为 platform/nl2sql/jwt_auth.py，清单只列现存 7 份（已实测 md5 全同）。
+# 现 base 改为 platform/nl2sql/jwt_auth.py。2026-12-23：llmops、ml-platform 迁回后
+# 补入两份逐字节一致的副本（共 9 份，已实测 md5 全同）。
 set -euo pipefail
 base="platform/nl2sql/jwt_auth.py"
 for f in \
