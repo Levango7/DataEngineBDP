@@ -526,6 +526,18 @@ services:
       - sqlite:////tmp/mlflow.db
       - --default-artifact-root
       - /tmp/mlflow-artifacts
+      # MLflow 3.5+ 起默认启用 Host 头校验（防 DNS rebinding），mlflow==3.18.0 的
+      # 默认白名单（mlflow/server/security_utils.py: get_default_allowed_hosts）只含
+      # localhost/回环/私网段，**不含服务名** ⇒ llmops 容器经 http://mlflow:5000 访问
+      # （Host: mlflow:5000）被判 403「Invalid Host header - possible DNS rebinding
+      # attack detected」（2026-12-24 Integration Test 4 failed 实测证据）。
+      # 注意 --allowed-hosts 会**整体覆盖**默认白名单，故此处列全默认项 + mlflow：
+      #   mlflow:*        → llmops 容器互访（Host: mlflow:5000）
+      #   localhost:*     → 宿主 pytest 走 http://localhost:15000、容器 healthcheck 走 localhost:5000
+      #   127.0.0.1:*     → 宿主回环访问
+      #   其余为默认白名单原样（回环/私网段），避免覆盖后收窄既有可达路径。
+      - --allowed-hosts
+      - "mlflow,mlflow:*,localhost,localhost:*,127.0.0.1,127.0.0.1:*,[::1],[[]::1]:*,0.0.0.0,0.0.0.0:*,10.*,172.16.*,172.17.*,172.18.*,172.19.*,172.20.*,172.21.*,172.22.*,172.23.*,172.24.*,172.25.*,172.26.*,172.27.*,172.28.*,172.29.*,172.30.*,172.31.*,192.168.*,fc00:*,fd00:*"
     ports:
       - "15000:5000"
     healthcheck:
