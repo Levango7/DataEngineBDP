@@ -32,7 +32,7 @@ dependencies = [
     "pydantic-settings==2.15.0",
     "httpx==0.28.1",
     "psycopg[binary]==3.3.9",
-    "psycopg-pool==3.3.3",
+    "psycopg-pool==3.3.4",
     "loguru==0.7.3",
     "python-dateutil==2.9.0.post0",
     # K8s 真推理编排（production 强制 orchestrator=kubernetes，_RealK8sClient 必需）
