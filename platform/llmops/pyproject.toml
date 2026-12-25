@@ -40,7 +40,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-mlflow = ["mlflow-skinny==3.18.0"]
+mlflow = ["mlflow-skinny==3.18.2"]
 test = [
     "pytest==9.0.3",
     "pytest-asyncio==1.4.0",
@@ -50,7 +50,7 @@ dev = [
     "pytest==9.0.3",
     "pytest-asyncio==1.4.0",
     "httpx==0.28.1",
-    "mlflow-skinny==3.18.0",
+    "mlflow-skinny==3.18.2",
 ]
 
 [project.urls]
