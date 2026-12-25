@@ -592,6 +592,150 @@ services:
       - it-net
 
   # ---------------------------------------------------------------------------
+  # NebulaGraph 3.6.0（真图存储：1 metad + 1 storaged + 1 graphd，供 knowledge-engine）
+  # 与 Kubernetes 侧保持同一版本；集成栈只开内部网络，不向宿主暴露图数据库端口。
+  # ---------------------------------------------------------------------------
+  nebula-metad:
+    image: vesoft/nebula-metad:v3.6.0
+    container_name: it-nebula-metad
+    hostname: nebula-metad
+    environment:
+      - USER=root
+      - PASSWORD=nebula
+      - TZ=UTC
+    command:
+      - --meta_server_addrs=nebula-metad:9559
+      - --local_ip=nebula-metad
+      - --ws_ip=0.0.0.0
+      - --port=9559
+      - --ws_http_port=19559
+      - --data_path=/data/meta
+      - --log_dir=/logs
+      - --v=0
+      - --minloglevel=1
+      # 默认 10s 心跳会把 CREATE SPACE 的等待拉长到 ~20s；集成栈压到 1s。
+      - --heartbeat_interval_secs=1
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:19559/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - it-net
+
+  nebula-storaged:
+    image: vesoft/nebula-storaged:v3.6.0
+    container_name: it-nebula-storaged
+    hostname: nebula-storaged
+    environment:
+      - USER=root
+      - PASSWORD=nebula
+      - TZ=UTC
+    command:
+      - --meta_server_addrs=nebula-metad:9559
+      - --local_ip=nebula-storaged
+      - --ws_ip=0.0.0.0
+      - --port=9779
+      - --ws_http_port=19779
+      - --data_path=/data/storage
+      - --log_dir=/logs
+      - --v=0
+      - --minloglevel=1
+      - --heartbeat_interval_secs=1
+    depends_on:
+      nebula-metad:
+        condition: service_healthy
+    healthcheck:
+      # 注意：storage 必须先由 nebula_register_hosts.py 做 ADD HOSTS 才会变 ONLINE，
+      # 然后 /status 才返回 200。注册动作在 knowledge-engine 的启动命令里。
+      test: ["CMD", "curl", "-fsS", "http://localhost:19779/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+    networks:
+      - it-net
+
+  nebula-graphd:
+    image: vesoft/nebula-graphd:v3.6.0
+    container_name: it-nebula-graphd
+    hostname: nebula-graphd
+    environment:
+      - USER=root
+      - PASSWORD=nebula
+      - TZ=UTC
+    command:
+      - --meta_server_addrs=nebula-metad:9559
+      - --local_ip=nebula-graphd
+      - --ws_ip=0.0.0.0
+      - --port=9669
+      - --ws_http_port=19669
+      - --log_dir=/logs
+      - --v=0
+      - --minloglevel=1
+      - --heartbeat_interval_secs=1
+    depends_on:
+      nebula-metad:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:19669/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
+  # Knowledge Engine（Python/FastAPI，宿主 18108 → 容器 8080）
+  # KE_STORE_TYPE=nebula 是**真 NebulaGraph 存储**（非 mock）；抽取器在本栈显式降级
+  # mock（LLM 抽取依赖尚未按 B0 验证的 llm-gateway）。启动前先做 ADD HOSTS，
+  # 否则 storaged 永远 OFFLINE、space 无 leader。
+  # ---------------------------------------------------------------------------
+  knowledge-engine:
+    build:
+      context: ../../platform/knowledge-engine
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/knowledge-engine:0.1.0
+    container_name: it-knowledge-engine
+    ports:
+      - "18108:8080"
+    volumes:
+      - ./nebula_register_hosts.py:/app/nebula_register_hosts.py:ro
+    entrypoint: ["sh", "-c"]
+    command: ["python /app/nebula_register_hosts.py && exec python main.py"]
+    environment:
+      - KE_HOST=0.0.0.0
+      - KE_PORT=8080
+      - KE_STORE_TYPE=nebula
+      - KE_EXTRACTOR_TYPE=mock
+      - KE_NEBULA_HOST=nebula-graphd
+      - KE_NEBULA_PORT=9669
+      - KE_NEBULA_USER=root
+      - KE_NEBULA_PASSWORD=nebula
+      - KE_NEBULA_DDL_TIMEOUT_SECS=90
+      # 自带 jwt_auth 的服务必须显式钉 AUTH_MODE=jwt（it-auth-mode 棘轮门禁）。
+      - AUTH_MODE=jwt
+      - JWT_SECRET=it-test-jwt-secret-at-least-32-bytes-long
+    depends_on:
+      nebula-graphd:
+        condition: service_healthy
+      # service_started（不是 healthy）：storaged 需要本服务启动时执行 ADD HOSTS 才会
+      # 变 healthy，若等它 healthy 会互相等待成死锁。
+      nebula-storaged:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health').status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
   # AI 助手（Go/Gin, 容器 18110 → 主机 18092）
   # ---------------------------------------------------------------------------
   ai-assistant:

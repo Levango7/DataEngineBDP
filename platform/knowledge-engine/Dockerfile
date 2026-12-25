@@ -21,7 +21,7 @@ COPY knowledge_engine/ knowledge_engine/
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir --upgrade pip wheel setuptools \
-    && pip install --no-cache-dir .
+    && pip install --no-cache-dir ".[nebula]"
 
 # ---------- runtime ----------
 FROM ${BASE_REGISTRY}/library/python:3.12-slim@sha256:83a3d520b9b3bb2e3e81f8fec33f263e4f51c64f08673e16aba0830a2d4a5a4b AS runtime
@@ -61,7 +61,7 @@ COPY --chown=app:app main.py ./
 
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -fsS http://localhost:8080/api/v1/health || exit 1
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/health').status == 200 else 1)"
 
 EXPOSE 8080
 

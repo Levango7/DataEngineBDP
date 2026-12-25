@@ -127,28 +127,79 @@ class NebulaGraphStore(GraphStore):
             f"CREATE SPACE IF NOT EXISTS `{space_name}` "
             f"(vid_type=FIXED_STRING(64), partition_num=10, replica_factor=1);",
         )
+        # CREATE SPACE 是异步 DDL：要等 storaged 心跳确认后 space 才可用。
+        # 立即 USE 会得到 SpaceNotFound（真 NebulaGraph v3.6 实测）。
+        await self._wait_space_ready(space_name)
         # 应用 Schema：顶点标签
         for vl in schema.vertexLabels:
             self._validate_identifier(vl.name)
             for k in vl.properties:
                 self._validate_identifier(k)
             props = ", ".join(f"`{k}` {self._nebula_type(v)}" for k, v in vl.properties.items())
-            cols = f", {props}" if props else ""
+            cols = props
             await asyncio.to_thread(
                 self._execute,
                 f"USE `{space_name}`; CREATE TAG IF NOT EXISTS `{vl.name}`({cols});",
             )
+            await self._wait_schema_ready(space_name, "TAG", vl.name)
         # 边类型
         for et in schema.edgeTypes:
             self._validate_identifier(et.name)
             for k in et.properties:
                 self._validate_identifier(k)
             props = ", ".join(f"`{k}` {self._nebula_type(v)}" for k, v in et.properties.items())
-            cols = f", {props}" if props else ""
+            cols = props
             await asyncio.to_thread(
                 self._execute,
                 f"USE `{space_name}`; CREATE EDGE IF NOT EXISTS `{et.name}`({cols});",
             )
+            await self._wait_schema_ready(space_name, "EDGE", et.name)
+
+    async def _wait_space_ready(self, space_name: str) -> None:
+        """轮询直到 space 从异步 DDL 生效（NebulaGraph 的 CREATE SPACE 非同步）."""
+        await self._wait_ddl_ready(
+            f"USE `{space_name}`;",
+            "space",
+        )
+
+    async def _wait_schema_ready(self, space_name: str, kind: str, name: str) -> None:
+        """轮询到存储侧也能读到新建的 TAG/EDGE 为止.
+
+        只做 ``DESCRIBE TAG/EDGE`` 不够：它从 graphd 的元数据缓存读取，可能在
+        storaged 尚未拿到新 schema 时就成功，紧接着的写入会得到
+        ``No schema found`` / ``EdgeNotFound`` / ``Storage Error: Space not found``。
+        因此用一条真正触达存储的只读查询（FETCH / GO，空结果也算成功）做探针。
+        """
+        if kind == "TAG":
+            probe = (
+                f'USE `{space_name}`; FETCH PROP ON `{name}` "__ke_readiness_probe__" '
+                "YIELD vertex AS v;"
+            )
+        else:
+            probe = (
+                f'USE `{space_name}`; GO 1 STEPS FROM "__ke_readiness_probe__" '
+                f"OVER `{name}` YIELD dst(edge) AS dst;"
+            )
+        await self._wait_ddl_ready(probe, f"{kind} `{name}`")
+
+    async def _wait_ddl_ready(self, nql: str, label: str) -> None:
+        """重试一条只读探针直到成功；NebulaGraph 的 DDL 传播会经历
+        SpaceNotFound / TagNotFound / Not the leader / No schema found 等
+        一系列瞬态错误，所以对 QuerySyntaxError 统一重试到超时。"""
+        timeout = float(os.getenv("KE_NEBULA_DDL_TIMEOUT_SECS", "60"))
+        deadline = time.monotonic() + timeout
+        last_error = ""
+        while True:
+            try:
+                await asyncio.to_thread(self._execute, nql)
+                return
+            except QuerySyntaxError as exc:
+                last_error = str(exc)
+                if time.monotonic() >= deadline:
+                    raise QuerySyntaxError(
+                        f"等待 NebulaGraph {label} 生效超时（{timeout:g}s）：{last_error}"
+                    ) from exc
+            await asyncio.sleep(0.5)
 
     async def drop_space(self, space_name: str) -> None:
         self._validate_identifier(space_name)
@@ -160,7 +211,7 @@ class NebulaGraphStore(GraphStore):
 
     async def list_spaces(self) -> list[str]:
         resp = await asyncio.to_thread(self._execute, "SHOW SPACES;")
-        return [row.values[0].get_s_val().decode() for row in resp.rows()]
+        return [row.values[0].get_sVal().decode() for row in resp.rows()]
 
     # ---------- 顶点 / 边写入 ----------
 
@@ -217,7 +268,8 @@ class NebulaGraphStore(GraphStore):
         self._validate_identifier(space)
         start = time.perf_counter()
         resp = await asyncio.to_thread(self._execute, f"USE `{space}`; {nql}")
-        columns = [col.get_name() for col in resp.keys()]
+        # nebula3-python 的 ResultSet.keys() 返回列名字符串列表，不是 ColumnDef。
+        columns: list[str] = list(resp.keys())
         rows: list[dict[str, Any]] = []
         for row in resp.rows():
             item: dict[str, Any] = {}
@@ -235,14 +287,15 @@ class NebulaGraphStore(GraphStore):
         self._validate_identifier(vid)
         for e in edge_types or []:
             self._validate_identifier(e)
-        edge_clause = "::" if not edge_types else ":" + "|".join(f"`{e}`" for e in edge_types) + ":"
+        # 空 edge_types 表示任意边类型：OVER *；以前拼出 `OVER ::`（非法 nGQL）。
+        edge_clause = "*" if not edge_types else ":" + "|".join(f"`{e}`" for e in edge_types) + ":"
         resp = await asyncio.to_thread(
             self._execute,
             f'USE `{space}`; GO 1 STEPS FROM "{vid}" OVER {edge_clause} YIELD dst(edge) AS dst;',
         )
         result: list[Vertex] = []
         for row in resp.rows():
-            dst = row.values[0].get_s_val().decode()
+            dst = row.values[0].get_sVal().decode()
             result.append(Vertex(id=dst, label="_unknown", properties={}))
         return result
 

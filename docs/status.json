@@ -41,6 +41,7 @@
       "encaps-layer",
       "encaps-tenant",
       "finops",
+      "knowledge-engine",
       "llmops",
       "ml-platform",
       "open-api-catalog",
@@ -55,9 +56,9 @@
     "partial": 20,
     "planned": 3,
     "skeleton": 4,
-    "verified": 12
+    "verified": 13
   },
   "criteria_version": "B0-v1",
-  "loc_total": 208977,
-  "verified_loc": 106941
+  "loc_total": 211899,
+  "verified_loc": 109863
 }

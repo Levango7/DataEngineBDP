@@ -139,6 +139,8 @@ llmops:
   enabled: false
 ml-platform:
   enabled: false
+knowledge-engine:
+  enabled: false
 model-finetuning:
   enabled: false
 registry:

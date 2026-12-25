@@ -444,17 +444,10 @@ updates:
       include: scope
 
   # knowledge-engine
-      day: thursday
-      time: '03:00'
-      timezone: Asia/Shanghai
-    open-pull-requests-limit: 0
-    labels:
-      - dependencies
-      - pip
-      - python
-    commit-message:
-      prefix: '[deps-pip]'
-      include: scope
+  - package-ecosystem: pip
+    directory: /platform/knowledge-engine
+    schedule:
+      interval: weekly
       day: thursday
       time: '03:00'
       timezone: Asia/Shanghai

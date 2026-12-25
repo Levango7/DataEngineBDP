@@ -11,6 +11,7 @@ $batches = @(
         @{Name="llmops"; Path="$base\llmops"; Image="sq/llmops:0.1.0"; Type="Python"},
         @{Name="ml-platform"; Path="$base\ml-platform"; Image="sq/ml-platform:0.1.0"; Type="Python"},
         @{Name="vector-engine"; Path="$base\vector-engine"; Image="sq/vector-engine:0.1.0"; Type="Go"},
+        @{Name="knowledge-engine"; Path="$base\knowledge-engine"; Image="sq/knowledge-engine:0.1.0"; Type="Python"},
         @{Name="infra-provider-baremetal"; Path="$base\infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"; Type="Go"}
     ),
     @(

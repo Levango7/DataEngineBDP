@@ -47,6 +47,7 @@ K3S_SERVICES: Dict[str, tuple[str, int]] = {
     "catalog": ("catalog", 8082),
     "rule-engine": ("rule-engine", 8083),
     "infra-orchestrator": ("infra-orchestrator", 8085),
+    "knowledge-engine": ("knowledge-engine", 8080),
     "nl2sql": ("nl2sql", 8093),
     "lineage-analyzer": ("lineage-analyzer", 8086),
     "metadata-collector": ("metadata-collector", 8084),
@@ -68,6 +69,7 @@ HEALTH_PATHS: Dict[str, str] = {
     "catalog": "/api/v1/health",
     "rule-engine": "/api/v1/health",
     "infra-orchestrator": "/actuator/health",
+    "knowledge-engine": "/health",
     "nl2sql": "/api/v1/health",
     "lineage-analyzer": "/api/v1/health",
     "metadata-collector": "/api/v1/health",
@@ -682,7 +684,7 @@ def record_test_result(
 # 链路测试文件前缀 → 依赖的服务列表
 _CHAIN_SERVICE_MAP = {
     "test_chain1": ["nl2sql", "sql-gateway"],
-    "test_chain2": ["infra-orchestrator"],
+    "test_chain2": ["infra-orchestrator", "knowledge-engine"],
     "test_chain3": ["sql-gateway"],
     "test_chain4": ["encaps-layer"],
 }

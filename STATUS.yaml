@@ -536,6 +536,23 @@ components:
     notes: "2026-12-22 按 B0 判据转 verified：compose 在册 + 真 sklearn 训练/预测集成测试 + compose down + 证据；集成栈 feature/experiment 显式 mock"
 
 
+  knowledge-engine:
+    lang: python
+    loc: 2922
+    chart: knowledge-engine
+    state: verified
+    c1_up: true
+    c2_real_dep: true
+    c3_down: true
+    c4_recent_run: true
+    verified_at: "2026-12-25"
+    evidence:
+      - tests: 120 passed（platform/knowledge-engine 单测）；真 NebulaGraph 集成 3 passed；旧 mock 集成 7 passed
+      - compose: tests/integration/docker-compose.yml 的 knowledge-engine（宿主 18108→8080）+ nebula 3.6.0 metad/storaged/graphd（KE_STORE_TYPE=nebula，ADD HOSTS 引导）
+      - integration: tests/integration/test_knowledge_engine_real.py（真 NebulaGraph：建 space→写实体/关系→查顶点/邻居/原生 nGQL→删 space）
+      - e2e: docs/e2e/2026-12-25-knowledge-engine-nebula-verify.md
+    notes: "2026-12-25 按 B0 判据转 verified（compose 在册 + 真依赖测试 + down + 证据）；KE_EXTRACTOR_TYPE=mock（LLM 抽取依赖 llm-gateway 尚未验证）"
+
   industry-templates:
     lang: python
     loc: 9952

@@ -2024,6 +2024,34 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/spaces"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "knowledge-engine:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/spaces/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "knowledge-engine:8080": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
   - uri: "/api/v1/sql"
     upstream:
       type: "roundrobin"

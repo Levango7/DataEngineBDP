@@ -57,6 +57,7 @@ BASE_URLS: Dict[str, str] = {
     "business_portal": "http://localhost:8088",
     "open_api_catalog": "http://localhost:8090",
     "industry_templates": "http://localhost:8091",
+    "knowledge_engine": "http://localhost:8092",
     # FinOps：cost-model 与 dashboard 都在默认栈里（台账 #91）。
     "cost_model": "http://localhost:18084",
     "finops_dashboard": "http://localhost:18087",
@@ -64,6 +65,9 @@ BASE_URLS: Dict[str, str] = {
     "ml_platform": "http://localhost:18106",
     # LLMOps：compose 服务（宿主 18107 → 容器 8080）；存储=mlflow（compose 的 mlflow 服务）。
     "llmops": "http://localhost:18107",
+    # Knowledge Engine 真 NebulaGraph compose 服务（宿主 18108 → 容器 8080）。
+    # 旧 mock 自动启动路径仍使用 knowledge_engine（8092），两者互不影响。
+    "knowledge_engine_compose": "http://localhost:18108",
 }
 
 # HTTP 请求默认超时（秒），避免测试卡死。
@@ -130,6 +134,20 @@ PYTHON_COMPONENTS: Dict[str, Dict] = {
         "health_path": "/api/v1/health",
         "health_status": "UP",
         "extra_env": {"INDUSTRY_TEMPLATES_DEPLOY_MODE": "mock"},
+    },
+    "knowledge_engine": {
+        "dir": "platform/knowledge-engine",
+        "port": 8092,
+        "env_prefix": "KE",
+        "health_path": "/health",
+        "health_status": "ok",
+        # 2026-10-12 订正：原用非下划线拼写（OPENAPI_CATALOG_STORE_TYPE / KE_STORE_TYPE 等），
+        # 那只在「pydantic-settings 不做下划线转换」的年代"能用"；各服务补 AliasChoices 后
+        # 规范下划线名生效、旧拼写不再绑定（见 platform/*/config/settings.py 与 PR #447）。
+        "extra_env": {
+            "KE_STORE_TYPE": "mock",
+            "KE_EXTRACTOR_TYPE": "mock",
+        },
     },
 }
 
@@ -543,6 +561,12 @@ def llmops_url():
 
 
 @pytest.fixture(scope="session")
+def knowledge_engine_compose_url():
+    """Knowledge Engine 真 NebulaGraph 基础 URL（compose 服务，宿主 18108）。"""
+    return BASE_URLS["knowledge_engine_compose"]
+
+
+@pytest.fixture(scope="session")
 def finops_dashboard_url():
     return BASE_URLS["finops_dashboard"]
 
@@ -601,6 +625,18 @@ def industry_templates_url():
     if _SKIP_START:
         return BASE_URLS["industry_templates"]
     return _ensure_python_component_running("industry_templates")
+
+
+@pytest.fixture(scope="session")
+def knowledge_engine_url():
+    """Knowledge Engine 基础 URL（session 级别，自动启动组件）.
+
+    端口 8080，环境变量前缀 KE_。
+    注意：knowledge-engine 健康检查路径为 /health（无 /api/v1 前缀）。
+    """
+    if _SKIP_START:
+        return BASE_URLS["knowledge_engine"]
+    return _ensure_python_component_running("knowledge_engine")
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -753,6 +789,7 @@ _SERVICE_TEST_PREFIX = {
     "business_portal": "test_business_portal",
     "open_api_catalog": "test_open_api_catalog",
     "industry_templates": "test_industry_templates",
+    "knowledge_engine": "test_knowledge_engine",
 }
 
 

@@ -7,15 +7,15 @@
 
 | state | 组件数 | 含义 |
 |---|---|---|
-| verified | 12 | 四条判据全真且证据 ≤30 天 |
+| verified | 13 | 四条判据全真且证据 ≤30 天 |
 | partial | 20 | 至少可起或可对真实依赖验证 |
 | skeleton | 4 | 代码/接口在，主链路未闭环 |
 | dormant | 0 | 已裁「不装」，资产仍在 |
 | planned | 3 | 仅设计（design/planned/） |
 
-- 非测试源码合计：**208,977** 行；其中 verified 部分 **106,941** 行（占 51.2%）。
+- 非测试源码合计：**211,899** 行；其中 verified 部分 **109,863** 行（占 51.8%）。
 
-## verified（12）
+## verified（13）
 
 | 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |
 |---|---|---|---|---|---|
@@ -24,6 +24,7 @@
 | `encaps-layer` | java | 19,148 | encaps-layer | ✓/✓/✓/✓ | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天） |
 | `encaps-tenant` | java | 3,540 | encaps-tenant | ✓/✓/✓/✓ | 少量 Mock 分支待清理（component-maturity 自述）；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
 | `finops` | java | 6,997 | finops | ✓/✓/✓/✓ | 成本归集依赖 Prometheus/K8s 真实采集；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |
+| `knowledge-engine` | python | 2,922 | knowledge-engine | ✓/✓/✓/✓ | 2026-12-25 按 B0 判据转 verified（compose 在册 + 真依赖测试 + down + 证据）；KE_EXTRACTOR_TYPE=mock（LLM 抽取依赖 llm-gateway 尚未验证） |
 | `llmops` | python | 5,762 | llmops | ✓/✓/✓/✓ | 2026-12-24 按 B0 判据转 verified：compose 在册 + 真 MLflow Registry 集成测试 + compose down + 证据；训练/部署仓储仍是骨架（本地内存状态机） |
 | `ml-platform` | python | 4,217 | ml-platform | ✓/✓/✓/✓ | 2026-12-22 按 B0 判据转 verified：compose 在册 + 真 sklearn 训练/预测集成测试 + compose down + 证据；集成栈 feature/experiment 显式 mock |
 | `open-api-catalog` | python | 6,334 | open-api-catalog | ✓/✓/✓/✓ | 网关策略下发需真实 APISIX 环境；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md） |

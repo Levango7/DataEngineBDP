@@ -95,6 +95,9 @@ llmops:
 ml-platform:
   enabled: false  # ML平台 - 机器学习平台
   # 详细配置见 design/deploy/charts/ml-platform/values.yaml
+knowledge-engine:
+  enabled: false  # 知识引擎 - 知识图谱与推理
+  # 详细配置见 design/deploy/charts/knowledge-engine/values.yaml
 nl2sql:
   enabled: false  # NL2SQL - 自然语言转SQL
   # 详细配置见 design/deploy/charts/nl2sql/values.yaml
