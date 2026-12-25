@@ -40,7 +40,7 @@
 | tracked `.md` | 476 | `git ls-tree -r --name-only -z HEAD` |
 | `ci.yml` glob | 36 | `Markdown Lint` 作业内的 `markdownlint` 调用数 |
 | 已纳入 | 189 | 根 7 / `docs` 90 / `platform` 54 / `scripts` 5 / `docker` 1 / `deploy` 1 / `examples` 1 / `ske` 3 / `frontend` 5 / `tests` 22 |
-| 延期 | 285 个 `.md` / 959 处违规 | `design` 278/865、`releases` 7/94 |
+| 延期 | 287 个 `.md` / 959 处违规 | `design` 278/865、`releases` 10/94 |
 | 排除 | 2 个 `.md` / 43 处违规 | `.github/pull_request_template.md` 1/2、`.zcode/plans` 1/41 |
 | 未登记 | 0 | R1 实测通过 |
 
@@ -51,7 +51,7 @@
 | 档 | 范围 | `.md` | 违规 | 判定 | 理由与证据 |
 | --- | --- | --- | --- | --- | --- |
 | T1 | 根 / `docs` / `platform` / `scripts` / `docker` / `deploy` / `examples` / `ske` / `frontend` / `tests` | 189 | 0 | 已纳入且已绿 | 36 条 glob 覆盖，第七批后各 glob 实测 rc=0；`tests` 于 2026-12-08 由 T2 升入 T1（原 T2 档 37 处违规已清零，见第八节第七批行） |
-| T2 | `releases` | 7 | 94 | 延期·含表格语义 | 65 处是表格问题：`ga-checklist.md` 55 处 MD056 为「表头声明 5 列、数据行 6 列」；`RELEASE-NOTES.md` 10 行表格被拆行（行尾 `\` 接次行首）连带 MD055×11 / MD056×10 |
+| T2 | `releases` | 10 | 94 | 延期·含表格语义 | 65 处是表格问题：`ga-checklist.md` 55 处 MD056 为「表头声明 5 列、数据行 6 列」；`RELEASE-NOTES.md` 10 行表格被拆行（行尾 `\` 接次行首）连带 MD055×11 / MD056×10 |
 | T3 | `design` | 278 | 865 | 延期·大工程 | 原 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 `design/详细设计/` 下 8 个文件头部有 **2 个 BOM**（`ef bb bf ef bb bf`）导致的 linter 解析错位；**2026-12-08 已字节级剥掉多余的 1 个 BOM**（2 → 1，正文逐字未动），该 311 处随之归零（目录级因果实测 1176 → 865）。余下 865 处里 MD056×52 仍需逐表判断 |
 | T4 | `.github/pull_request_template.md`、`.zcode/plans` | 2 | 43 | 排除 | 见第六节 |
 

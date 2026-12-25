@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "note": "Markdown lint 门禁范围账本。已纳入范围的事实源是 .github/workflows/ci.yml 的 Markdown Lint 作业里每条 markdownlint '<glob>' 调用；本文件只登记「延期」与「排除」两类不在册范围内的路径，含理由、账量与下一批。md_count 由 scripts/check-markdown-lint-scope.py 强制与实测一致；violations 是批次实测快照，CI 不校验该字段。",
   "deferred": [
     {
@@ -15,11 +15,11 @@
     {
       "path": "releases",
       "tier": "T2",
-      "md_count": 8,
+      "md_count": 10,
       "violations": 94,
       "reason": "发布归档区（v2.0.0 / v2.1.0 / v2.1.0-RC / v2.2.0-RC）。",
       "blocker": "94 处里 65 处是表格语义问题：releases/v2.0.0/ga-checklist.md 的 55 处 MD056 是「表头声明 5 列、数据行 6 列」（第 6 列证据/备注未在表头声明）；releases/v2.1.0-RC/RELEASE-NOTES.md 的 10 行表格被拆行（行尾 \\ + 次行首，连带 MD055×11 / MD056×10）。修复要动表头声明与行合并，属内容边界动作，须按「不改数据单元格、不改状态/日期/结论文字」的边界执行。",
-      "next": "第八批 releases/（7 md / 94 处：补表头列声明 + 合并被拆行 + 机械项清零 + 纳入门禁）"
+      "next": "第八批 releases/（10 md / 94 处：补表头列声明 + 合并被拆行 + 机械项清零 + 纳入门禁）"
     },
     {
       "path": "reports/e2e",
