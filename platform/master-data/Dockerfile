@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.6
 
 # 主数据管理服务（master-data，L3.6）
-# 依赖链：common-security（父聚合器 dataenginebdp-parent 2.1.0-RC 的子模块，
+# 依赖链：common-security（父聚合器 dataenginebdp-parent 2.2.0-RC 的子模块，
 # 无其它仓内模块依赖）。standalone Spring Boot 可执行 jar（target/master-data-0.1.0.jar）。
 # 关键配置（运行期）：端口 8088（application.yml:2）；H2 文件库 ./data/master-data-db
 # （application.yml:7，DB_URL 可覆盖）；Flyway 默认关闭（dev 走 H2 + ddl-auto=update，
