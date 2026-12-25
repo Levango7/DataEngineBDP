@@ -171,10 +171,7 @@ class NebulaGraphStore(GraphStore):
         因此用一条真正触达存储的只读查询（FETCH / GO，空结果也算成功）做探针。
         """
         if kind == "TAG":
-            probe = (
-                f'USE `{space_name}`; FETCH PROP ON `{name}` "__ke_readiness_probe__" '
-                "YIELD vertex AS v;"
-            )
+            probe = f'USE `{space_name}`; FETCH PROP ON `{name}` "__ke_readiness_probe__" ' "YIELD vertex AS v;"
         else:
             probe = (
                 f'USE `{space_name}`; GO 1 STEPS FROM "__ke_readiness_probe__" '
@@ -196,9 +193,7 @@ class NebulaGraphStore(GraphStore):
             except QuerySyntaxError as exc:
                 last_error = str(exc)
                 if time.monotonic() >= deadline:
-                    raise QuerySyntaxError(
-                        f"等待 NebulaGraph {label} 生效超时（{timeout:g}s）：{last_error}"
-                    ) from exc
+                    raise QuerySyntaxError(f"等待 NebulaGraph {label} 生效超时（{timeout:g}s）：{last_error}") from exc
             await asyncio.sleep(0.5)
 
     async def drop_space(self, space_name: str) -> None:
