@@ -18,6 +18,12 @@
 x-base-args: &base-args
   - BASE_REGISTRY=${BASE_REGISTRY:-docker.m.daocloud.io}
 
+# mlflow tracking server 服务专用构建参数：在同 Dockerfile 上装完整 mlflow==3.18.0
+# （生产 llmops 镜像默认只装 mlflow-skinny，tracking server 需要 Flask/gunicorn 等完整依赖）。
+x-mlflow-build-args: &mlflow-build-args
+  - BASE_REGISTRY=${BASE_REGISTRY:-docker.m.daocloud.io}
+  - INSTALL_MLFLOW_SERVER=1
+
 services:
   # ---------------------------------------------------------------------------
   # 封装层（Java/Spring Boot, port 8080）
@@ -501,16 +507,17 @@ services:
   # llmops 的 LLMOPS_STORE_TYPE=mlflow 走真实 MLflow SDK → 本服务（非内存 mock）。
   # ---------------------------------------------------------------------------
   mlflow:
-    # 复用 llmops 镜像：它已装 mlflow==3.18.0（.[mlflow] extra），command 覆盖为 tracking server。
-    # 不依赖 ghcr.io/mlflow/mlflow 镜像（本机/runner 拉取不稳定）。
+    # 与 llmops 共用 build context（模块目录），但用 INSTALL_MLFLOW_SERVER=1 构建完整
+    # mlflow==3.18.0（tracking server 需要 Flask/gunicorn 等）；独立镜像名避免同一 tag
+    # 被 llmops 的 skinny 镜像覆盖。不依赖 ghcr.io/mlflow/mlflow 镜像（拉取不稳定）。
     build:
       context: ../../platform/llmops
       dockerfile: Dockerfile
-      args: *base-args
-    image: shuqing/llmops:0.1.0
+      args: *mlflow-build-args
+    image: shuqing/llmops-mlflow:0.1.0
     container_name: it-mlflow
     environment:
-      # 本服务与 llmops 共用同一镜像（模块目录含 jwt_auth.py），it-auth-mode 棘轮门禁
+      # 本服务与 llmops 同 build context（模块目录含 jwt_auth.py），it-auth-mode 棘轮门禁
       # 按「build context 里有 jwt_auth.py」判定并检查 AUTH_MODE；mlflow server 自身
       # 不读这两个变量，补上使 compose 声明对门禁自洽（实际 JWT 鉴权在 llmops 服务）。
       - AUTH_MODE=jwt

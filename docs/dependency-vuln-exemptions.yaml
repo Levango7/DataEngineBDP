@@ -40,6 +40,9 @@
 # ・新增 1 条：CVE-2026-137940（pillow 13.0.0，GHSA-rr9w-vmjp-9cg9；上游无修复版
 #   fix_versions=[]），经 mlflow 3.18.0 传递进入 business-portal / ml-platform 闭包；
 #   两处 requirements.txt 已显式 pin pillow==13.0.0。条目数 8 → 9。
+# 2026-12-23 更新：business-portal / ml-platform 改依赖 mlflow-skinny==3.18.0（仅客户端 API），
+#   去掉完整 mlflow 的 matplotlib→pillow 传递闭包 ⇒ 删除 CVE-2026-137940 条目与 workflow
+#   --ignore-vuln（Dependabot #123/#124 随之 fixed）。条目数 9 → 8。
 
 vulnerabilities:
   # ==========================================================================
@@ -147,33 +150,6 @@ vulnerabilities:
         coordinate: org.lz4:lz4-java
         version: "1.8.1"
     source: "GitHub Security tab / Dependabot alerts"
-
-  - id: CVE-2026-137940
-    package: pillow
-    installed: "13.0.0"
-    fixed: ""
-    severity: MEDIUM
-    reason: >-
-      上游无修复版（OSV/GHSA-rr9w-vmjp-9cg9：affected last_affected=13.0.0、
-      fix_versions=[]；GitHub severity MODERATE）。pillow 13.0.0 是 mlflow 3.18.0
-      的传递依赖，出现在 business-portal 与 ml-platform 两个组件的解析闭包里；
-      两处 requirements.txt 已显式 pin pillow==13.0.0 以固定版本并供本表逐字核对。
-      影响面：ImageMath 的整数除/模在 INT32_MIN / -1 时触发硬件除零异常（DoS），
-      需要不可信 mode-I TIFF 数据与对 -1 的 ImageMath 运算；两组件均未直接调用
-      ImageMath，风险来自 MLflow 图像依赖闭包。当前无可用修复版本，不能升版。
-    followup: "盯 Pillow 上游修复版；发布后升级 pillow，删除本豁免与 workflow 中的 --ignore-vuln"
-    expired_at: 2027-01-31
-    pip_audit_ignore: true
-    declared:
-      - ecosystem: python
-        file: platform/business-portal/requirements.txt
-        package: pillow
-        version: "13.0.0"
-      - ecosystem: python
-        file: platform/ml-platform/requirements.txt
-        package: pillow
-        version: "13.0.0"
-    source: "pip-audit JSON（GitHub Actions Security run 50945634230）；https://api.osv.dev/v1/vulns/GHSA-rr9w-vmjp-9cg9"
 
   # ==========================================================================
   # 三、有修复版但「升它会把别的东西打穿」——必须写清被谁挡住

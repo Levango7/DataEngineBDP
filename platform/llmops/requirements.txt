@@ -8,7 +8,10 @@ pydantic==2.14.1
 pydantic-settings==2.15.0
 
 # MLflow integration (optional, only enabled when store.type=mlflow)
-mlflow==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复版，依赖约束仅放宽 pyarrow<27）
+# 用 mlflow-skinny（仅客户端 API：set_tracking_uri / set_registry_uri / MlflowClient /
+# mlflow.exceptions.RestException），避免完整 mlflow 的 matplotlib→pillow 传递依赖
+# （pillow 13.0.0 命中 CVE-2026-137940 且上游无修复版）。
+mlflow-skinny==3.18.0  # 修复 GHSA-wqmh-qccw-pqwf（3.17.2 命中；3.18.0 为修复版）
 
 # HTTP client (for MLflow SDK / external calls)
 httpx==0.28.1
