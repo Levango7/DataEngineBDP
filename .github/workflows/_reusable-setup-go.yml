@@ -26,5 +26,6 @@ jobs:
             platform/catalog/go.sum
             platform/dqctl/go.sum
             platform/infra-provider-baremetal/go.sum
+            platform/llm-gateway/go.sum
             platform/observability/query-api/go.sum
             platform/vector-engine/go.sum

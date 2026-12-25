@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"net/http"
 )
 
 // ============ 百度文心一言 适配器 ============
@@ -91,5 +92,6 @@ func (p *WenxinProvider) Models(ctx context.Context) ([]ModelInfo, error) {
 
 // HealthCheck 探活。
 func (p *WenxinProvider) HealthCheck(ctx context.Context) error {
-	return p.cfg.healthCheck(ctx)
+	// endpoint 已含版本前缀（默认 .../v2）；健康检查用 /models。
+	return p.cfg.doJSON(ctx, http.MethodGet, "/models", nil, nil)
 }

@@ -13,7 +13,11 @@
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
+import hashlib
+import hmac
+import json
 import logging
 import time
 from typing import Any, Optional
@@ -51,6 +55,8 @@ class LLMGatewayClient:
         timeout: int = 30,
         enable_mock_fallback: bool = False,
         mock_mode: bool = False,
+        jwt_secret: str = "",
+        jwt_issuer: str = "shuqing-bigdata",
     ):
         """
         Args:
@@ -60,12 +66,17 @@ class LLMGatewayClient:
             enable_mock_fallback: 网关不可达时是否回退到 Mock 响应（默认关闭，
                 避免网关故障时静默产出 Mock 计分导致指标失真；可用 EVAL_MOCK_FALLBACK 显式开启）
             mock_mode: 纯 Mock 模式，不发起任何 HTTP 请求，直接返回 Mock 响应
+            jwt_secret: 与 LLM 网关共享的 HMAC 密钥；非空时每次请求签发短期
+                服务 JWT（代替静态 API key），匹配网关关闭 JWT_DEV_MODE 后的验签。
+            jwt_issuer: 服务 JWT 的 iss claim（须与网关 JWT_ISSUER 一致）。
         """
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
         self.enable_mock_fallback = enable_mock_fallback
         self.mock_mode = mock_mode
+        self.jwt_secret = jwt_secret
+        self.jwt_issuer = jwt_issuer
         self._client: Optional[httpx.Client] = None
 
     @property
@@ -74,12 +85,35 @@ class LLMGatewayClient:
         if self._client is None:
             self._client = httpx.Client(
                 timeout=self.timeout,
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json",
-                },
+                headers={"Content-Type": "application/json"},
             )
         return self._client
+
+    def _mint_service_jwt(self, ttl_seconds: int = 900) -> str:
+        """签发评测服务调用网关用的短期 HS256 JWT（不依赖 PyJWT）。"""
+        now = int(time.time())
+        header = {"alg": "HS256", "typ": "JWT"}
+        payload = {
+            "iss": self.jwt_issuer,
+            "sub": "evaluation-service",
+            "tenantId": "system",
+            "role": "user",
+            "iat": now,
+            "exp": now + ttl_seconds,
+        }
+
+        def _encode(obj: dict[str, Any]) -> str:
+            raw = json.dumps(obj, separators=(",", ":"), ensure_ascii=False).encode()
+            return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+        signing_input = f"{_encode(header)}.{_encode(payload)}"
+        signature = hmac.new(self.jwt_secret.encode(), signing_input.encode(), hashlib.sha256).digest()
+        return f"{signing_input}.{base64.urlsafe_b64encode(signature).rstrip(b'=').decode()}"
+
+    def _auth_headers(self) -> dict[str, str]:
+        if self.jwt_secret:
+            return {"Authorization": f"Bearer {self._mint_service_jwt()}"}
+        return {"Authorization": f"Bearer {self.api_key}"}
 
     def chat(
         self,
@@ -105,7 +139,7 @@ class LLMGatewayClient:
             return self._mock_response(model, messages)
 
         try:
-            resp = self.client.post(url, json=payload)
+            resp = self.client.post(url, json=payload, headers=self._auth_headers())
             resp.raise_for_status()
             data = resp.json()
             return self._parse_response(data)
@@ -149,7 +183,7 @@ class LLMGatewayClient:
         if self.mock_mode:
             return False  # Mock 模式下网关不可达
         try:
-            resp = self.client.get(f"{self.base_url}/health")
+            resp = self.client.get(f"{self.base_url}/health", headers=self._auth_headers())
             return resp.status_code == 200
         except Exception:  # noqa: BLE001
             return False

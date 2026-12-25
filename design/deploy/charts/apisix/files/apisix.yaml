@@ -968,6 +968,34 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/eval"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "evaluation:8086": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
+  - uri: "/api/v1/eval/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "evaluation:8086": 1
+    plugins:
+          jwt-auth: {}
+          limit-req:
+            burst: 50
+            key: "remote_addr"
+            key_type: "var"
+            rate: 100
+            rejected_code: 429
+            rejected_msg: "rate limit exceeded"
   - uri: "/api/v1/experiments"
     upstream:
       type: "roundrobin"
@@ -2492,6 +2520,30 @@ routes:
             rate: 100
             rejected_code: 429
             rejected_msg: "rate limit exceeded"
+  - uri: "/v1"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llm-gateway:8084": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
+  - uri: "/v1/**"
+    upstream:
+      type: "roundrobin"
+      nodes:
+        "llm-gateway:8084": 1
+    plugins:
+          ip-restriction:
+            whitelist:
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+              - "192.168.0.0/16"
+              - "127.0.0.1"
 consumers:
   - username: platform_user
     plugins:

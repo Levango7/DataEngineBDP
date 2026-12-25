@@ -536,6 +536,25 @@ components:
     notes: "2026-12-22 按 B0 判据转 verified：compose 在册 + 真 sklearn 训练/预测集成测试 + compose down + 证据；集成栈 feature/experiment 显式 mock"
 
 
+  llm-gateway:
+    lang: go
+    loc: 8666
+    chart: llm-gateway
+    state: skeleton
+    c1_up: true
+    c2_real_dep: false
+    c3_down: true
+    c4_recent_run: true
+    evidence:
+      - tests: 238（func Test）
+      - evaluation tests: 105 passed（pytest，覆盖率 80%）
+      - integration tests: 27 passed（test_multimodal_gateway.py）+ 30 passed（test_model_evaluation.py），均开启 JWT
+      - local_real: tests/integration/test_llm_gateway_real.py 3 passed in 30.50s（真 magpie→OpenRouter 免费模型 chat 往返，usage 18+84=102，content='pong'）
+      - compose: tests/integration/docker-compose.yml
+      - e2e: docs/e2e/2026-12-25-llm-gateway-local-real-upstream.md
+      - mock_fallback: internal/config/config.go:158（未配置 Provider 时兜底 mock）
+    notes: "2026-12-25 本地真实上游验收通过（真 chat 往返，health UP）；但 c2 仍缺 CI 真上游凭据（GitHub-hosted 不可达本机网关），保持 skeleton、不升 verified；默认 compose/CI 仍走 mock 模式"
+
   knowledge-engine:
     lang: python
     loc: 2922

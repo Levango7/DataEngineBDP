@@ -5,6 +5,16 @@ $logFile = "$repoRoot\deploy\k3s\go_build_log.txt"
 
 $jobs = @()
 
+# llm-gateway
+Write-Output "Starting: llm-gateway"
+"Starting: llm-gateway" | Out-File $logFile -Append
+$job1 = Start-Job -Name "llm-gateway" -ScriptBlock {
+    $output = docker build -t sq/llm-gateway:0.1.0 "$repoRoot\platform\llm-gateway" 2>&1
+    $code = $LASTEXITCODE
+    return @{Name="llm-gateway"; Code=$code; Output=($output | Select-Object -Last 5)}
+}
+$jobs += @{Job=$job1; Name="llm-gateway"}
+
 # infra-provider-baremetal
 Write-Output "Starting: infra-provider-baremetal"
 "Starting: infra-provider-baremetal" | Out-File $logFile -Append

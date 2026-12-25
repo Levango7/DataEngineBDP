@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"fmt"
+	"net/http"
 )
 
 // ============ 阿里通义千问 适配器 ============
@@ -91,5 +92,7 @@ func (p *QianwenProvider) Models(ctx context.Context) ([]ModelInfo, error) {
 
 // HealthCheck 探活。
 func (p *QianwenProvider) HealthCheck(ctx context.Context) error {
-	return p.cfg.healthCheck(ctx)
+	// endpoint 已含版本前缀（默认 .../compatible-mode/v1）；健康检查用
+	// /models，不能走 base.healthCheck 的 /v1/models（会拼出 /v1/v1/models）。
+	return p.cfg.doJSON(ctx, http.MethodGet, "/models", nil, nil)
 }

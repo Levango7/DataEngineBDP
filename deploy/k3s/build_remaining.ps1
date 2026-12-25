@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Continue"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $base = "$repoRoot\platform"
 $logFile = "$repoRoot\deploy\k3s\build_remaining_log.txt"
@@ -10,6 +10,7 @@ $batches = @(
         # Python + Go 快速构建(6个并行)
         @{Name="llmops"; Path="$base\llmops"; Image="sq/llmops:0.1.0"; Type="Python"},
         @{Name="ml-platform"; Path="$base\ml-platform"; Image="sq/ml-platform:0.1.0"; Type="Python"},
+        @{Name="llm-gateway"; Path="$base\llm-gateway"; Image="sq/llm-gateway:0.1.0"; Type="Go"},
         @{Name="vector-engine"; Path="$base\vector-engine"; Image="sq/vector-engine:0.1.0"; Type="Go"},
         @{Name="knowledge-engine"; Path="$base\knowledge-engine"; Image="sq/knowledge-engine:0.1.0"; Type="Python"},
         @{Name="infra-provider-baremetal"; Path="$base\infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"; Type="Go"}

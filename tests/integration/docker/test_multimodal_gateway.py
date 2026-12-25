@@ -57,7 +57,7 @@ def test_unauthorized_without_token(llm_gateway_url):
 # ---------------------------------------------------------------------------
 # OpenAI 兼容 API（/v1/chat/completions）
 # ---------------------------------------------------------------------------
-def test_chat_completions_text(api_client, llm_gateway_url):
+def test_chat_completions_text(gateway_api_client, llm_gateway_url):
     """验证 POST /v1/chat/completions 纯文本对话补全返回 200。
 
     使用 OpenAI 标准请求格式：messages[].content 为字符串。
@@ -69,7 +69,7 @@ def test_chat_completions_text(api_client, llm_gateway_url):
             {"role": "user", "content": "你好"},
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 200
     body = resp.json()
     assert "id" in body
@@ -82,7 +82,7 @@ def test_chat_completions_text(api_client, llm_gateway_url):
     assert "route_reason" in body
 
 
-def test_chat_completions_openai_compatible(api_client, llm_gateway_url):
+def test_chat_completions_openai_compatible(gateway_api_client, llm_gateway_url):
     """验证 OpenAI SDK 兼容性：响应结构符合 OpenAI Chat Completions 规范。
 
     校验字段：id / object / model / choices[].message.role / choices[].message.content
@@ -94,7 +94,7 @@ def test_chat_completions_openai_compatible(api_client, llm_gateway_url):
         "temperature": 0.7,
         "max_tokens": 100,
     }
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 200
     body = resp.json()
 
@@ -119,7 +119,7 @@ def test_chat_completions_openai_compatible(api_client, llm_gateway_url):
     assert "total_tokens" in usage
 
 
-def test_chat_completions_multimodal_image(api_client, llm_gateway_url):
+def test_chat_completions_multimodal_image(gateway_api_client, llm_gateway_url):
     """验证多模态输入：messages[].content 为数组，含 text + image_url。"""
     payload = {
         "model": "mock-gpt-4",
@@ -139,7 +139,7 @@ def test_chat_completions_multimodal_image(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 200
     body = resp.json()
     assert "choices" in body
@@ -149,7 +149,7 @@ def test_chat_completions_multimodal_image(api_client, llm_gateway_url):
     assert usage["image_tokens"] > 0
 
 
-def test_chat_completions_multimodal_audio(api_client, llm_gateway_url):
+def test_chat_completions_multimodal_audio(gateway_api_client, llm_gateway_url):
     """验证多模态输入：语音片段（input_audio）。"""
     payload = {
         "model": "mock-gpt-4",
@@ -169,14 +169,14 @@ def test_chat_completions_multimodal_audio(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 200
     body = resp.json()
     usage = body["usage"]
     assert "audio_tokens" in usage
 
 
-def test_chat_completions_multimodal_video(api_client, llm_gateway_url):
+def test_chat_completions_multimodal_video(gateway_api_client, llm_gateway_url):
     """验证多模态输入：视频片段（video_url，自研扩展）。"""
     payload = {
         "model": "mock-gpt-4",
@@ -196,7 +196,7 @@ def test_chat_completions_multimodal_video(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 200
     body = resp.json()
     usage = body["usage"]
@@ -205,26 +205,26 @@ def test_chat_completions_multimodal_video(api_client, llm_gateway_url):
     assert usage["video_tokens"] >= 6000
 
 
-def test_chat_completions_invalid_model(api_client, llm_gateway_url):
+def test_chat_completions_invalid_model(gateway_api_client, llm_gateway_url):
     """验证请求缺少 model 字段返回 400。"""
     payload = {"messages": [{"role": "user", "content": "hi"}]}
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 400
 
 
-def test_chat_completions_empty_messages(api_client, llm_gateway_url):
+def test_chat_completions_empty_messages(gateway_api_client, llm_gateway_url):
     """验证空 messages 返回 400。"""
     payload = {"model": "mock-gpt-4", "messages": []}
-    resp = api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/chat/completions", json=payload)
     assert resp.status_code == 400
 
 
 # ---------------------------------------------------------------------------
 # 四维度路由决策
 # ---------------------------------------------------------------------------
-def test_routing_decision_query(api_client, llm_gateway_url):
+def test_routing_decision_query(gateway_api_client, llm_gateway_url):
     """验证 GET /v1/routing/decision 查询路由决策。"""
-    resp = api_client.get(
+    resp = gateway_api_client.get(
         llm_gateway_url + "/v1/routing/decision",
         params={"model": "mock-gpt-4", "scene": "chat"},
     )
@@ -234,16 +234,16 @@ def test_routing_decision_query(api_client, llm_gateway_url):
     assert "reason" in body
 
 
-def test_routing_rules_list(api_client, llm_gateway_url):
+def test_routing_rules_list(gateway_api_client, llm_gateway_url):
     """验证 GET /v1/routing/rules 列出路由规则。"""
-    resp = api_client.get(llm_gateway_url + "/v1/routing/rules")
+    resp = gateway_api_client.get(llm_gateway_url + "/v1/routing/rules")
     assert resp.status_code == 200
     body = resp.json()
     assert "rules" in body
     assert isinstance(body["rules"], list)
 
 
-def test_routing_rules_add(api_client, llm_gateway_url):
+def test_routing_rules_add(gateway_api_client, llm_gateway_url):
     """验证 POST /v1/routing/rules 添加路由规则。"""
     rule = {
         "id": "test-rule-" + str(int(time.time())),
@@ -253,20 +253,20 @@ def test_routing_rules_add(api_client, llm_gateway_url):
         "priority": 10,
         "weight": 1,
     }
-    resp = api_client.post(llm_gateway_url + "/v1/routing/rules", json=rule)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/routing/rules", json=rule)
     assert resp.status_code == 201
 
     # 验证规则已添加
-    resp = api_client.get(llm_gateway_url + "/v1/routing/rules")
+    resp = gateway_api_client.get(llm_gateway_url + "/v1/routing/rules")
     body = resp.json()
     rule_ids = [r.get("id") for r in body["rules"]]
     assert rule["id"] in rule_ids
 
 
-def test_routing_by_scene(api_client, llm_gateway_url):
+def test_routing_by_scene(gateway_api_client, llm_gateway_url):
     """验证按场景维度路由：相同模型不同场景路由到不同 Provider。"""
     # 添加场景路由规则
-    api_client.post(
+    gateway_api_client.post(
         llm_gateway_url + "/v1/routing/rules",
         json={
             "id": "scene-chat-rule",
@@ -276,7 +276,7 @@ def test_routing_by_scene(api_client, llm_gateway_url):
             "priority": 10,
         },
     )
-    api_client.post(
+    gateway_api_client.post(
         llm_gateway_url + "/v1/routing/rules",
         json={
             "id": "scene-eval-rule",
@@ -288,7 +288,7 @@ def test_routing_by_scene(api_client, llm_gateway_url):
     )
 
     # 查询 chat 场景路由
-    resp = api_client.get(
+    resp = gateway_api_client.get(
         llm_gateway_url + "/v1/routing/decision",
         params={"model": "scene-test-model", "scene": "chat"},
     )
@@ -296,7 +296,7 @@ def test_routing_by_scene(api_client, llm_gateway_url):
     assert resp.json()["provider"] == "mock"
 
     # 查询 eval 场景路由
-    resp = api_client.get(
+    resp = gateway_api_client.get(
         llm_gateway_url + "/v1/routing/decision",
         params={"model": "scene-test-model", "scene": "eval"},
     )
@@ -307,13 +307,13 @@ def test_routing_by_scene(api_client, llm_gateway_url):
 # ---------------------------------------------------------------------------
 # 多模态 Token 计量
 # ---------------------------------------------------------------------------
-def test_token_estimate_text(api_client, llm_gateway_url):
+def test_token_estimate_text(gateway_api_client, llm_gateway_url):
     """验证 POST /v1/token/estimate 估算纯文本 Token。"""
     payload = {
         "model": "mock-gpt-4",
         "messages": [{"role": "user", "content": "这是一段测试文本用于验证Token计量"}],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
     assert resp.status_code == 200
     body = resp.json()
     assert "usage" in body
@@ -322,7 +322,7 @@ def test_token_estimate_text(api_client, llm_gateway_url):
     assert usage["total_tokens"] > 0
 
 
-def test_token_estimate_image(api_client, llm_gateway_url):
+def test_token_estimate_image(gateway_api_client, llm_gateway_url):
     """验证图像 Token 计量（按分辨率折算）。"""
     payload = {
         "model": "mock-gpt-4",
@@ -342,14 +342,14 @@ def test_token_estimate_image(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
     assert resp.status_code == 200
     usage = resp.json()["usage"]
     # 低精度图像固定 85 token
     assert usage["image_tokens"] == 85
 
 
-def test_token_estimate_audio(api_client, llm_gateway_url):
+def test_token_estimate_audio(gateway_api_client, llm_gateway_url):
     """验证语音 Token 计量（按时长折算）。"""
     payload = {
         "model": "mock-gpt-4",
@@ -366,13 +366,13 @@ def test_token_estimate_audio(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
     assert resp.status_code == 200
     usage = resp.json()["usage"]
     assert "audio_tokens" in usage
 
 
-def test_token_estimate_video(api_client, llm_gateway_url):
+def test_token_estimate_video(gateway_api_client, llm_gateway_url):
     """验证视频 Token 计量（按时长折算）。"""
     payload = {
         "model": "mock-gpt-4",
@@ -389,14 +389,14 @@ def test_token_estimate_video(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
     assert resp.status_code == 200
     usage = resp.json()["usage"]
     # 2 分钟视频 ≈ 12000 token
     assert usage["video_tokens"] >= 12000
 
 
-def test_token_estimate_mixed_modality(api_client, llm_gateway_url):
+def test_token_estimate_mixed_modality(gateway_api_client, llm_gateway_url):
     """验证混合多模态 Token 计量：文本 + 图像 + 语音 + 视频。"""
     payload = {
         "model": "mock-gpt-4",
@@ -421,7 +421,7 @@ def test_token_estimate_mixed_modality(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/token/estimate", json=payload)
     assert resp.status_code == 200
     body = resp.json()
     usage = body["usage"]
@@ -447,7 +447,7 @@ def test_token_estimate_mixed_modality(api_client, llm_gateway_url):
 # ---------------------------------------------------------------------------
 # SSE 流式响应
 # ---------------------------------------------------------------------------
-def test_sse_streaming(api_client, llm_gateway_url):
+def test_sse_streaming(gateway_api_client, llm_gateway_url):
     """验证 POST /v1/chat/completions stream=true 返回 SSE 流式响应。
 
     校验：
@@ -463,7 +463,7 @@ def test_sse_streaming(api_client, llm_gateway_url):
     }
 
     start = time.time()
-    resp = api_client.post(
+    resp = gateway_api_client.post(
         llm_gateway_url + "/v1/chat/completions",
         json=payload,
         stream=True,
@@ -493,7 +493,7 @@ def test_sse_streaming(api_client, llm_gateway_url):
     assert len(chunks) > 0
 
 
-def test_sse_streaming_multimodal(api_client, llm_gateway_url):
+def test_sse_streaming_multimodal(gateway_api_client, llm_gateway_url):
     """验证多模态 SSE 流式响应。"""
     payload = {
         "model": "mock-gpt-4",
@@ -511,7 +511,7 @@ def test_sse_streaming_multimodal(api_client, llm_gateway_url):
         ],
         "stream": True,
     }
-    resp = api_client.post(
+    resp = gateway_api_client.post(
         llm_gateway_url + "/v1/chat/completions",
         json=payload,
         stream=True,
@@ -534,14 +534,14 @@ def test_sse_streaming_multimodal(api_client, llm_gateway_url):
 # ---------------------------------------------------------------------------
 # 异步批处理
 # ---------------------------------------------------------------------------
-def test_batch_job_submit_and_poll(api_client, llm_gateway_url):
+def test_batch_job_submit_and_poll(gateway_api_client, llm_gateway_url):
     """验证异步批处理：提交任务 → 轮询 → 获取结果。"""
     payload = {
         "model": "mock-gpt-4",
         "messages": [{"role": "user", "content": "批处理测试"}],
     }
     # 提交任务
-    resp = api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
     assert resp.status_code == 202
     body = resp.json()
     assert "id" in body
@@ -553,7 +553,7 @@ def test_batch_job_submit_and_poll(api_client, llm_gateway_url):
     final_status = None
     final_body = None
     while time.time() < deadline:
-        resp = api_client.get(llm_gateway_url + f"/v1/batch/jobs/{job_id}")
+        resp = gateway_api_client.get(llm_gateway_url + f"/v1/batch/jobs/{job_id}")
         assert resp.status_code == 200
         final_body = resp.json()
         final_status = final_body["status"]
@@ -566,22 +566,22 @@ def test_batch_job_submit_and_poll(api_client, llm_gateway_url):
     assert "choices" in final_body["response"]
 
 
-def test_batch_job_not_found(api_client, llm_gateway_url):
+def test_batch_job_not_found(gateway_api_client, llm_gateway_url):
     """验证查询不存在的 job_id 返回 404。"""
-    resp = api_client.get(llm_gateway_url + "/v1/batch/jobs/nonexistent-job-id")
+    resp = gateway_api_client.get(llm_gateway_url + "/v1/batch/jobs/nonexistent-job-id")
     assert resp.status_code == 404
 
 
-def test_batch_job_list(api_client, llm_gateway_url):
+def test_batch_job_list(gateway_api_client, llm_gateway_url):
     """验证 GET /v1/batch/jobs 列出所有批处理任务。"""
     # 先提交一个任务
     payload = {
         "model": "mock-gpt-4",
         "messages": [{"role": "user", "content": "list test"}],
     }
-    api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
+    gateway_api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
 
-    resp = api_client.get(llm_gateway_url + "/v1/batch/jobs")
+    resp = gateway_api_client.get(llm_gateway_url + "/v1/batch/jobs")
     assert resp.status_code == 200
     body = resp.json()
     assert "jobs" in body
@@ -590,7 +590,7 @@ def test_batch_job_list(api_client, llm_gateway_url):
     assert body["total"] >= 1
 
 
-def test_batch_job_concurrent(api_client, llm_gateway_url):
+def test_batch_job_concurrent(gateway_api_client, llm_gateway_url):
     """验证异步批处理并发能力（≥100 并发）。
 
     提交 50 个并发任务（pytest 内降低数量以避免超时），验证全部完成。
@@ -602,7 +602,7 @@ def test_batch_job_concurrent(api_client, llm_gateway_url):
             "model": "mock-gpt-4",
             "messages": [{"role": "user", "content": f"concurrent test {idx}"}],
         }
-        resp = api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
+        resp = gateway_api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
         if resp.status_code != 202:
             return None
         return resp.json()["id"]
@@ -621,7 +621,7 @@ def test_batch_job_concurrent(api_client, llm_gateway_url):
     while time.time() < deadline and not all_done:
         all_done = True
         for jid in job_ids:
-            resp = api_client.get(llm_gateway_url + f"/v1/batch/jobs/{jid}")
+            resp = gateway_api_client.get(llm_gateway_url + f"/v1/batch/jobs/{jid}")
             if resp.status_code == 200:
                 status = resp.json()["status"]
                 if status not in ("succeeded", "failed"):
@@ -635,13 +635,13 @@ def test_batch_job_concurrent(api_client, llm_gateway_url):
     # 验证所有任务成功
     succeeded = 0
     for jid in job_ids:
-        resp = api_client.get(llm_gateway_url + f"/v1/batch/jobs/{jid}")
+        resp = gateway_api_client.get(llm_gateway_url + f"/v1/batch/jobs/{jid}")
         if resp.json()["status"] == "succeeded":
             succeeded += 1
     assert succeeded == n, f"仅 {succeeded}/{n} 个任务成功"
 
 
-def test_batch_job_multimodal(api_client, llm_gateway_url):
+def test_batch_job_multimodal(gateway_api_client, llm_gateway_url):
     """验证多模态异步批处理。"""
     payload = {
         "model": "mock-gpt-4",
@@ -658,14 +658,14 @@ def test_batch_job_multimodal(api_client, llm_gateway_url):
             }
         ],
     }
-    resp = api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/v1/batch/jobs", json=payload)
     assert resp.status_code == 202
     job_id = resp.json()["id"]
 
     # 轮询
     deadline = time.time() + 10
     while time.time() < deadline:
-        resp = api_client.get(llm_gateway_url + f"/v1/batch/jobs/{job_id}")
+        resp = gateway_api_client.get(llm_gateway_url + f"/v1/batch/jobs/{job_id}")
         body = resp.json()
         if body["status"] in ("succeeded", "failed"):
             break
@@ -677,7 +677,7 @@ def test_batch_job_multimodal(api_client, llm_gateway_url):
 # ---------------------------------------------------------------------------
 # 兼容现有 /api/v1 端点
 # ---------------------------------------------------------------------------
-def test_legacy_chat_completions(api_client, llm_gateway_url):
+def test_legacy_chat_completions(gateway_api_client, llm_gateway_url):
     """验证现有 /api/v1/chat/completions 端点仍可用（向后兼容）。
 
     Docker环境中legacy端点可能未完全注册，接受 200 或 404。
@@ -686,7 +686,7 @@ def test_legacy_chat_completions(api_client, llm_gateway_url):
         "model": "mock-gpt-4",
         "messages": [{"role": "user", "content": "legacy test"}],
     }
-    resp = api_client.post(llm_gateway_url + "/api/v1/chat/completions", json=payload)
+    resp = gateway_api_client.post(llm_gateway_url + "/api/v1/chat/completions", json=payload)
     # Docker环境中legacy端点可能不可用，接受 200 或 404
     assert resp.status_code in (200, 404), f"期望 200 或 404，实际 {resp.status_code}"
     if resp.status_code == 200:
@@ -694,9 +694,9 @@ def test_legacy_chat_completions(api_client, llm_gateway_url):
         assert "choices" in body
 
 
-def test_legacy_models_list(api_client, llm_gateway_url):
+def test_legacy_models_list(gateway_api_client, llm_gateway_url):
     """验证现有 /api/v1/models 端点仍可用。"""
-    resp = api_client.get(llm_gateway_url + "/api/v1/models")
+    resp = gateway_api_client.get(llm_gateway_url + "/api/v1/models")
     assert resp.status_code == 200
     body = resp.json()
     assert "data" in body

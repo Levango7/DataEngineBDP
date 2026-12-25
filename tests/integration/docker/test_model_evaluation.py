@@ -91,7 +91,6 @@ from app.modes.model_mode import ModelMode  # noqa: E402
 from app.modes.rule_mode import RuleMode  # noqa: E402
 from app.report.generator import ABReportGenerator  # noqa: E402
 
-import requests  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -540,9 +539,9 @@ class TestHTTPAPI:
         if not evaluation_available:
             pytest.skip("Docker 容器 it-evaluation 不可用")
 
-    def test_health_check(self, evaluation_url):
+    def test_health_check(self, evaluation_url, api_client):
         """HTTP 健康检查返回 200。"""
-        resp = requests.get(evaluation_url + "/health", timeout=10)
+        resp = api_client.get(evaluation_url + "/health", timeout=10)
         assert resp.status_code == 200
         body = resp.json()
         assert body.get("status") in ("UP", "DEGRADED")
@@ -550,10 +549,10 @@ class TestHTTPAPI:
         if "component" in body:
             assert body["component"] == "evaluation"
 
-    def test_http_submit_and_get_job(self, evaluation_url):
+    def test_http_submit_and_get_job(self, evaluation_url, api_client):
         """HTTP 提交评测任务并查询详情。"""
         # 提交
-        resp = requests.post(
+        resp = api_client.post(
             evaluation_url + "/api/v1/eval/jobs",
             json={
                 "model": "mock-gpt-4",
@@ -569,17 +568,17 @@ class TestHTTPAPI:
         assert job["status"] in ("succeeded", "running", "pending")
 
         # 查询详情
-        resp = requests.get(
+        resp = api_client.get(
             evaluation_url + f"/api/v1/eval/jobs/{job_id}", timeout=10
         )
         assert resp.status_code == 200
         detail = resp.json()
         assert detail["job_id"] == job_id
 
-    def test_http_job_logs(self, evaluation_url):
+    def test_http_job_logs(self, evaluation_url, api_client):
         """HTTP 查询任务日志。"""
         # 先提交任务
-        resp = requests.post(
+        resp = api_client.post(
             evaluation_url + "/api/v1/eval/jobs",
             json={
                 "model": "mock-gpt-4",
@@ -592,7 +591,7 @@ class TestHTTPAPI:
         job_id = resp.json()["job_id"]
 
         # 查询日志
-        resp = requests.get(
+        resp = api_client.get(
             evaluation_url + f"/api/v1/eval/jobs/{job_id}/logs", timeout=10
         )
         assert resp.status_code == 200
@@ -600,15 +599,15 @@ class TestHTTPAPI:
         assert body["job_id"] == job_id
         assert len(body["logs"]) > 0
 
-    def test_http_ab_report(self, evaluation_url):
+    def test_http_ab_report(self, evaluation_url, api_client):
         """HTTP 生成 A/B 对比报告。"""
         # 提交两个任务
-        job_a = requests.post(
+        job_a = api_client.post(
             evaluation_url + "/api/v1/eval/jobs",
             json={"model": "model-a", "dataset": "mmlu", "mode": "rule", "limit": 5},
             timeout=60,
         ).json()
-        job_b = requests.post(
+        job_b = api_client.post(
             evaluation_url + "/api/v1/eval/jobs",
             json={"model": "model-b", "dataset": "mmlu", "mode": "rule", "limit": 5},
             timeout=60,
@@ -619,7 +618,7 @@ class TestHTTPAPI:
         _deadline = _time.time() + 30
         for job_id in [job_a["job_id"], job_b["job_id"]]:
             while _time.time() < _deadline:
-                r = requests.get(
+                r = api_client.get(
                     evaluation_url + f"/api/v1/eval/jobs/{job_id}", timeout=10
                 )
                 if r.status_code == 200:
@@ -629,7 +628,7 @@ class TestHTTPAPI:
                 _time.sleep(0.5)
 
         # 生成 A/B 报告
-        resp = requests.post(
+        resp = api_client.post(
             evaluation_url + "/api/v1/eval/ab-report",
             json={
                 "job_a": job_a["job_id"],
@@ -658,9 +657,9 @@ class TestDatasetHTTPAPI:
         if not evaluation_available:
             pytest.skip("Docker 容器 it-evaluation 不可用")
 
-    def test_http_list_datasets(self, evaluation_url):
+    def test_http_list_datasets(self, evaluation_url, api_client):
         """HTTP 列出支持的标准集。"""
-        resp = requests.get(
+        resp = api_client.get(
             evaluation_url + "/api/v1/eval/datasets", timeout=10
         )
         assert resp.status_code == 200

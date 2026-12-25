@@ -736,6 +736,79 @@ services:
       - it-net
 
   # ---------------------------------------------------------------------------
+  # LLM 网关（Go/Gin, 容器 8084 → 主机 18085）
+  # ---------------------------------------------------------------------------
+  # 默认 MOCK_MODE=true：CI 不依赖外部 LLM。翻真实 Provider 走环境变量注入，
+  # 凭据不进本文件（例如 QIANWEN_ENDPOINT=<OpenAI 兼容地址>、QIANWEN_API_KEY=...、
+  # LLM_GATEWAY_MOCK_MODE=false、LLM_GATEWAY_PROVIDERS=qianwen）。
+  llm-gateway:
+    build:
+      context: ../../platform/llm-gateway
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/llm-gateway:0.2.0
+    container_name: it-llm-gateway
+    ports:
+      - "18085:8084"
+    environment:
+      - LLM_GATEWAY_PORT=8084
+      - LLM_GATEWAY_VERSION=0.2.0
+      - LLM_GATEWAY_MOCK_MODE=${LLM_GATEWAY_MOCK_MODE:-true}
+      - LLM_GATEWAY_PROVIDERS=${LLM_GATEWAY_PROVIDERS:-}
+      # 变量名必须与 config.LoadFromEnv 的拼接规则一致：
+      # strings.ToUpper("qianwen") + "_API_KEY" = QIANWEN_API_KEY（无 Y）。
+      - QIANWEN_API_KEY=${DASHSCOPE_API_KEY:-}
+      - QIANWEN_ENDPOINT=${QIANWEN_ENDPOINT:-https://dashscope.aliyuncs.com/compatible-mode/v1}
+      # Go 网关的真实鉴权：关闭 dev bypass，用 JWT_SIGNING_KEY 验签（至少 32B）。
+      - JWT_DEV_MODE=false
+      - JWT_SIGNING_KEY=it-test-jwt-secret-at-least-32-bytes-long
+      - JWT_ISSUER=shuqing-bigdata
+      # 该 build context 嵌套 evaluation（含 jwt_auth.py），it-auth-mode 门禁按
+      # AUTH_MODE/JWT_SECRET 检查；与统一测试 token 及上面 JWT_SIGNING_KEY 对齐。
+      - AUTH_MODE=jwt
+      - JWT_SECRET=it-test-jwt-secret-at-least-32-bytes-long
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
+  # 模型评测平台（Python/FastAPI, 容器 8086 → 主机 18086）
+  # ---------------------------------------------------------------------------
+  evaluation:
+    build:
+      context: ../../platform/llm-gateway/evaluation
+      dockerfile: Dockerfile
+      args: *base-args
+    image: shuqing/evaluation:0.1.0
+    container_name: it-evaluation
+    ports:
+      - "18086:8086"
+    environment:
+      - EVAL_PORT=8086
+      - LLM_GATEWAY_URL=http://it-llm-gateway:8084
+      - LLM_GATEWAY_API_KEY=dummy
+      - EVAL_DEV_MODE=false
+      - AUTH_MODE=jwt
+      - JWT_SECRET=it-test-jwt-secret-at-least-32-bytes-long
+      - JWT_ISSUER=shuqing-bigdata
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8086/health', timeout=3)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    depends_on:
+      llm-gateway:
+        condition: service_healthy
+    networks:
+      - it-net
+
+  # ---------------------------------------------------------------------------
   # AI 助手（Go/Gin, 容器 18110 → 主机 18092）
   # ---------------------------------------------------------------------------
   ai-assistant:

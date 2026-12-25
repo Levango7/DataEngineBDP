@@ -65,6 +65,8 @@ async def lifespan(app: FastAPI):
         api_key=settings.llm_gateway_api_key,
         timeout=settings.llm_gateway_timeout,
         enable_mock_fallback=settings.enable_mock_fallback,
+        jwt_secret=settings.jwt_secret,
+        jwt_issuer=settings.jwt_issuer,
     )
     _state.executor = EvalExecutor(
         job_manager=_state.job_manager,

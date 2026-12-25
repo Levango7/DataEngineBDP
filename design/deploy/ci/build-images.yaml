@@ -67,6 +67,7 @@ jobs:
           - sq-dolphinscheduler
           - sq-vector
           - sq-kb
+          - sq-llm-gateway
     steps:
       - uses: actions/checkout@v4
       - name: Set up QEMU (arm64 仿真)
@@ -124,6 +125,7 @@ jobs:
           - sq-dolphinscheduler
           - sq-vector
           - sq-kb
+          - sq-llm-gateway
     steps:
       - uses: actions/checkout@v4
       - name: Compute tag

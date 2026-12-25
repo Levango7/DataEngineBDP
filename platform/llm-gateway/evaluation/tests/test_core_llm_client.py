@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.config import Settings
 from app.core.llm_client import ChatResponse, LLMGatewayClient
+from app.jwt_auth import _decodeHS256
 import httpx
 import pytest
 
@@ -46,6 +47,22 @@ class TestLLMGatewayClientMock:
     def test_base_url_trailing_slash(self) -> None:
         client = LLMGatewayClient(base_url="http://example.com/", mock_mode=True)
         assert client.base_url == "http://example.com"
+
+    def test_service_jwt_auth_header_matches_gateway_secret(self) -> None:
+        """非空 jwt_secret 时用共享密钥签发短期服务 JWT，替代静态 API key。"""
+        secret = "evaluation-service-test-secret-32-bytes"
+        client = LLMGatewayClient(jwt_secret=secret, jwt_issuer="shuqing-bigdata", mock_mode=True)
+        header = client._auth_headers()["Authorization"]
+        assert header.startswith("Bearer ")
+        claims = _decodeHS256(header.removeprefix("Bearer "), secret)
+        assert claims["iss"] == "shuqing-bigdata"
+        assert claims["sub"] == "evaluation-service"
+        assert claims["role"] == "user"
+        assert claims["exp"] > claims["iat"]
+
+    def test_service_jwt_not_used_without_secret(self) -> None:
+        client = LLMGatewayClient(api_key="legacy-key", mock_mode=True)
+        assert client._auth_headers() == {"Authorization": "Bearer legacy-key"}
 
 
 class TestLLMGatewayClientMockFallback:

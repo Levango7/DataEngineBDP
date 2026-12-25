@@ -32,6 +32,7 @@
     "skeleton": [
       "data-standard",
       "industry-templates",
+      "llm-gateway",
       "master-data",
       "operations-api"
     ],
@@ -55,10 +56,10 @@
     "dormant": 0,
     "partial": 20,
     "planned": 3,
-    "skeleton": 4,
+    "skeleton": 5,
     "verified": 13
   },
   "criteria_version": "B0-v1",
-  "loc_total": 211899,
+  "loc_total": 220565,
   "verified_loc": 109863
 }

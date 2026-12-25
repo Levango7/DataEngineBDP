@@ -1,4 +1,4 @@
-﻿"""Docker 集成测试公共配置与 fixtures。
+"""Docker 集成测试公共配置与 fixtures。
 
 本模块是数据引擎大数据平台（DataEngineBDP）Docker 集成测试的入口配置，
 针对 Docker 直接运行模式（已从 K3s 切换到 Docker）：
@@ -115,6 +115,7 @@ def generate_test_jwt(
     user_id: str = "docker-it-tester",
     expiry_seconds: int = 3600,
     roles: tuple[str, ...] = ("USER",),
+    role: str | None = None,
 ) -> str:
     """生成 Docker 集成测试用 JWT Bearer token。
 
@@ -126,6 +127,7 @@ def generate_test_jwt(
         user_id:  用户 ID，写入 ``sub`` claim。
         expiry_seconds: token 有效期秒数，默认 1 小时。
         roles: 写入 ``realm_access.roles`` 的角色列表，默认仅 USER。
+        role: 可选的顶层 ``role`` claim（Go llm-gateway 按此字段鉴权 admin）。
 
     Returns:
         编码后的 JWT 字符串。
@@ -145,6 +147,8 @@ def generate_test_jwt(
         "iat": now,
         "exp": now + expiry_seconds,
     }
+    if role is not None:
+        payload["role"] = role
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
@@ -276,6 +280,26 @@ def api_admin_client(admin_token) -> requests.Session:
     session.headers.update(
         {
             "Authorization": f"Bearer {admin_token}",
+            "Content-Type": "application/json",
+        }
+    )
+    session.request = _request_with_timeout(session.request, DEFAULT_TIMEOUT)
+    yield session
+    session.close()
+
+
+@pytest.fixture(scope="session")
+def gateway_api_client() -> requests.Session:
+    """llm-gateway 集成测试专用 admin 客户端。
+
+    Go 网关从顶层 ``role`` claim 取角色（不是 realm_access.roles）；
+    AUTH_MODE=jwt 下治理端点（如 POST /v1/routing/rules）需要 role=admin。
+    """
+    session = requests.Session()
+    token = generate_test_jwt(role="admin")
+    session.headers.update(
+        {
+            "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
     )

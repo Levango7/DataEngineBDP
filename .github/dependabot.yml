@@ -319,6 +319,11 @@ updates:
       prefix: '[deps-go]'
       include: scope
 
+  # llm-gateway
+  - package-ecosystem: gomod
+    directory: /platform/llm-gateway
+    schedule:
+      interval: weekly
       day: wednesday
       time: '03:00'
       timezone: Asia/Shanghai

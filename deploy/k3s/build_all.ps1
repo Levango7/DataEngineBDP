@@ -14,6 +14,7 @@ $modules = @(
     @{Name="infra-provider-xinchang"; Path="$base\infra-provider-xinchang"; Image="sq/infra-provider-xinchang:0.1.0"},
     @{Name="lineage-analyzer"; Path="$base\governance\lineage-analyzer"; Image="sq/lineage-analyzer:0.1.0"},
     @{Name="metadata-collector"; Path="$base\governance\metadata-collector"; Image="sq/metadata-collector:0.1.0"},
+    @{Name="llm-gateway"; Path="$base\llm-gateway"; Image="sq/llm-gateway:0.1.0"},
     @{Name="vector-engine"; Path="$base\vector-engine"; Image="sq/vector-engine:0.1.0"},
     @{Name="infra-provider-baremetal"; Path="$base\infra-provider-baremetal"; Image="sq/infra-provider-baremetal:0.1.0"},
     @{Name="business-portal"; Path="$base\business-portal"; Image="sq/business-portal:0.1.0"},

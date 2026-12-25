@@ -1,5 +1,5 @@
 {
-  "_comment": "Go 模块覆盖率基线（2026-08-26 实测快照，coverprofile+go tool cover 口径）。CI 趋势阻断检查使用此文件，覆盖率下降 > 2% 阻断 CI。key 为相对 platform/ 的模块路径（避免 basename 冲突，如 karmada/api 与 karmada/failover/api）。 [B6 清理：已移除 B2-b/B2-c 迁出的组件条目 karmada/failover/failover-api, karmada/failover/failover-engine, karmada/karmada-api, llm-gateway] [B6 2026-12-17：以下条目已替换为**全量测试实跑值**（scripts/coverage/measure-module.sh，逐模块 install 依赖后在模块目录跑 test jacoco:report）。旧快照系统性低报，例如 common-security 记 49% 实测 67.3%、query-api 记 32% 实测 55.7%。分支覆盖实跑值见 _branch_coverage_measured。 [2026-12-18 复核：query-api 的 55.7 无原始日志且无法复现——宿主无 /etc/rancher/k3s/k3s.yaml 时 go test -count=1 -coverprofile=.out ./... + go tool cover -func 实测 39.7%（有 kubeconfig 时 41.5%，coverpkg 口径 11.1%）。按实测更正 query-api 基线为 39.7；证据 docs/e2e/2026-12-18-ci-fixes.md。] [2026-12-19 #1020/#1021：新增测试后实测 query-api 62.4%、ai-assistant 81.3% ⇒ 基线同步上调（39.7→62.4、37→81.3）。]",
+  "_comment": "Go 模块覆盖率基线（2026-08-26 实测快照，coverprofile+go tool cover 口径）。CI 趋势阻断检查使用此文件，覆盖率下降 > 2% 阻断 CI。key 为相对 platform/ 的模块路径（避免 basename 冲突，如 karmada/api 与 karmada/failover/api）。 [B6 清理：已移除 B2-b/B2-c 迁出的组件条目 karmada/failover/failover-api, karmada/failover/failover-engine, karmada/karmada-api, llm-gateway] [B6 2026-12-17：以下条目已替换为**全量测试实跑值**（scripts/coverage/measure-module.sh，逐模块 install 依赖后在模块目录跑 test jacoco:report）。旧快照系统性低报，例如 common-security 记 49% 实测 67.3%、query-api 记 32% 实测 55.7%。分支覆盖实跑值见 _branch_coverage_measured。 [2026-12-18 复核：query-api 的 55.7 无原始日志且无法复现——宿主无 /etc/rancher/k3s/k3s.yaml 时 go test -count=1 -coverprofile=.out ./... + go tool cover -func 实测 39.7%（有 kubeconfig 时 41.5%，coverpkg 口径 11.1%）。按实测更正 query-api 基线为 39.7；证据 docs/e2e/2026-12-18-ci-fixes.md。] [2026-12-19 #1020/#1021：新增测试后实测 query-api 62.4%、ai-assistant 81.3% ⇒ 基线同步上调（39.7→62.4、37→81.3）。] [B0-B1 2026-12-25：llm-gateway 迁回 platform/llm-gateway，补回 llm-gateway=56.6（go test -count=1 -coverprofile=... ./... + go tool cover -func 实测 TOTAL 56.6%）。]",
   "_source": "Phase E 覆盖率实测（go test -coverprofile + go tool cover -func）",
   "_threshold_note": "当前阈值：≥35%（2026-12-17 B6 提升）。目标 85% GA标准。",
   "catalog": 73,
@@ -7,5 +7,6 @@
   "observability/query-api": 62.4,
   "infra-provider-baremetal": 47,
   "ai-assistant": 81.3,
-  "vector-engine": 73
+  "vector-engine": 73,
+  "llm-gateway": 56.6
 }
