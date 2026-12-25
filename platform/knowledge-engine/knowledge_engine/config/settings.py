@@ -12,6 +12,7 @@
     KE_NEBULA_USER           NebulaGraph 用户名
     KE_NEBULA_PASSWORD       NebulaGraph 密码
     KE_NEBULA_POOL_SIZE      NebulaGraph 连接池大小
+    KE_NEBULA_DDL_TIMEOUT_SECS 等待 NebulaGraph 异步 DDL 生效的超时秒数
     KE_LLM_GATEWAY_URL       LLM 网关地址
     KE_LLM_MODEL             LLM 模型名
     KE_LLM_API_KEY           LLM 网关 API Key
@@ -91,6 +92,12 @@ class Settings(BaseSettings):
         ge=1,
         validation_alias=AliasChoices("KE_NEBULA_POOL_SIZE", "nebulaPoolSize"),
         description="NebulaGraph 连接池大小",
+    )
+    nebulaDdlTimeoutSecs: float = Field(
+        default=60.0,
+        ge=1.0,
+        validation_alias=AliasChoices("KE_NEBULA_DDL_TIMEOUT_SECS", "nebulaDdlTimeoutSecs"),
+        description="等待 NebulaGraph 异步 DDL（space/TAG/EDGE）生效的超时秒数",
     )
 
     # ---- llm ----

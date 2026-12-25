@@ -16,6 +16,7 @@ import threading
 import time
 from typing import Any
 
+from knowledge_engine.config.settings import get_settings
 from knowledge_engine.interfaces.graph_store import GraphStore
 from knowledge_engine.models.graph import (
     GraphSchema,
@@ -183,7 +184,7 @@ class NebulaGraphStore(GraphStore):
         """重试一条只读探针直到成功；NebulaGraph 的 DDL 传播会经历
         SpaceNotFound / TagNotFound / Not the leader / No schema found 等
         一系列瞬态错误，所以对 QuerySyntaxError 统一重试到超时。"""
-        timeout = float(os.getenv("KE_NEBULA_DDL_TIMEOUT_SECS", "60"))
+        timeout = float(get_settings().nebulaDdlTimeoutSecs)
         deadline = time.monotonic() + timeout
         last_error = ""
         while True:
