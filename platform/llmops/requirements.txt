@@ -28,7 +28,7 @@ pytest-asyncio>=1.4.0,<2.0  # 随 pytest 9 同步升级：0.25.2/0.26.0/1.0.0 �
 loguru==0.7.3
 
 # Utilities
-python-dateutil==2.9.0.post0
+python-dateutil==3.0.0
 
 # K8s 真推理编排（production 强制 orchestrator=kubernetes，_RealK8sClient 必需）
 kubernetes==36.0.3
