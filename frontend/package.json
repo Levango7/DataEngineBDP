@@ -1,6 +1,6 @@
 {
   "name": "dataengine-console",
-  "version": "2.1.0-RC",
+  "version": "2.2.0-RC",
   "private": true,
   "type": "module",
   "workspaces": [

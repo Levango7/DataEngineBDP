@@ -1,4 +1,4 @@
-# v2.1.0-RC 最小可跑基础设施栈（单机 16GB 内存可跑）
+# v2.2.0-RC 最小可跑基础设施栈（单机 16GB 内存可跑）
 # 仅包含核心 5 个引擎：PostgreSQL、RustFS（原 MinIO）、Trino、Kafka、Redis
 # 重型引擎（Doris/Flink/Spark/NebulaGraph/Elasticsearch/IoTDB）按需单独启动
 # 用法：docker compose -f docker-compose.core.yml up -d

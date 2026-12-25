@@ -425,6 +425,17 @@ updates:
     directory: /platform/llmops
     schedule:
       interval: weekly
+      day: thursday
+      time: '03:00'
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 0
+    labels:
+      - dependencies
+      - pip
+      - python
+    commit-message:
+      prefix: '[deps-pip]'
+      include: scope
 
   # ml-platform
   - package-ecosystem: pip

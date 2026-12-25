@@ -288,6 +288,16 @@ vulnerabilities:
 | PYSEC-2026-3447（setuptools MANIFEST.in NFC/NFD 归一化不一致） | setuptools | 隐形豁免撤除：OSV introduced=0、fixed=83.0.0 ⇒ 实测 12 个组件的解析闭包里没有 setuptools（非运行时依赖） | 2026-12-03 |
 | 2026-12-03 批次摘要（3 条 PYSEC 隐形豁免撤除 + 依赖豁免账漂移门禁上线，见 Issue #920） | — | 见 Issue #920 | 2026-12-03 |
 
+### 5.4 2026-12-24 jjwt Dependabot dismiss 执行（主理人签字，tolerable_risk）
+
+> **签字原文**：主理人在本会话决策卡上选择「签字按 tolerable_risk dismiss」⇒ 授权范围＝GHSA-j78m-9g88-c867 的 16 条告警（#132–#147），理由＝`tolerable_risk`。
+>
+> **上游无修复版证据**：OSV GHSA-j78m-9g88-c867（JWT vulnerable to memory exhaustion through unbounded JWE decompression；CWE-400）affected `last_affected=0.13.0`；2026-12-24 查询 Maven Central `io.jsonwebtoken:jjwt-impl` `maven-metadata.xml` 最新版本即 `0.13.0`；本仓 16 个模块直接声明 `jjwt-impl 0.13.0`（runtime scope），无法升版。已登记 `docs/dependency-vuln-exemptions.yaml`（`GHSA-j78m-9g88-c867`，16 个 `declared` 块，`expired_at: 2027-01-31`）。
+>
+> **执行与回读**：PATCH `repos/Levango7/DataEngineBDP/dependabot/alerts/{132..147}` `state=dismissed` + `dismissed_reason=tolerable_risk` + 188 字符 `dismissed_comment`（含 GHSA、上游无修复版与豁免账指针）⇒ **16/16 ok**；随即复核 `state=open` 集合已无 `io.jsonwebtoken:jjwt-impl`。
+>
+> **依赖面不变**：dismiss 只作用于告警面，16 个模块仍声明 `0.13.0`；上游发布修复版后按同一豁免复核并升级，不直接续 dismiss、不删豁免前先证明已修复。
+
 ---
 
 ## 六、已知局限

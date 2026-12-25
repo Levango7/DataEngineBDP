@@ -40,14 +40,100 @@
 # ・新增 1 条：CVE-2026-137940（pillow 13.0.0，GHSA-rr9w-vmjp-9cg9；上游无修复版
 #   fix_versions=[]），经 mlflow 3.18.0 传递进入 business-portal / ml-platform 闭包；
 #   两处 requirements.txt 已显式 pin pillow==13.0.0。条目数 8 → 9。
-# 2026-12-23 更新：business-portal / ml-platform 改依赖 mlflow-skinny==3.18.0（仅客户端 API），
-#   去掉完整 mlflow 的 matplotlib→pillow 传递闭包 ⇒ 删除 CVE-2026-137940 条目与 workflow
-#   --ignore-vuln（Dependabot #123/#124 随之 fixed）。条目数 9 → 8。
+# 2026-12-23 更新：business-portal / ml-platform / llmops 改依赖 mlflow-skinny==3.18.0
+#   （仅客户端 API），去掉完整 mlflow 的 matplotlib→pillow 传递闭包 ⇒ 删除 CVE-2026-137940
+#   条目与 workflow --ignore-vuln（Dependabot #123/#124 随之 fixed）。条目数 9 → 8。
+#
+# 2026-12-24 更新（Dependabot jjwt 告警处置）：
+# ・新增 1 条：GHSA-j78m-9g88-c867（io.jsonwebtoken:jjwt-impl 0.13.0；上游无修复版，
+#   Maven Central 最新即 0.13.0），16 个模块直接声明；主理人签字 tolerable_risk dismiss
+#   Dependabot #132-#147。条目数 8 → 9。
 
 vulnerabilities:
   # ==========================================================================
   # 一、上游无修复版（first_patched_version 为空）
   # ==========================================================================
+
+  - id: GHSA-j78m-9g88-c867
+    package: io.jsonwebtoken:jjwt-impl
+    installed: "0.13.0"
+    fixed: ""
+    severity: HIGH
+    reason: >-
+      上游无修复版（GitHub Advisory GHSA-j78m-9g88-c867：JWT vulnerable to memory
+      exhaustion through unbounded JWE decompression；OSV affected last_affected=0.13.0）。
+      2026-12-24 实测 Maven Central io.jsonwebtoken:jjwt-impl 最新可用版本即 0.13.0，
+      无更高 fixed 版本；本仓 16 个模块直接声明 jjwt-impl 0.13.0（runtime scope），无法升版。
+      已按主理人 2026-12-24 签字（tolerable_risk）dismiss Dependabot 告警 #132-#147；
+      dismiss 只作用于告警面、不改变依赖面，16 个模块仍钉 0.13.0，待上游发布修复版后升级。
+    followup: "盯 jjwt 上游修复版（OSV/GHSA-j78m-9g88-c867）；发布后升级 16 个模块的 jjwt-impl 并删除本豁免"
+    expired_at: 2027-01-31
+    declared:
+      - ecosystem: maven
+        file: platform/common-security/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/data-standard/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/encaps-layer/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/finops/billing/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/finops/cost-model/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/finops/dashboard/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/governance/lineage-analyzer/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/governance/metadata-collector/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/governance/real-time-pipeline/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/infra-orchestrator/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/infra-provider-cloud/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/infra-provider-private/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/infra-provider-xinchang/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/master-data/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/rule-engine/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+      - ecosystem: maven
+        file: platform/sql-gateway/pom.xml
+        coordinate: io.jsonwebtoken:jjwt-impl
+        version: "0.13.0"
+    source: "GitHub Security tab / Dependabot alerts #132-#147；Maven Central maven-metadata.xml（2026-12-24 最新 0.13.0）；https://api.osv.dev/v1/vulns/GHSA-j78m-9g88-c867"
 
   - id: GHSA-mcr4-qmvw-px4g
     package: org.lz4:lz4-java
