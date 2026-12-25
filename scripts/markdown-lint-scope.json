@@ -24,9 +24,9 @@
     {
       "path": "reports/e2e",
       "tier": "T3",
-      "md_count": 6,
+      "md_count": 7,
       "violations": 0,
-      "reason": "e2e 测试运行报告（chain-*.md 5 份 + e2e-manifest.md，2026-12-18 新增后未登记）。机器生成的运行产物，暂不纳入 markdown lint 范围。",
+      "reason": "e2e 测试运行报告（chain-*.md 6 份 + e2e-manifest.md，2026-12-26 新增 v2.2.0-RC 候选验收 chain-20261226-030859 后未登记）。机器生成的运行产物，暂不纳入 markdown lint 范围。",
       "blocker": "运行报告按时间戳命名、随验证批次增长；纳入前需核对表头/表格样式。",
       "next": "下一批决定：修格式后纳入 markdown 范围，或继续 deferred。"
     }
