@@ -11,6 +11,8 @@
 | Go 专项 | Go Security Lint（golangci-lint）、Go Vulnerability Check（govulncheck） | pass | Go 模块依赖面 |
 | 依赖 SCA | Java OWASP Dependency-Check、Trivy FS Scan、Trivy Image Vulnerability Scan、Trivy Vulnerability Scan、Python pip-audit、Dependency Review | pass | OWASP 含 7 条 suppression（R1–R7，见 §2）；Trivy 镜像基座另有 `docs/trivy-image-ignore.yaml` |
 | 密钥 | Gitleaks Scan | pass | 扫描提交历史与工作树 |
+| 独立静态扫描 | Semgrep（p/security-audit + p/owasp-top-ten + p/secrets） | 3 findings → 修复后复扫 0 | 2026-12-27 本地补跑 531 rules / 2298 targets；3 条 K8s `allowPrivilegeEscalation` 缺失已修（见 `docs/security-deep-audit-2026-12-27.md`） |
+| 本地密钥扫描 | Gitleaks `--no-git` | no leaks found | ~33.34 MB 工作树扫描 |
 | 运行时/DAST | ZAP DAST Scan | pass | 覆盖被测端点，不等于全量渗透测试 |
 | 深度审计 | Mimosa 深扫（`scan-2026-12-15T02-24-55.451Z-5df5120477b8`） | `completeness=partial` / `runStatus=inconclusive` | 解析 2723 文件、125 候选；26 条 business-logic 已逐条复核（1 条真缺口已修），其余为误报/接受/inconclusive |
 | 告警面 | Dependabot alerts | open = 0（API 实测） | 仅反映 GitHub Advisory 已知告警，不等于无漏洞 |
@@ -20,12 +22,12 @@
 | Issue | 包 / CVE | 严重度 | 上游状态（2026-12-26 Maven Central 复核） | 当前处置 | 解锁条件 |
 | --- | --- | --- | --- | --- | --- |
 | #1031 | hive-jdbc 4.0.0 / CVE-2026-53561 | 7.4 HIGH | 最新 4.2.1；修复版需 JDK 21（class file 65），本仓 JDK 17 | R1 suppression | 升 JDK 21 → hive-jdbc 4.2.1 → 删豁免 → 复扫/CI |
-| #1032 | Jetty websocket 9.4.58 / CVE-2026-2332、CVE-2026-10050、CVE-2026-5795 | 9.1/8.7/7.4 | 9.4 线最新仍 9.4.58；9.4.60/9.4.63 未发布 | R2 suppression | Jetty 9.4.60+/9.4.63 发布，或 hadoop-yarn-client 升 Jetty 12 |
+| #1032 | Jetty websocket 9.4.58 / CVE-2026-2332、CVE-2026-10050、CVE-2026-5795 | 9.1/8.7/7.4 | 9.4 线最新仍 9.4.58；9.4.60/9.4.63 未发布 | **已排除 classpath**（metadata-collector 排除 hadoop-yarn-client 传递的 websocket-client/common/api，源码无消费方，62/62 测试 PASS） | 保留 R2 suppression 作扫描器兜底；hadoop-yarn-client 升 Jetty 12 后可删排除 |
 | #1033 | hadoop-client-runtime 3.4.2 shade / jackson 2.12.7.1、jetty 9.4.57、jline 3.9.0 | 多条 | 最新 3.5.0 仍 shade 旧库（jackson 2.18.6 < 2.18.8） | R3 suppression | 上游更新 shade，或换坐标/排除链 |
 | #1034 | spark-core 3.5.9 shade / jetty 9.4.58、guava 14.0.1 | 多条 | 最新 3.5.10 仍相同 shade（已试） | R4 suppression | Spark 新版本更新 shade |
 | #1035 | Spark / CVE-2018-17190 | 9.8 CRITICAL | NVD 标 all versions，无修复版 | R5 接受 | Spark 官方 ACL/修复，或补网络隔离评估 |
-| #1036 | Parquet / CVE-2026-73334 | — | 最新 1.18.2 仍受影响（1.12.2+ 无上限） | R6 suppression | Apache Parquet 发修复版 |
-| #1037 | swagger-ui 5.36.0 内嵌 DOMPurify 3.4.17 / CVE-2026-144292 | 10.0 CRITICAL | swagger-ui 最新 5.36.0 仍带 3.4.17 | R7 suppression + prod profile 关闭 springdoc.api-docs/swagger-ui | swagger-ui 新版本带 DOMPurify 3.5.0+ |
+| #1036 | Parquet / CVE-2026-73334 | — | 最新 1.18.2 仍受影响（1.12.2+ 无上限） | R6 suppression + **可达性证据**：全仓 grep `org.apache.parquet.crypto`/`parquet.crypto.keytools` 零命中，受影响代码路径不可达 | Apache Parquet 发修复版 |
+| #1037 | swagger-ui 5.36.0 内嵌 DOMPurify 3.4.17 / CVE-2026-144292 | 10.0 CRITICAL | swagger-ui 最新 5.36.0 仍带 3.4.17 | R7 suppression + prod profile 关闭 springdoc.api-docs/swagger-ui（`SpringdocProdDisabledIT` 三类断言守护） | swagger-ui 新版本带 DOMPurify 3.5.0+ |
 | — | jjwt-impl 0.13.0 / GHSA-j78m-9g88-c867 | HIGH | Maven Central 最新仍 0.13.0 | 主理人签字 `tolerable_risk` dismiss 16 条 + 豁免账（expired_at 2027-01-31） | jjwt 上游发修复版 |
 
 ## 3. 为什么不能宣称「项目安全」
