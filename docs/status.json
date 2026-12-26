@@ -1,5 +1,42 @@
 {
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-26",
+  "by_kind": {
+    "cli": {
+      "dormant": 0,
+      "partial": 0,
+      "planned": 0,
+      "skeleton": 0,
+      "verified": 0
+    },
+    "job": {
+      "dormant": 0,
+      "partial": 0,
+      "planned": 0,
+      "skeleton": 0,
+      "verified": 0
+    },
+    "library": {
+      "dormant": 0,
+      "partial": 6,
+      "planned": 0,
+      "skeleton": 0,
+      "verified": 0
+    },
+    "service": {
+      "dormant": 0,
+      "partial": 14,
+      "planned": 2,
+      "skeleton": 4,
+      "verified": 13
+    },
+    "template": {
+      "dormant": 0,
+      "partial": 0,
+      "planned": 1,
+      "skeleton": 1,
+      "verified": 0
+    }
+  },
   "components": {
     "dormant": [],
     "partial": [

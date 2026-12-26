@@ -13,16 +13,16 @@
 
 | 层 | 位置 | 用途 | 预算 |
 |---|---|---|---|
-| **阻塞层** | [`docs/ledger/blocking.md`](ledger/blocking.md) | 当前真正卡住交付的项，一行一项，带出口与批次 | **≤20 项，每项 ≤500 字符**（`scripts/check-ledger-budget.py` 强制） |
+| **阻塞层** | [`docs/ledger/blocking.md`](ledger/blocking.md) | **仅当前未决项**，一行一项，带 Owner、可证伪出口与复核日期 | **≤20 项，每项 ≤500 字符**（`scripts/check-ledger-budget.py` 强制） |
 | **归档层** | [`docs/ledger/archive/2026-12-KNOWN-FAILURES-full.md`](ledger/archive/2026-12-KNOWN-FAILURES-full.md) | 历史全量正文（772 行原样保留，只读，不再追加订正段） | 无限制 |
 | **基线层** | [`docs/ledger/claims-baseline.json`](ledger/claims-baseline.json) | 无证据完成度断言的棘轮基线 | 只允许下降 |
 
 ## 使用约定
 
 1. **新增问题**：先进 `blocking.md`（若未超预算），否则必须**同时**关掉一项旧的或降级进归档。
-2. **关闭问题**：把 `状态` 改为 `DONE`，**保留这一行 30 天**再移入归档 —— 便于回溯"它什么时候关的"。
+2. **关闭问题**：**立即移入归档**（`docs/ledger/archive/YYYY-MM-DD-*.md`，新表头链接该文件）—— 当前表不再保留 DONE；`blocking.md` 中出现 DONE 即门禁红。2026-12-26 关闭的 B-1..B-20 已归档到 [`ledger/archive/2026-12-26-blocking-done-B1-B20.md`](ledger/archive/2026-12-26-blocking-done-B1-B20.md)。
 3. **不再追加订正段**：历史正文一字不改；新事实写进 `blocking.md` 的新行，或写进对应 PR 描述。
-4. **预算门禁**：`python3 scripts/check-ledger-budget.py` 在 CI 中执行，超预算即红。
+4. **预算与未决门禁**：`python3 scripts/check-ledger-budget.py` 在 CI 中执行；超预算、缺少 Owner/可证伪出口/复核日期、复核日期已过期、状态非法或出现 DONE 均红。
 
 ## 与历史编号的对应
 

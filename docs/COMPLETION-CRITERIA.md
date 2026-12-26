@@ -2,7 +2,7 @@
 
 > 生效日期：2026-12-14
 > 唯一事实源：`STATUS.yaml`
-> 机器读者：`scripts/gen-status.py`、`scripts/check-completion-claims.py`、`scripts/check-ledger-budget.py`
+> 机器读者：`scripts/gen-status.py`、`scripts/check-completion-claims.py`、`scripts/check-ledger-budget.py`、`scripts/check-maturity-claims.py`
 
 ---
 
@@ -21,7 +21,7 @@
 | 编号 | 判据 | 判定方法（机器可读） | 反例（不算） |
 |---|---|---|---|
 | **c1_up** | 一条命令可起 | 组件在 `tests/integration/docker-compose.yml` 在册，或组件自带 `up` 脚本并被 README 引用 | 只有 Dockerfile、只有 chart、只有"本地手工跑过" |
-| **c2_real_dep** | 有对**真实依赖**的自动化测试 | 测试文件存在 **且** 该测试在最近一次 CI 中被执行（对应 job 出现在 workflow 中），**且** 测试断言在真实依赖不可用时失败（不是 degrade 到 mock 也算过） | 只有 mock 路径测试；"无真实引擎时返回 DEGRADED 属预期"这类断言 |
+| **c2_real_dep** | 有对**真实依赖**的自动化测试 | 测试文件存在 **且** 该测试在最近一次 CI 的 required job 中实际执行（不是默认 skip），**且** 测试断言在真实依赖不可用时失败（不是 degrade 到 mock 也算过） | 只有 mock 路径测试；"无真实引擎时返回 DEGRADED 属预期"这类断言；只被 env 开启、CI 永远 skip 的真实测试 |
 | **c3_down** | 一条命令可停/可回滚 | `compose down`、`helm uninstall`、或组件自带 `down`/`rollback` 脚本 | 只能"删 pod"、只能"重启" |
 | **c4_recent_run** | 有 ≤30 天的真实运行记录 | `STATUS.yaml` 的 `evidence` 里存在带时间戳的日志/报告路径，且时间 ≥ `as_of - 30d` | 三个月前的报告；手工粘贴的截图；"我记得跑过" |
 
@@ -36,6 +36,10 @@
 ```
 
 > 关键推论：**"有 Helm chart" 不构成任何一条判据。** chart 只表示"能渲染出一个 Deployment 对象"，不表示"能起来、能验证、能停"。
+>
+> **verified 的边界（2026-12-26 补充）**：`verified` 只表示上面四条 B0 证据判据通过，**不等于生产就绪**。每个 `state: verified` 组件必须在 `STATUS.yaml` 中填写 `verified_scope`（已验证范围）与 `known_gaps`（已知未覆盖/边界）；缺少任一字段即 `gen-status.py` 失败，并渲染到 `docs/STATUS.generated.md` 的「verified 验证范围」表。生产级 SLA/HA/备份恢复/容量不作为 B0 `verified` 的隐含承诺。
+>
+> **kind 边界（2026-12-26 补充）**：每个组件必须声明 `kind` ∈ `service | library | cli | job | template`。c1（可起）与 c3（可停）按服务入口定义，不单独适用于 library/template；这些类型不得因为 c1/c3 不成立而被永久读成“未完成服务”。`gen-status.py` 按 kind 分别输出计数，解释服务就绪度时只看 `kind=service`。
 
 ---
 
@@ -55,7 +59,7 @@
 
 ### 2.2 模块数只有一个数
 
-对外陈述的模块数**只能**用 `STATUS.yaml` 派生出的一个值：`verified_components`。
+对外陈述的组件状态与数量**只能**以 `STATUS.yaml` 派生视图为准：`docs/STATUS.generated.md` / `docs/status.json`。README 不再复制名单/数字，只链接派生视图；任何被引用的 `verified = N` / `partial = N` 等断言必须与派生结果一致（由 `scripts/check-maturity-claims.py` 校验）。`verified_components` 只是状态计数，**不是综合完成度/生产就绪评分**。
 
 历史口径（49 设计模块 / 47 自研组件 / 42 矩阵实列 / 42 部署单元 / 39 目录）保留在 `docs/模块数口径定义.md` 作历史说明，但**不得出现在 README 的特性表与发布物料中**——它们的分母是"目录/构建文件"，不是"能用"。
 
@@ -70,7 +74,7 @@
 1. **chart 与 state 绑定**：`skeleton` / `planned` / `dormant` 的组件，其 chart **不得**进入 umbrella `requirements.yaml`、ArgoCD `applications.yaml` 主线、以及网关公网路由（`exposure.restricted_states`，见 `STATUS.yaml`）。
 2. **CI 与 state 绑定**：`planned` / `dormant` 不占 CI 矩阵；`skeleton` 只跑 lint + build，不占集成/覆盖率泳道。
 3. **新增能力只进 `design/planned/`**：任何新组件必须先以设计形式存在于 `design/planned/`，跑通一条端到端链路后才允许进 `platform/`，并在 `STATUS.yaml` 注册。**这是防止再次铺宽的唯一结构性约束。**
-4. **`platform/` 只减不增**（B2 起生效，直到 `verified_components ≥ 8`）。
+4. **`platform/` 只减不增**（B2 起生效；维护模式下长期冻结新增表面，表面积门禁见阻塞台账 B-25）。
 
 ---
 
@@ -98,23 +102,14 @@ python3 scripts/check-completion-claims.py --ratchet
 
 ---
 
-## 5. 当前基线（2026-12-14，由 `scripts/gen-status.py` 实测生成）
+## 5. 当前基线（不在此复制数字）
 
-见 `docs/STATUS.generated.md`。摘要：
+当前 state 分布、kind 分组、verified 名单及每个组件的 `verified_scope` / `known_gaps` **一律看
+[STATUS.generated.md](STATUS.generated.md)**（由 `scripts/gen-status.py` 生成）；本文不写快照数字，避免再次漂移。
 
-| state | 数量 |
-|---|---|
-| verified | 0 |
-| partial | 29 |
-| skeleton | 9 |
-| dormant | 1 |
-| planned | 3 |
-
-> `verified = 0` 不是悲观，是**判据第一次生效的必然结果**：全仓没有任何组件持有 ≤30 天的真实运行记录。其中 3 个（`sql-gateway` / `encaps-layer` / `rule-engine`）只差 c4 一条，重跑一次链路即可转正。
-
-同时：`scripts/check-completion-claims.py` 首次扫描 6 份对外文档命中 **22 条**无证据完成度断言
-（基线见 `docs/ledger/claims-baseline.json`）。这批断言不要求一次清零，而是**只允许下降** ——
-每清理一条就跑一次 `--update-baseline` 收紧基线，新增一条即 CI 红。
+- `docs/status.json` 是同一事实源的机器可读视图（含 `counts`、`by_kind`）。
+- `state: verified` 是 B0 证据门槛（见 §1 的边界说明），不是生产就绪；生产就绪定义见阻塞台账 B-26。
+- `scripts/check-completion-claims.py --ratchet` 的基线见 `docs/ledger/claims-baseline.json`；只允许下降，新增一条即 CI 红。
 
 ---
 
@@ -126,4 +121,4 @@ python3 scripts/check-completion-claims.py --ratchet
 | `docs/模块数口径定义.md` | 保留为**历史口径说明**；对外只用 `verified_components` |
 | `docs/环境验证状态.md` | 事实性文档，保留；口径与 `STATUS.yaml` 对齐（B1 已订正端到端数据流一行） |
 | `docs/KNOWN-FAILURES.md` | B1 起改为**索引**，正文拆到 `docs/ledger/blocking.md` + `docs/ledger/archive/` |
-| `ROADMAP.md` | `[x]` 语义改为"骨架交付"，不再暗示"已验证"；由 gen-status 校验 |
+| `ROADMAP.md` | 自 2026-12-26 起为**历史归档**（顶部有归档横幅，旧快照数字已失效）；当前状态只看 `STATUS.generated.md` 与 `blocking.md` |

@@ -851,6 +851,12 @@ jobs:
       - name: 组件状态事实源一致性（STATUS.yaml → 生成物）
         run: python3 scripts/gen-status.py --check
 
+      - name: 对外数字口径一致性（README/ROADMAP 不得漂移 STATUS 派生值）
+        # README / ROADMAP / 历史盘点曾把 verified=9、verified=0 写死；gen-status 只保护生成物。
+        # 本门禁要求当前对外文档中的 verified/partial/skeleton/dormant/planned 数字与 status.json 一致，
+        # 且前台不再出现已废弃的三项自评百分比（带历史/归档/废弃标记的行视为历史说明并跳过）。
+        run: python3 scripts/check-maturity-claims.py
+
       - name: 台账预算（阻塞项 ≤20、单项 ≤500 字符）
         # 原 docs/KNOWN-FAILURES.md 曾长到 1.34 MB / 772 行，单条登记上万字，
         # 使"今天卡在哪"不可读。B1 拆为 blocking.md（本门禁管）+ archive/（只读）。

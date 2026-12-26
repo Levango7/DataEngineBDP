@@ -45,7 +45,7 @@
 > 组件真实状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)，
 > 判据见 [`docs/COMPLETION-CRITERIA.md`](docs/COMPLETION-CRITERIA.md)。四条判据为：一条命令可起 / 有对真实依赖的
 > 自动化测试 / 一条命令可停可回滚 / 有 ≤30 天的真实运行记录。
-> **按此判据当前 `verified_components = 9`**（2026-12-18：encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler；其余 partial = 20、skeleton = 4、dormant = 0、planned = 3；以 `python3 scripts/gen-status.py` 输出为准）
+> **组件数量、名单与四判据状态只以 [`docs/STATUS.generated.md`](docs/STATUS.generated.md) 为准；本文件不再复制具体数字。** B0 `verified` 仅表示证据门槛通过（可起 / 真实依赖自动化测试最近 CI 执行 / 可停 / ≤30 天运行证据），**不等于生产就绪**；每个 verified 组件的 `verified_scope` 与 `known_gaps` 见派生视图。
 
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
 - 当前版本：**2.2.0-RC（Release Candidate，2026-12-25）**，基于 v2.1.0-RC 继续安全加固、依赖治理与组件验证
@@ -55,20 +55,14 @@
 - 开源协议：Apache License 2.0
 
 > ℹ️ **状态说明**：本项目由 AI 辅助开发（华为云码道(CodeArts)代码智能体），经人工审查与验证。
-> 2.1.0-RC 已发布（2026-08-27），基于 v2.0.0 RC 完成核心组件生产化加固（封装层 / SQL 网关 / 规则引擎 / 治理闭环 / 安全合规 / 镜像签名），
-> 23 组件 **RC 就绪（"真实可部署"，非 GA）** + 19 组件 非 RC（7 服务级 + 12 骨架，另有 3 个已降级为规划），灰度发布/故障演练/性能调优/多集群联邦增强已交付。分档口径见 [组件成熟度矩阵](docs/component-maturity.md)。
-> **完成度口径**（三项分母不同、互不可比，全仓文档共用）：
->
-> - ⚠️ **以下三项均为项目自评口径，分母各异，不得横向相加或相互换算**。可核验的独立口径以 CI 各 job 结论、部署验证记录与 [KNOWN-FAILURES](docs/KNOWN-FAILURES.md) 台账为准。
-> - **80% 端到端可用** — 分母：无（估计值）｜来源：项目自评（含端到端联调、真实环境部署、外部依赖对接等因素）｜可复现性：无独立复现方法。相关实测：四环境交付验证 1/4（仅本地数据中心，见 [环境验证状态](docs/环境验证状态.md)）；GA 清单"四环境零改动"检查项 0/6 通过（台账 #9）
-> - **74.1% 功能模块完成** — 分母：54 项 GA 检查清单条目；分子：40 项通过｜来源：`releases/v2.0.0/ga-checklist.md`｜可复现性：可（按清单逐项核）
-> - **100% 本地基础功能** — 分母：本地可起服务的组件（**不是全仓自研目录数**；口径见 `docs/component-maturity.md` §一）｜来源：`docs/component-maturity.md` §一｜可复现性：可（按组件清单本地起服务）
-> ⚠️ 勘误：v2.0.0 的 GA 定级已修订为 RC（候选版本），详见 [V2.0.0 勘误公告](releases/v2.0.0/ERRATUM.md)。
-> 详见 [路线图](ROADMAP.md)。
+> **当前口径（2026-12-26 起）**：本仓库处于维护模式，是内部参考实现；组件事实只看 [`STATUS.yaml`](STATUS.yaml) / [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。B0 `verified` 是证据门槛，**不等于生产就绪**；`verified_scope` / `known_gaps` 给出每个组件已验证与未覆盖的边界。
+> **历史自评指标已废弃**：不再引用“80% 端到端可用 / 74.1% 功能模块完成 / 100% 本地基础功能”等自评百分比；它们分母/可复现性不同，只保留在 [component-maturity.md](docs/component-maturity.md) 等历史归档中作背景，不作为当前事实。
+> 四环境交付进度以 [环境验证状态](docs/环境验证状态.md) 为准；历史路线图（[ROADMAP.md](ROADMAP.md)）仅作归档，当前版本见下方“当前版本”与 [CHANGELOG.md](CHANGELOG.md)。
+> v2.0.0 的 GA 定级已修订为 RC，详见 [V2.0.0 勘误公告](releases/v2.0.0/ERRATUM.md)。
 
 ## 项目简介
 
-数据引擎大数据平台（DataEngineBDP）是一个面向企业级数据治理与分析场景的多平台多租户大数据平台。平台以 SKE 交付底座（基于 kubeadm/kind 封装的 K8s）为底座，通过封装层将客户概念翻译为 K8s 资源，向上提供湖仓集一体的数据引擎层、数据治理层、数据开发与分析层，最终以多租户 SaaS 产品层对外交付。平台支持信创、本地数据中心、公有云、私有云四种环境零改动交付，并通过 Namespace + Quota + NetworkPolicy 实现租户隔离。
+数据引擎大数据平台（DataEngineBDP）是一个面向企业级数据治理与分析场景的多平台多租户大数据平台。平台以 SKE 交付底座（基于 kubeadm/kind 封装的 K8s）为底座，通过封装层将客户概念翻译为 K8s 资源，向上提供湖仓集一体的数据引擎层、数据治理层、数据开发与分析层，最终以多租户 SaaS 产品层对外交付。平台的设计目标是信创、本地数据中心、公有云、私有云四种环境零改动交付；**实际环境验证进度以 [环境验证状态](docs/环境验证状态.md) 为准，不把目标写成既成事实。** 租户隔离由 Namespace + Quota + NetworkPolicy 等机制实现。
 
 ## 核心特性
 
@@ -230,49 +224,7 @@ bash scripts/poc/run-poc.sh
 
 ## 组件清单
 
-平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源（派生视图 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)）。**当前 `verified_components = 9`**（encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler）；partial / skeleton / planned 的分布见派生视图。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考，不再在 README 并列多种数字）。
-
-> 下列清单由 STATUS.yaml 派生（2026-12-18，B2 收窄后 36 个组件：verified 9 / partial 20 / skeleton 4 / planned 3）；
-> 更早按语言分列并含 karmada、llm-gateway、llmops、ml-platform、vector-engine 等已退役/迁出组件的旧清单已删除（B2/B7 收窄后失真）。
-
-| 组件 | 语言 | 状态 | chart | 说明 |
-| --- | --- | --- | --- | --- |
-| encaps-layer | java | verified | encaps-layer | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天） |
-| rule-engine | java | verified | rule-engine | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天） |
-| sql-gateway | java | verified | sql-gateway | 2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天） |
-| ai-assistant | go | partial | ai-assistant | 依赖 nl2sql / sql-gateway 下游；回复润色失败回退规则文案 |
-| asset-exchange | python | partial | asset-exchange | 单文件 SQLite 仅适用轻量负载 |
-| batch-pipeline | python | partial | batch-pipeline | 生产规模批处理需真实 Spark/Iceberg |
-| business-portal | python | partial | business-portal | 指标源缺省回退 Mock 仓储 ⇒ c2 不成立；22 个 TODO |
-| catalog | go | partial | catalog | ES 倒排检索待接入 |
-| chunker | python | partial | chunker | 独立工具库（2026-09-01 决策），不接主链路；无运行入口 ⇒ c1/c3 不成立 |
-| common-security | java | partial |  | 库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座 |
-| encaps-data | java | partial | encaps-data | Kafka 事件链路待真实环境验证 |
-| encaps-gateway | java | partial | encaps-gateway | 薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖 |
-| encaps-shared-model | java | partial |  | 20 张实体共享模型；测试覆盖薄 |
-| encaps-tenant | java | partial | encaps-tenant | 少量 Mock 分支待清理（component-maturity 自述） |
-| finops | java | partial | finops | 成本归集依赖 Prometheus/K8s 真实采集 |
-| flink-cdc | java | partial | flink-cdc | 库形态；K3s 报告记其“跳过构建（无主类）”，无独立运行入口 ⇒ c1/c3 不成立 |
-| governance | java | partial | governance | c3 不成立：三子模块无统一 down 脚本；NebulaGraph 生产路径未验证 |
-| infra-orchestrator | java | partial | infra-orchestrator | ArgoCD 生产联动待实际环境验证 |
-| infra-provider-baremetal | go | partial | infra-provider-baremetal | c1/c3 不成立：无 compose 在册、无显式 down |
-| infra-provider-cloud | java | partial | infra-provider-cloud | 云 API 需真实账号联调；c2 不成立 |
-| infra-provider-private | java | partial | infra-provider-private | OpenStack/vSphere 真实环境联调待执行 |
-| infra-provider-xinchang | java | partial | infra-provider-xinchang | Redfish 带外管理需真实硬件 |
-| mcp-governance | java | partial |  | 384 行 / 无 chart / 无 compose；分布式限流依赖 PG 行级 CAS（2026-12 新增） |
-| nl2sql | python | partial | nl2sql | 真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock |
-| observability | go | partial | observability | 告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评） |
-| open-api-catalog | python | partial | open-api-catalog | 网关策略下发需真实 APISIX 环境 |
-| storage-io | java | partial | storage-io | 库形态（S3 SDK 抽象）；上层真实使用证据不足 |
-| stream-batch-scheduler | java | partial | stream-batch-scheduler | Flink/Spark 真实提交仅自评 |
-| tag-engine | java | partial | tag-engine | Doris 宽表链路需真实 Doris；不在 compose 在册 |
-| data-standard | java | skeleton | data-standard | 标准定义/分类/版本 CRUD 已就绪；标准校验与映射未完善 |
-| industry-templates | python | skeleton | industry-templates | 模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用 |
-| master-data | java | skeleton | master-data | 模型定义/记录 CRUD；审批流与分发未做 |
-| operations-api | python | skeleton | operations-api | 有鉴权但存储为内存骨架；B1 起按 restricted 暴露 |
-| knative | unknown | planned | knative-serving | 函数运行时模板集 |
-| model-finetuning | unknown | planned | model-finetuning | Mock 默认；降级为规划（component-maturity §三） |
-| registry | unknown | planned | registry | B-9：mock_mode=True 伪造 endpoint 的部署假闭环；已按 B2 降级为规划（design/planned/registry），不参与构建/CI/网关暴露 |
+平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。当前组件数量、`verified` 名单、`kind`、`verified_scope` 与 `known_gaps` **全部以派生视图为准，本文件不再维护手写副本**。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考）。
 
 ### 前端
 
@@ -285,6 +237,8 @@ bash scripts/poc/run-poc.sh
 | 文档 | 内容 |
 | --- | --- |
 | [架构概览](docs/architecture.md) | 五层架构 + X 横切层，组件交互关系，多租户隔离机制 |
+| [组件状态（权威、自动生成）](docs/STATUS.generated.md) | 数量/名单/kind/四判据/验证范围/已知缺口 |
+| [当前未决阻塞台账](docs/ledger/blocking.md) | 未决阻塞项、owner、可证伪出口、复核日期 |
 | [部署指南](docs/deployment-guide.md) | SKE 集群拉起，Helm Chart 部署，四环境 Profile 配置 |
 | [开发指南](docs/development-guide.md) | 环境要求，构建命令，测试命令，代码规范，调试技巧 |
 | [用户手册](docs/user-guide/user-manual.md) | 平台概述、快速入门、控制台操作、数据开发、治理、分析 |
@@ -293,11 +247,11 @@ bash scripts/poc/run-poc.sh
 | [升级指南](docs/user-guide/upgrade-guide.md) | V1.0 → V2.0 升级流程、回滚、验证 |
 | [行业模板使用指南](docs/user-guide/industry-template-guide.md) | 金融、能源、政务三个行业模板使用说明 |
 | [文档索引](docs/README.md) | 设计文档与项目文档完整索引 |
-| [组件成熟度矩阵](docs/component-maturity.md) | 各组件的成熟度分级（真实可部署 / 服务级 / 骨架）、技术栈、默认持久层与关键缺口 |
+| [组件成熟度矩阵（历史盘点）](docs/component-maturity.md) | 2026-09-15 历史盘点，非当前状态；当前以 STATUS.generated 为准 |
 | [变更日志](CHANGELOG.md) | 版本变更记录 |
 | [贡献指南](CONTRIBUTING.md) | 开发规范，提交规范，PR 流程 |
 | [安全加固记录](CHANGELOG.md) | P0 登录漏洞修复、四服务统一 JWT、租户隔离强制层、CI 安全门禁（2026-08-25） |
-| [路线图](ROADMAP.md) | v2.0 演进规划 |
+| [路线图（历史归档）](ROADMAP.md) | 历史演进规划，非当前状态；当前版本/未决项见 README 与台账 |
 | [命名约定](CONVENTIONS.md) | 统一命名与版本号规范 |
 | [SKE 交付底座](ske/README.md) | kubeadm/kind 封装的 K8s 底座说明 |
 | [SKE WSL2 快速上手](ske/WSL2-QUICKSTART.md) | WSL2 真实 kubeadm 部署手册 |
@@ -307,8 +261,8 @@ bash scripts/poc/run-poc.sh
 
 | 指标 | 数值 |
 | --- | --- |
-| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)（**verified = 9**，2026-12-18：encaps-layer / sql-gateway / rule-engine / catalog / asset-exchange / open-api-catalog / finops / encaps-tenant / stream-batch-scheduler；partial / skeleton / planned 分布以该文件为准） |
-| 构建组件目录 | 以 `STATUS.yaml` 为准（B2 收窄后 `platform/` 一级目录 36 个、骨架 4 个；数字随收窄变化，不在 README 硬编码） |
+| 组件状态（权威） | 见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)；数量/名单/验证范围不在本文件硬编码 |
+| 构建组件目录 | 以 `STATUS.yaml` 的 `components` 为准；本文件不硬编码 |
 | 有 Chart 可部署单元 | 以 `STATUS.yaml` 各组件 chart 字段为准（`verified_components` 与 namespace 口径见派生视图） |
 | Helm Chart | 以 `design/deploy/charts/` 实际 Chart.yaml 计数为准 |
 | 详细设计文档 | 52 份 |
