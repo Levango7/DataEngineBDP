@@ -13,18 +13,20 @@
 #   4. 任何新增/删除组件、任何 chart 增减，必须同步本文件，否则
 #      scripts/check-completion-claims.py 与 gen-apisix-routes.py 会报红。
 #   5. 本文件不写主观评价，只写可核对的事实与证据路径。
+#   6. 每个组件必须有 kind（service / library / cli / job / template）；state=verified
+#      必须同时有非空 verified_scope 与 known_gaps。verified 是 B0 证据门槛，不是生产就绪。
 #
 # 机器读者：scripts/gen-status.py、scripts/gen-apisix-routes.py、scripts/check-completion-claims.py
 
 schema: 1
-as_of: "2026-12-14"
+as_of: "2026-12-26"
 criteria_version: "B0-v1"
 evidence_max_age_days: 30
 
 # 判据定义（供脚本与读者共用，避免文档与代码各说一套）
 criteria:
   c1_up: "一条命令可起（tests/integration/docker-compose.yml 在册，或组件自带 up 脚本）"
-  c2_real_dep: "存在对真实依赖（非 mock 路径）的自动化测试，且测试在最近一次 CI 中执行"
+  c2_real_dep: "存在对真实依赖（非 mock 路径）的自动化测试，且测试在最近一次 CI 的 required job 中实际执行（不是默认 skip）"
   c3_down: "一条命令可停/可回滚（compose down 或 chart uninstall 或显式脚本）"
   c4_recent_run: "存在 ≤30 天的真实运行记录（带时间戳的日志/报告，非手工粘贴）"
 
@@ -50,6 +52,7 @@ gateway:
 components:
   # ---------------- 头部：有真实测试、真实依赖、真实入口 ----------------
   sql-gateway:
+    kind: service
     lang: java
     loc: 31171
     chart: sql-gateway
@@ -58,6 +61,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "SQL 代理/执行主链路、K3s PostgreSQL 持久化验证（chain 6/6 + k3s-pg-chain-verify）"
+    known_gaps: "生产规模、高可用与全量 SQL 方言兼容未验证；当前验证范围见证据文档"
     verified_at: "2026-12-18"
     evidence:
       - tests: 1333（@Test，platform/sql-gateway）
@@ -67,6 +72,7 @@ components:
     notes: "2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 docs/e2e/chain-20261217-044620.md + 2026-12-18-k3s-pg-chain-verify.md（≤30 天）"
 
   encaps-layer:
+    kind: service
     lang: java
     loc: 19148
     chart: encaps-layer
@@ -75,6 +81,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "真实写→读租户主链路（chain 6/6）、JWT 拒绝优先、K3s PostgreSQL 持久化验证"
+    known_gaps: "保留 K8s 模拟开关；Keycloak Realm/OIDC/APISIX 联调待办；生产规模与高可用未验证"
     verified_at: "2026-12-18"
     evidence:
       - tests: 801（@Test）
@@ -85,6 +93,7 @@ components:
     notes: "2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 chain-20261217-044620.md + k3s-pg-chain-verify.md（≤30 天）"
 
   rule-engine:
+    kind: service
     lang: java
     loc: 12336
     chart: rule-engine
@@ -93,6 +102,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "规则 CRUD、真实数据源执行与运行记录；K3s PostgreSQL 持久化验证"
+    known_gaps: "生产规模与高可用未验证；当前验证范围见证据文档"
     verified_at: "2026-12-18"
     evidence:
       - tests: 435（@Test）
@@ -103,6 +114,7 @@ components:
     notes: "2026-12-18 按 B0 判据转 verified：c1-c4 全真，证据 rule-engine-run-2026-12-18.md + k3s-pg-chain-verify.md（≤30 天）"
 
   encaps-tenant:
+    kind: service
     lang: java
     loc: 3540
     chart: encaps-tenant
@@ -111,6 +123,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "租户管理 API、鉴权与数据库集成冒烟（docs/e2e/2026-12-18-integration-run.md）"
+    known_gaps: "少量 Mock 分支待清理；生产规模与高可用未验证"
     verified_at: "2026-12-18"
     evidence:
       - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，14 passed docker/test_docker_encaps_tenant.py）
@@ -120,6 +134,7 @@ components:
     notes: "少量 Mock 分支待清理（component-maturity 自述）；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   encaps-data:
+    kind: service
     lang: java
     loc: 4802
     chart: encaps-data
@@ -134,6 +149,7 @@ components:
     notes: "Kafka 事件链路待真实环境验证"
 
   encaps-gateway:
+    kind: service
     lang: java
     loc: 645
     chart: encaps-gateway
@@ -148,6 +164,7 @@ components:
     notes: "薄壳（645 行 / 5 测试），c2 不成立：测试不覆盖真实依赖"
 
   catalog:
+    kind: service
     lang: go
     loc: 1552
     chart: catalog
@@ -156,6 +173,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "B0 集成栈：目录登记/查询 API 与数据库冒烟（docs/e2e/2026-12-18-integration-run.md）"
+    known_gaps: "Elasticsearch 倒排检索加速未接入；生产规模、高可用未验证"
     verified_at: "2026-12-18"
     evidence:
       - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，11 passed test_catalog.py）
@@ -165,6 +184,7 @@ components:
     notes: "ES 倒排检索待接入；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   governance:
+    kind: service
     lang: java
     loc: 10354
     chart: governance
@@ -179,6 +199,7 @@ components:
     notes: "c3 不成立：三子模块无统一 down 脚本；NebulaGraph 生产路径未验证"
 
   tag-engine:
+    kind: service
     lang: java
     loc: 3580
     chart: tag-engine
@@ -192,6 +213,7 @@ components:
     notes: "Doris 宽表链路需真实 Doris；不在 compose 在册"
 
   infra-orchestrator:
+    kind: service
     lang: java
     loc: 5711
     chart: infra-orchestrator
@@ -206,6 +228,7 @@ components:
     notes: "ArgoCD 生产联动待实际环境验证"
 
   infra-provider-cloud:
+    kind: service
     lang: java
     loc: 2480
     chart: infra-provider-cloud
@@ -219,6 +242,7 @@ components:
     notes: "云 API 需真实账号联调；c2 不成立"
 
   infra-provider-private:
+    kind: service
     lang: java
     loc: 2394
     chart: infra-provider-private
@@ -232,6 +256,7 @@ components:
     notes: "OpenStack/vSphere 真实环境联调待执行"
 
   infra-provider-xinchang:
+    kind: service
     lang: java
     loc: 1906
     chart: infra-provider-xinchang
@@ -245,6 +270,7 @@ components:
     notes: "Redfish 带外管理需真实硬件"
 
   infra-provider-baremetal:
+    kind: service
     lang: go
     loc: 3462
     chart: infra-provider-baremetal
@@ -258,6 +284,7 @@ components:
     notes: "c1/c3 不成立：无 compose 在册、无显式 down"
 
   observability:
+    kind: service
     lang: go
     loc: 2282
     chart: observability
@@ -272,6 +299,7 @@ components:
     notes: "告警是否真响过无证据（docs/监控告警闭环验证报告.md 为自评）"
 
   stream-batch-scheduler:
+    kind: service
     lang: java
     loc: 5896
     chart: stream-batch-scheduler
@@ -280,6 +308,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "调度 API 与集成栈冒烟（docs/e2e/2026-12-18-integration-run.md）"
+    known_gaps: "Flink/Spark 真实提交仅自评；生产规模调度待实际环境验证"
     verified_at: "2026-12-18"
     evidence:
       - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，20 passed / 3 skipped docker/test_stream_batch.py）
@@ -288,6 +318,7 @@ components:
     notes: "Flink/Spark 真实提交仅自评；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   flink-cdc:
+    kind: library
     lang: java
     loc: 13176
     chart: flink-cdc
@@ -301,6 +332,7 @@ components:
     notes: "库形态；K3s 报告记其“跳过构建（无主类）”，无独立运行入口 ⇒ c1/c3 不成立"
 
   batch-pipeline:
+    kind: service
     lang: python
     loc: 12713
     chart: batch-pipeline
@@ -315,6 +347,7 @@ components:
     notes: "生产规模批处理需真实 Spark/Iceberg"
 
   nl2sql:
+    kind: service
     lang: python
     loc: 3547
     chart: nl2sql
@@ -328,6 +361,7 @@ components:
     notes: "真实生成质量依赖真实 LLM Provider；网关缺省兜底 mock"
 
   open-api-catalog:
+    kind: service
     lang: python
     loc: 6334
     chart: open-api-catalog
@@ -336,6 +370,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "Open API 目录/管理 API 冒烟与鉴权（docs/e2e/2026-12-18-integration-run.md）"
+    known_gaps: "网关策略下发需真实 APISIX 环境；生产规模未验证"
     verified_at: "2026-12-18"
     evidence:
       - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，9 passed test_open_api_catalog.py）
@@ -344,6 +380,7 @@ components:
     notes: "网关策略下发需真实 APISIX 环境；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   asset-exchange:
+    kind: service
     lang: python
     loc: 7135
     chart: asset-exchange
@@ -352,6 +389,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "B0 集成栈：发布/订阅/结算 API 冒烟与鉴权链路；SQLite 单文件仓储（docs/e2e/2026-12-18-integration-run.md）"
+    known_gaps: "单文件 SQLite 仅适用轻量负载；生产级数据库切换、容量与高可用未验证"
     verified_at: "2026-12-18"
     evidence:
       - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，12 passed test_asset_exchange.py）
@@ -360,6 +399,7 @@ components:
     notes: "单文件 SQLite 仅适用轻量负载；2026-12-18 按 B0 判据转 verified（c1-c4 全真，证据 docs/e2e/2026-12-18-integration-run.md）"
 
   business-portal:
+    kind: service
     lang: python
     loc: 3999
     chart: business-portal
@@ -374,6 +414,7 @@ components:
     notes: "指标源缺省回退 Mock 仓储 ⇒ c2 不成立；22 个 TODO"
 
   ai-assistant:
+    kind: service
     lang: go
     loc: 1284
     chart: ai-assistant
@@ -388,6 +429,7 @@ components:
     notes: "依赖 nl2sql / sql-gateway 下游；回复润色失败回退规则文案"
 
   chunker:
+    kind: library
     lang: python
     loc: 10905
     chart: chunker
@@ -401,6 +443,7 @@ components:
     notes: "独立工具库（2026-09-01 决策），不接主链路；无运行入口 ⇒ c1/c3 不成立"
 
   storage-io:
+    kind: library
     lang: java
     loc: 1042
     chart: storage-io
@@ -414,6 +457,7 @@ components:
     notes: "库形态（S3 SDK 抽象）；上层真实使用证据不足"
 
   common-security:
+    kind: library
     lang: java
     loc: 4041
     chart: null
@@ -428,6 +472,7 @@ components:
     notes: "库形态，无 chart；JwtAuthFilter/SecurityConfig 为全仓认证底座"
 
   encaps-shared-model:
+    kind: library
     lang: java
     loc: 158
     chart: null
@@ -441,6 +486,7 @@ components:
     notes: "20 张实体共享模型；测试覆盖薄"
 
   mcp-governance:
+    kind: library
     lang: java
     loc: 384
     chart: null
@@ -454,6 +500,7 @@ components:
     notes: "384 行 / 无 chart / 无 compose；分布式限流依赖 PG 行级 CAS（2026-12 新增）"
 
   operations-api:
+    kind: service
     lang: python
     loc: 852
     chart: operations-api
@@ -469,6 +516,7 @@ components:
     notes: "有鉴权但存储为内存骨架；B1 起按 restricted 暴露"
 
   finops:
+    kind: service
     lang: java
     loc: 6997
     chart: finops
@@ -477,6 +525,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "FinOps 计费/成本 API 冒烟（docs/e2e/2026-12-18-integration-run.md）"
+    known_gaps: "成本归集依赖 Prometheus/K8s 真实指标采集；外部采集稳定性与生产规模未验证"
     verified_at: "2026-12-18"
     evidence:
       - integration: docs/e2e/2026-12-18-integration-run.md（2026-12-18，6 passed test_finops_billing.py）
@@ -486,6 +536,7 @@ components:
 
   # ---------------- 骨架：代码/接口在，主链路未闭环 ----------------
   vector-engine:
+    kind: service
     lang: go
     loc: 2853
     chart: vector-engine
@@ -494,6 +545,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "真 Milvus：建集合→插向量→检索→stats（docs/e2e/2026-12-20-vector-engine-milvus-verify.md）；nightly vector-milvus-e2e"
+    known_gaps: "默认集成栈仍为 mock；真 Milvus 走 nightly/专用 compose；生产规模未验证"
     verified_at: "2026-12-21"
     evidence:
       - tests: 117（func Test）
@@ -504,6 +557,7 @@ components:
     notes: "2026-12-21 按 B0 判据转 verified：c1-c4 全真；真 Milvus 证据 docs/e2e/2026-12-20-vector-engine-milvus-verify.md + nightly vector-milvus-e2e（≤30 天）；mock 仅默认集成栈"
 
   llmops:
+    kind: service
     lang: python
     loc: 5762
     chart: llmops
@@ -512,6 +566,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "真 MLflow Registry：注册/列表/详情/run/版本/删除闭环（docs/e2e/2026-12-24-llmops-mlflow-verify.md）"
+    known_gaps: "训练/部署仓储仍为本地内存骨架；PG 用例需 LLMOPS_TEST_POSTGRES_URL 默认跳过；生产规模未验证"
     verified_at: "2026-12-24"
     evidence:
       - tests: 236 passed / 5 skipped（pytest；WSL venv + mlflow 3.18.0）
@@ -520,6 +576,7 @@ components:
     notes: "2026-12-24 按 B0 判据转 verified：compose 在册 + 真 MLflow Registry 集成测试 + compose down + 证据；训练/部署仓储仍是骨架（本地内存状态机）"
 
   ml-platform:
+    kind: service
     lang: python
     loc: 4217
     chart: ml-platform
@@ -528,6 +585,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "真 scikit-learn：训练→批量预测闭环（docs/e2e/2026-12-22-ml-platform-sklearn-verify.md）"
+    known_gaps: "feature/experiment 仍为显式 mock；MLflow/Spark 外部后端与生产规模未验证"
     verified_at: "2026-12-22"
     evidence:
       - tests: 120 passed / 10 skipped（pytest；本地 sklearn 1.10.0）
@@ -537,6 +596,7 @@ components:
 
 
   llm-gateway:
+    kind: service
     lang: go
     loc: 8666
     chart: llm-gateway
@@ -556,6 +616,7 @@ components:
     notes: "2026-12-25 本地真实上游验收通过（真 chat 往返，health UP）；但 c2 仍缺 CI 真上游凭据（GitHub-hosted 不可达本机网关），保持 skeleton、不升 verified；默认 compose/CI 仍走 mock 模式"
 
   knowledge-engine:
+    kind: service
     lang: python
     loc: 2922
     chart: knowledge-engine
@@ -564,6 +625,8 @@ components:
     c2_real_dep: true
     c3_down: true
     c4_recent_run: true
+    verified_scope: "真 NebulaGraph 3.6.0：建 space→写顶点/边→读→删（docs/e2e/2026-12-25-knowledge-engine-nebula-verify.md）"
+    known_gaps: "KE_EXTRACTOR_TYPE=mock；真实 LLM 抽取依赖 llm-gateway（当前 skeleton）；生产规模未验证"
     verified_at: "2026-12-25"
     evidence:
       - tests: 120 passed（platform/knowledge-engine 单测）；真 NebulaGraph 集成 3 passed；旧 mock 集成 7 passed
@@ -573,6 +636,7 @@ components:
     notes: "2026-12-25 按 B0 判据转 verified（compose 在册 + 真依赖测试 + down + 证据）；KE_EXTRACTOR_TYPE=mock（LLM 抽取依赖 llm-gateway 尚未验证）"
 
   industry-templates:
+    kind: template
     lang: python
     loc: 9952
     chart: industry-templates
@@ -587,6 +651,7 @@ components:
     notes: "模板资产（DDL/DAG/Dashboard），安装落地依赖目标引擎真实可用"
 
   data-standard:
+    kind: service
     lang: java
     loc: 1199
     chart: data-standard
@@ -600,6 +665,7 @@ components:
     notes: "标准定义/分类/版本 CRUD 已就绪；标准校验与映射未完善"
 
   master-data:
+    kind: service
     lang: java
     loc: 1168
     chart: master-data
@@ -621,14 +687,17 @@ components:
 # 规划态（已移至 design/planned/ 或以设计文档存在）：不参与任何构建/CI/网关暴露
 planned:
   model-finetuning:
+    kind: service
     chart: model-finetuning
     moved_to: design/planned/
     notes: "Mock 默认；降级为规划（component-maturity §三）"
   registry:
+    kind: service
     chart: registry
     moved_to: design/planned/registry
     notes: "B-9：mock_mode=True 伪造 endpoint 的部署假闭环；已按 B2 降级为规划（design/planned/registry），不参与构建/CI/网关暴露"
   knative:
+    kind: template
     chart: knative-serving
     moved_to: design/planned/
     notes: "函数运行时模板集"

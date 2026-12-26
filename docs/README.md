@@ -8,13 +8,16 @@
 | --- | --- | --- |
 | README | `../README.md` | 项目简介、核心特性、技术栈、快速开始、组件清单、仓库统计 |
 | 架构概览 | `architecture.md` | 五层架构 + X 横切层、组件交互关系、多租户隔离机制、四环境适配策略 |
+| 组件状态（权威、自动生成） | `STATUS.generated.md` | 数量/名单/kind/四判据/已验证范围/已知缺口；由 `scripts/gen-status.py` 生成 |
+| 完成判据 | `COMPLETION-CRITERIA.md` | B0 四条判据、kind 与 verified 边界；当前基线不在正文复制 |
+| 当前未决阻塞台账 | `ledger/blocking.md` | 仅当前未决项、Owner、可证伪出口、复核日期；DONE 即归档 |
 | 部署指南 | `deployment-guide.md` | SKE 集群拉起、Helm Chart 部署、四环境 Profile 配置、多租户配置、故障排查 |
 | 开发指南 | `development-guide.md` | 环境要求、构建命令、测试命令、代码规范、调试技巧、Docker 本地构建 |
 | 变更日志 | `../CHANGELOG.md` | 版本变更记录（Keep a Changelog 格式） |
 | 贡献指南 | `../CONTRIBUTING.md` | 开发环境搭建、代码规范、提交规范、PR 流程、分支策略 |
-| 路线图 | `../ROADMAP.md` | v2.0 演进规划 |
+| 路线图（历史归档） | `../ROADMAP.md` | 历史演进规划，非当前状态；当前版本/未决项见 README 与台账 |
 | 命名约定 | `../CONVENTIONS.md` | 统一命名与版本号规范（单一事实来源） |
-| 组件成熟度矩阵 | `component-maturity.md` | 47 个自研组件的成熟度分级（真实可部署 / 服务级 / 骨架）、技术栈、默认持久层与关键缺口 |
+| 组件成熟度矩阵（历史盘点） | `component-maturity.md` | 2026-09-15 历史盘点，非当前状态；当前以 `STATUS.generated.md` 为准 |
 | 数据库迁移指南 | `数据库迁移指南.md` | Flyway 接入步骤、一库多 schema 约定、基线 DDL 生成器、Spring Boot 4 的三个坑 |
 | 资产交付实现状态 | `资产交付实现状态.md` | 三种交付方式的真实实现度：API 已落地（凭证来自开放 API 目录），文件/DB 直连如实失败并记录解锁条件 |
 | 迁移待补清单 | `db-migration-backlog.yaml` | 已接入 / 待补建表迁移的 Java 模块机器可读清单（CI 闸门据此校验） |

@@ -44,6 +44,7 @@ CHARTS_DIR = REPO_ROOT / "design" / "deploy" / "charts"
 
 CRITERIA = ("c1_up", "c2_real_dep", "c3_down", "c4_recent_run")
 VALID_STATES = ("verified", "partial", "skeleton", "planned", "dormant")
+VALID_KINDS = ("service", "library", "cli", "job", "template")
 
 
 def load(path: Path = STATUS_YAML) -> dict:
@@ -72,6 +73,7 @@ def all_components(doc: dict) -> dict[str, dict]:
             merged.setdefault(key, False)
         merged.setdefault("lang", "unknown")
         merged.setdefault("loc", 0)
+        merged.setdefault("kind", "service")
         comps[name] = merged
     return comps
 
@@ -119,6 +121,23 @@ def check_charts(comps: dict[str, dict]) -> list[str]:
     return problems
 
 
+def check_metadata(comps: dict[str, dict]) -> list[str]:
+    """kind / verified_scope / known_gaps 是口径边界的一部分，缺失即不自洽。"""
+    problems = []
+    for name, entry in sorted(comps.items()):
+        kind = entry.get("kind")
+        if kind not in VALID_KINDS:
+            problems.append(
+                f"{name}: kind 缺失或非法（{kind!r}），允许：{'/'.join(VALID_KINDS)}"
+            )
+        if entry.get("state") == "verified":
+            for field in ("verified_scope", "known_gaps"):
+                value = entry.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    problems.append(f"{name}: state=verified 必须填写非空 {field}")
+    return problems
+
+
 def restricted_charts(doc: dict, comps: dict[str, dict]) -> dict[str, str]:
     """返回 {chart: state}：需要网关层做 ip-restriction 的 chart。"""
     states = set((doc.get("exposure") or {}).get("restricted_states") or [])
@@ -135,13 +154,20 @@ def summarize(doc: dict) -> dict:
     max_age = int(doc.get("evidence_max_age_days", 30))
     comps = all_components(doc)
     by_state: dict[str, list[str]] = {s: [] for s in VALID_STATES}
+    by_kind: dict[str, dict[str, int]] = {
+        k: {s: 0 for s in VALID_STATES} for k in VALID_KINDS
+    }
     for name, entry in sorted(comps.items()):
         by_state[entry["state"]].append(name)
+        kind = entry.get("kind")
+        if kind in by_kind:
+            by_kind[kind][entry["state"]] += 1
     return {
         "as_of": str(as_of),
         "criteria_version": doc.get("criteria_version"),
         "counts": {k: len(v) for k, v in by_state.items()},
         "components": {k: v for k, v in by_state.items()},
+        "by_kind": by_kind,
         "loc_total": sum(int(e.get("loc") or 0) for e in comps.values()),
         "verified_loc": sum(int(comps[n].get("loc") or 0) for n in by_state["verified"]),
     }
@@ -154,12 +180,14 @@ def render_markdown(doc: dict, summary: dict) -> str:
         "",
         f"> 生成自 `STATUS.yaml`，as_of **{summary['as_of']}**，判据版本 `{summary['criteria_version']}`。",
         "> 重新生成：`python3 scripts/gen-status.py`；校验：`python3 scripts/gen-status.py --check`。",
+        "> **读法**：`verified` 只表示 B0 四判据的证据门槛通过（可起 / 真实依赖自动化测试在最近 CI 执行 / 可停 / 近 30 天运行证据），**不等于生产就绪**。",
+        "> 每个 verified 组件的验证范围与已知未覆盖见下方「verified 验证范围」；`kind=library/template` 不按服务就绪度解读，不单独适用 c1/c3 服务判据。",
         "",
         "## 汇总",
         "",
         "| state | 组件数 | 含义 |",
         "|---|---|---|",
-        f"| verified | {counts['verified']} | 四条判据全真且证据 ≤30 天 |",
+        f"| verified | {counts['verified']} | B0 四判据全真且证据 ≤30 天（证据门槛，≠生产就绪） |",
         f"| partial | {counts['partial']} | 至少可起或可对真实依赖验证 |",
         f"| skeleton | {counts['skeleton']} | 代码/接口在，主链路未闭环 |",
         f"| dormant | {counts['dormant']} | 已裁「不装」，资产仍在 |",
@@ -169,11 +197,24 @@ def render_markdown(doc: dict, summary: dict) -> str:
         f"（占 {summary['verified_loc'] / summary['loc_total'] * 100:.1f}%）。" if summary["loc_total"] else "",
         "",
     ]
+    for kind in VALID_KINDS:
+        kc = summary["by_kind"][kind]
+        if sum(kc.values()):
+            lines.append(
+                f"- `kind={kind}`：verified {kc['verified']} / partial {kc['partial']} / "
+                f"skeleton {kc['skeleton']} / dormant {kc['dormant']} / planned {kc['planned']}"
+            )
+    lines.append("")
     for state in ("verified", "partial", "skeleton", "dormant", "planned"):
         names = summary["components"][state]
         if not names:
             continue
-        lines += [f"## {state}（{len(names)}）", "", "| 组件 | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |", "|---|---|---|---|---|---|"]
+        lines += [
+            f"## {state}（{len(names)}）",
+            "",
+            "| 组件 | kind | 语言 | 行数 | chart | 判据 c1/c2/c3/c4 | 说明 |",
+            "|---|---|---|---|---|---|---|",
+        ]
         for name in names:
             key = name
             entry = (doc.get("components") or {}).get(key) or (doc.get("planned") or {}).get(key) or {}
@@ -181,8 +222,23 @@ def render_markdown(doc: dict, summary: dict) -> str:
             charts = ", ".join(charts_of(entry)) or "—"
             note = (entry.get("notes") or "").replace("|", "\\|")
             lines.append(
-                f"| `{name}` | {entry.get('lang', '—')} | {int(entry.get('loc') or 0):,} | {charts} | {flags} | {note} |"
+                f"| `{name}` | {entry.get('kind', '—')} | {entry.get('lang', '—')} | "
+                f"{int(entry.get('loc') or 0):,} | {charts} | {flags} | {note} |"
             )
+        lines.append("")
+    verified_names = summary["components"]["verified"]
+    if verified_names:
+        lines += [
+            "## verified 验证范围（B0 证据 ≠ 生产就绪）",
+            "",
+            "| 组件 | verified_scope（已验证范围） | known_gaps（已知未覆盖 / 边界） |",
+            "|---|---|---|",
+        ]
+        for name in verified_names:
+            entry = (doc.get("components") or {}).get(name, {})
+            scope = str(entry.get("verified_scope") or "—").replace("|", "\\|")
+            gaps = str(entry.get("known_gaps") or "—").replace("|", "\\|")
+            lines.append(f"| `{name}` | {scope} | {gaps} |")
         lines.append("")
     # 2026-12-18：末尾曾在最后一个 state 的表格后多一个空行（join + "\n" 组合），
     # markdownlint MD047 会判红 ⇒ 统一为恰好一个结尾换行。
@@ -205,6 +261,7 @@ def main() -> int:
         _, issues = derive_state(entry, max_age, as_of)
         problems.extend(f"{name}: {issue}" for issue in issues)
     problems.extend(check_charts(comps))
+    problems.extend(check_metadata(comps))
 
     summary = summarize(doc)
     markdown = render_markdown(doc, summary)
