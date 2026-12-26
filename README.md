@@ -110,7 +110,7 @@ DataEngineBDP/
 │   │   └── ci/                 # 镜像构建流水线
 │   ├── 多平台多租户大数据平台_产品原型设计_v0.4.md
 │   └── 数据引擎大数据平台_控制台原型_v0.3.html
-├── platform/                   # 自研组件（47 个：Java 25 / Go 10 / Python 12）
+├── platform/                   # 自研组件（STATUS.yaml 组件 38 + planned 3 = 41；platform/ 构建单元 44）
 │   ├── encaps-layer/           # 封装层（Java）
 │   ├── sql-gateway/            # 统一 SQL 网关（Java）
 │   ├── rule-engine/            # 规则引擎（Java）

@@ -163,7 +163,7 @@
 
 | 模块 | 路径 | 说明 |
 | --- | --- | --- |
-| 自研组件 | `../platform/` | 47 个组件（Java 25 / Go 10 / Python 12，约 1/2 真实实现，详见项目体检报告与组件成熟度矩阵） |
+| 自研组件 | `../platform/` | 41 个组件（`STATUS.yaml` components 38 + planned 3；历史口径 47 已退役，约 1/2 真实实现，详见项目体检报告与组件成熟度矩阵） |
 | 前端 | `../frontend/` | Vue3 + TypeScript strict 前端工程 |
 | SKE 交付底座 | `../ske/` | kubeadm/kind 封装的 K8s 底座，详见 `../ske/README.md` |
 | 平台引导 | `../platform/bootstrap.sh` | 平台运行时引导脚本 |
