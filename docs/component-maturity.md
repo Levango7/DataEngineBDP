@@ -8,11 +8,11 @@
 > 划分的，与 B0 判据（可起 / 可验证真实依赖 / 可停 / 有 ≤30 天运行记录）**分母不同**，
 > 两者不可换算。最新值只看 `docs/STATUS.generated.md`；本文件为历史盘点，不记录也不复制当前统计。
 >
-> 数据引擎大数据平台 `platform/` 全部 **47 个自研组件**（含子模块拆分：governance 3 + finops 3 + karmada 4，矩阵实列 42 条；Java 25 / Go 10 / Python 12，按构建文件 pom.xml / go.mod / pyproject.toml 实测口径）的真实成熟度盘点，用于校正 README、ROADMAP 与发布物料中的能力表述。
+> 数据引擎大数据平台 `platform/` 全部 **47 个自研组件**（**历史口径，已退役**；当前事实源为 `STATUS.yaml` 组件 38 + planned 3 = 41，platform/ 构建单元实测 44。含子模块拆分：governance 3 + finops 3 + karmada 4，矩阵实列 42 条；Java 25 / Go 10 / Python 12，按构建文件 pom.xml / go.mod / pyproject.toml 实测口径）的真实成熟度盘点，用于校正 README、ROADMAP 与发布物料中的能力表述。
 >
 > **更新日期: 2026-09-15** — 5个预存Java编译错误已全部修复（BillSummary/CollectionSchedulerService/NebulaLineageGraphClient/FieldLineageTest/K8sClientService），`mvn package -Dmaven.test.skip=true` 全项目通过。R17-R23共7轮审查修复153个问题，6维度收敛。
 >
-> 📐 **模块数口径**：五种口径（设计模块数 49 / 自研组件数 47 / 矩阵实列 42 / 独立部署单元 42 / platform 目录数 39）统一定义见 [模块数口径定义](模块数口径定义.md)。
+> 📐 **模块数口径**：五种口径（设计模块数 49 / 自研组件数 47【已退役】/ 矩阵实列 42【历史】/ 独立部署单元 42【历史】/ platform 目录数 39）统一定义见 [模块数口径定义](模块数口径定义.md)；当前唯一对外口径为 `STATUS.yaml` 组件 38 + planned 3 = 41。
 >
 > **完成度口径**（三项分母不同、互不可比，全仓文档共用）：
 >
@@ -94,12 +94,13 @@
 | 口径 | 数值 | 与本矩阵的关系 |
 | --- | --- | --- |
 | 设计模块数 | 49 | 产品原型 §3.3 逻辑模块清单（含未实现规划模块），本矩阵不含规划模块 |
-| 自研组件数 | 47 | 本矩阵组件数（含子模块拆分：governance 3 + finops 3 + karmada 4 + operations-api + data-standard + master-data + ai-assistant + observability/query-api + encaps-shared-model） |
-| 矩阵实列 | 42 | 本矩阵表格数据行数（平台内，不含 3 行"降级为规划"项）：47 − 2（governance 3 合 1）− 2（finops 3 合 1）− 1（karmada failover 2 合 1）= **42** |
-| 独立部署单元 | 42 | ADR-001 定义（47 − 5 库形态组件：common-security / storage-io / flink-cdc / chunker / encaps-shared-model） |
+| 自研组件数 | 47【已退役】 | 本矩阵组件数（含子模块拆分：governance 3 + finops 3 + karmada 4 + operations-api + data-standard + master-data + ai-assistant + observability/query-api + encaps-shared-model） |
+| 矩阵实列 | 42【历史】 | 本矩阵表格数据行数（平台内，不含 3 行"降级为规划"项）：47 − 2（governance 3 合 1）− 2（finops 3 合 1）− 1（karmada failover 2 合 1）= **42** |
+| 独立部署单元 | 42【历史】 | ADR-001 定义（47 − 5 库形态组件：common-security / storage-io / flink-cdc / chunker / encaps-shared-model） |
 | platform/ 目录数 | 39 | platform/ 一级子目录数（governance / finops / karmada 子模块嵌套，非一级目录；encaps-shared-model 为一级目录） |
+| **当前组件数** | **41** | `STATUS.yaml` components 38 + planned 3（唯一事实源） |
 
-映射链：**49** →（−2 规划未落地）→ **47** →（−2 governance 合并）→（−2 finops 合并）→（−1 karmada failover 合并）→ **42** 矩阵实列 →（−5 库形态）→ **42** 部署单元 / **39** 目录数
+映射链（历史）：**49** →（−2 规划未落地）→ **47**【已退役】→（−2 governance 合并）→（−2 finops 合并）→（−1 karmada failover 合并）→ **42** 矩阵实列 →（−5 库形态）→ **42** 部署单元 / **39** 目录数。**当前对外只用 41（STATUS.yaml）**。
 
 ## 子模块拆分说明
 
@@ -114,7 +115,7 @@
 - governance 3 个子模块在矩阵中合并为 1 行，矩阵实列 −2。
 - finops 3 个子模块（billing / cost-model / dashboard）在矩阵中合并为 1 行，矩阵实列 −2。
 - karmada 4 个构建单元（api / federated-query / failover-api / failover-engine）在矩阵中为 3 行（failover 两子模块合并为 1 行），矩阵实列 −1。
-- 合计：47（自研组件）− 2（governance 合并）− 2（finops 合并）− 1（karmada failover 合并）= **42 矩阵实列**。
+- 合计：47（自研组件，历史口径已退役）− 2（governance 合并）− 2（finops 合并）− 1（karmada failover 合并）= **42 矩阵实列**（历史值）。当前组件数以 `STATUS.yaml` 为准（38 + 3 = 41）。
 
 ## 附：评级说明
 

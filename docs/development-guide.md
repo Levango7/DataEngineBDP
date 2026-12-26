@@ -52,7 +52,7 @@ nvm use 22
 
 ```
 DataEngineBDP/
-├── platform/          # 自研组件（47 个：Java 25 / Go 10 / Python 12）
+├── platform/          # 自研组件（STATUS.yaml 组件 38 + planned 3 = 41；platform/ 构建单元 44）
 │   ├── encaps-layer/  # Java / Spring Boot
 │   ├── sql-gateway/   # Java / Spring Boot
 │   ├── rule-engine/   # Java / Spring Boot
