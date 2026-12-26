@@ -298,6 +298,13 @@ vulnerabilities:
 >
 > **依赖面不变**：dismiss 只作用于告警面，16 个模块仍声明 `0.13.0`；上游发布修复版后按同一豁免复核并升级，不直接续 dismiss、不删豁免前先证明已修复。
 
+### 5.5 2026-12-26 上游阻塞项复核（7 条 open security issues）
+
+> 对 #1031–#1037 逐条用 Maven Central `maven-metadata.xml` 复核（2026-12-26）：
+> hive-jdbc 最新 4.2.1（需 JDK 21）、Jetty 9.4 线最新 9.4.58、hadoop-client-runtime 最新 3.5.0（仍 shade 旧库）、spark-core 最新 3.5.10（shade 同 3.5.9）、Parquet 最新 1.18.2（仍受影响）、swagger-ui 最新 5.36.0（仍内嵌 DOMPurify 3.4.17）、Spark CVE-2018-17190 仍无修复版。
+> 结论：**7 条均维持原豁免/接受**，解锁条件不变；复核结论已逐条回写 issue 评论。
+> 完整证据盘点与残留风险见 [`docs/security-assurance-2026-12-26.md`](security-assurance-2026-12-26.md)。
+
 ---
 
 ## 六、已知局限
