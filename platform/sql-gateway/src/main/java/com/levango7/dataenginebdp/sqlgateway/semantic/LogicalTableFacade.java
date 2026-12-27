@@ -275,8 +275,12 @@ public class LogicalTableFacade {
 
     /** 整 token、大小写不敏感替换逻辑名为物理名。 */
     private static String rewriteToken(String sql, String logical, String physical) {
+        // UNICODE_CHARACTER_CLASS：JDK 21+ 默认 \b/\w 不再把 CJK 视为 word char，
+        // 不加此标志会导致中文逻辑列名整 token 边界失效（回归守卫见 LogicalTableFacadeTest）。
         String regex = "(?i)\\b" + Pattern.quote(logical) + "\\b";
-        return sql.replaceAll(regex, Matcher.quoteReplacement(physical));
+        return Pattern.compile(regex, Pattern.UNICODE_CHARACTER_CLASS)
+                .matcher(sql)
+                .replaceAll(Matcher.quoteReplacement(physical));
     }
 
     /** 对命中的逻辑表做列级语义名重写（字符串字面量感知）。 */
@@ -303,7 +307,10 @@ public class LogicalTableFacade {
      * 仅对非字面量段做整 token、大小写不敏感替换。
      */
     private static String rewriteTokenLiteralAware(String sql, String logical, String physical) {
-        Pattern p = Pattern.compile("(?i)\\b" + Pattern.quote(logical) + "\\b");
+        // UNICODE_CHARACTER_CLASS：JDK 21+ 默认 \b/\w 不再把 CJK 视为 word char，
+        // 不加此标志会导致中文逻辑列名整 token 边界失效（回归守卫见 LogicalTableFacadeTest）。
+        Pattern p = Pattern.compile("(?i)\\b" + Pattern.quote(logical) + "\\b",
+                Pattern.UNICODE_CHARACTER_CLASS);
         StringBuilder sb = new StringBuilder();
         int i = 0;
         int n = sql.length();
