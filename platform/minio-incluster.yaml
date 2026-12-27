@@ -49,6 +49,12 @@ spec:
       containers:
       - name: minio
         image: rustfs/rustfs:1.0.6
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: false
+          capabilities:
+            drop:
+              - ALL
         env:
         - name: RUSTFS_ACCESS_KEY
           value: minio
@@ -110,6 +116,11 @@ spec:
       # botocore 对自定义 --endpoint-url 默认走 path-style 寻址 ⇒ 直连 S3 兼容端点即可。
       - name: init
         image: amazon/aws-cli:2.17.23
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
         command: ["/bin/sh", "-c"]
         env:
         - name: AWS_ACCESS_KEY_ID

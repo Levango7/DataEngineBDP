@@ -24,6 +24,14 @@ spec:
       containers:
         - name: network-exporter
           image: prometheus/node-exporter:v1.8.2
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            capabilities:
+              drop:
+                - ALL
           args:
             - --collector.netdev
             - --collector.conntrack
