@@ -54,13 +54,17 @@ fetch_runs() {
   fi
 }
 
-counts() {   # 打印 "total success pending page"（page = 过滤 head_sha 之前的返回条数）
+counts() {   # 打印 "total success pending bad page"（page = 过滤 head_sha 之前的返回条数）
+  # bad = 已出结论但非 success（failure/timed_out/cancelled/action_required/...）。
+  # 判据要求「同 SHA 全部 run 都 success」，不再允许「任意一条 success 即放行」
+  # （旧逻辑会把 success+failure 混合判成通过，2026-12-28 修复）。
   echo "$1" | jq -r --arg sha "$SHA" '
     (.workflow_runs // []) as $raw
     | ($raw | map(select(.head_sha == $sha))) as $r
     | [ ($r | length),
         ($r | map(select(.conclusion == "success")) | length),
         ($r | map(select(.status != "completed")) | length),
+        ($r | map(select(.status == "completed" and .conclusion != "success")) | length),
         ($raw | length) ] | @tsv'
 }
 
@@ -73,14 +77,14 @@ wait_ci() {
     echo "::error::缺 SHA/REPO（SHA='$SHA' REPO='$REPO'）⇒ 判据无法建立，按未通过处理" >&2
     return 1
   fi
-  local deadline now runs t s p n snapshot
+  local deadline now runs t s p b n snapshot
   deadline=$(( $(date +%s) + TIMEOUT_MIN * 60 ))
   log "等待 $WORKFLOW 在 commit $SHA 上出结论（上限 $TIMEOUT_MIN 分钟，轮询 ${POLL}s，主体=$SUBJECT）"
   while :; do
     runs="$(fetch_runs)"
-    read -r t s p n <<<"$(counts "$runs")"
-    if ! printf '%s %s %s %s' "$t" "$s" "$p" "$n" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+$'; then
-      echo "::error::解析 $WORKFLOW 的 runs 响应失败（得到 total='$t' success='$s' pending='$p' page='$n'）⇒ 判失败而不是继续等" >&2
+    read -r t s p b n <<<"$(counts "$runs")"
+    if ! printf '%s %s %s %s %s' "$t" "$s" "$p" "$b" "$n" | grep -qE '^[0-9]+ [0-9]+ [0-9]+ [0-9]+ [0-9]+$'; then
+      echo "::error::解析 $WORKFLOW 的 runs 响应失败（得到 total='$t' success='$s' pending='$p' bad='$b' page='$n'）⇒ 判失败而不是继续等" >&2
       return 3
     fi
     # 单页取满 ⇒ 后面可能还有 run 没读到。此时任何"结论"都建立在残缺集合上，
@@ -89,15 +93,16 @@ wait_ci() {
       echo "::error::$WORKFLOW 的 runs 响应取满一页（page=$n，per_page=$PAGE_SIZE）⇒ 判据集合可能不完整，按解析失败处理而不是下结论" >&2
       return 3
     fi
-    echo "$WORKFLOW runs on ${SHA:0:12}: total=$t success=$s pending=$p page=$n"
-    if [ "${s:-0}" -gt 0 ]; then
-      echo "::notice::$WORKFLOW 已通过（success=$s），允许 $SUBJECT 继续"
+    echo "$WORKFLOW runs on ${SHA:0:12}: total=$t success=$s pending=$p bad=$b page=$n"
+    # 通过判据：同 SHA 上全部 run 都已 completed 且全部 success（不再允许任意一条 success 放行）。
+    if [ "${t:-0}" -gt 0 ] && [ "${p:-0}" -eq 0 ] && [ "${s:-0}" -eq "${t:-0}" ] && [ "${b:-0}" -eq 0 ]; then
+      echo "::notice::$WORKFLOW 已通过（success=$s/$t），允许 $SUBJECT 继续"
       return 0
     fi
     if [ "${t:-0}" -gt 0 ] && [ "${p:-0}" -eq 0 ]; then
       snapshot="$(echo "$runs" | jq -r --arg sha "$SHA" \
         '[.workflow_runs[]? | select(.head_sha == $sha) | .status + "/" + (.conclusion // "-")] | join(", ")')"
-      echo "::error::$WORKFLOW 在 $SHA 上的 run 已全部结束但无一 success ⇒ 判 CI 失败，$SUBJECT 中止（runs: $snapshot）"
+      echo "::error::$WORKFLOW 在 $SHA 上的 run 未全部成功（success=$s/$t bad=$b）⇒ 判 CI 失败，$SUBJECT 中止（runs: $snapshot）"
       return 1
     fi
     now="$(date +%s)"
@@ -140,7 +145,10 @@ self_test() {
   check 'CI success ⇒ 放行并退 0' 0 '已通过'
   # ② 全部结束但无一 success ⇒ 1，且文案是"判 CI 失败"
   printf '%s' "{\"workflow_runs\":[{\"head_sha\":\"$SHA\",\"status\":\"completed\",\"conclusion\":\"failure\"}]}" > "$tmp/fixture.json"
-  check 'CI 判失败 ⇒ 退 1 且点名无一 success' 1 '无一 success'
+  check 'CI 判失败 ⇒ 退 1 且点名未全部成功' 1 '未全部成功'
+  # ②b success 与 failure 混合 ⇒ 不许放行（旧逻辑任意一条 success 即通过，2026-12-28 修复）
+  printf '%s' "{\"workflow_runs\":[{\"head_sha\":\"$SHA\",\"status\":\"completed\",\"conclusion\":\"success\"},{\"head_sha\":\"$SHA\",\"status\":\"completed\",\"conclusion\":\"failure\"}]}" > "$tmp/fixture.json"
+  check 'success+failure 混合 ⇒ 退 1（不再任意 success 放行）' 1 '未全部成功'
   # ③ 还在排队 ⇒ 到点走超时分支，退 2 且明说是 infra，不说"CI 失败"
   printf '%s' "{\"workflow_runs\":[{\"head_sha\":\"$SHA\",\"status\":\"queued\",\"conclusion\":null}]}" > "$tmp/fixture.json"
   TIMEOUT_MIN=0
@@ -154,7 +162,7 @@ self_test() {
   # ⑥ 别的 commit 的 run 不能替本 commit 结论（head_sha 复核）
   printf '%s' "{\"workflow_runs\":[{\"head_sha\":\"OTHER\",\"status\":\"completed\",\"conclusion\":\"success\"}]}" > "$tmp/fixture.json"
   TIMEOUT_MIN=1
-  check '别的 commit 的 success 不算数 ⇒ 不放行' 2 'total=0'
+  check '别的 commit 的 success 不算数 ⇒ 不放行' 2 '不放行'
   # ⑦ runs 取满一页 ⇒ 判据集合可能不完整，不许据此下"CI 失败"结论（退 3）
   { printf '{"workflow_runs":['
     for i in $(seq 1 "$PAGE_SIZE"); do
@@ -172,7 +180,7 @@ self_test() {
     done
     printf ']}'
   } > "$tmp/fixture.json"
-  check '一页差一条 ⇒ 照常下结论退 1，不是退 3' 1 '无一 success'
+  check '一页差一条 ⇒ 照常下结论退 1，不是退 3' 1 '未全部成功'
   # ⑨ 缺 SHA/REPO 不许静默成功
   out="$(bash "$0" --sha '' --repo '' --timeout-minutes 1 --poll-interval 0 2>&1)"; rc=$?
   if [ "$rc" != 0 ] && printf '%s' "$out" | grep -q '判据无法建立'; then
@@ -182,7 +190,7 @@ self_test() {
   fi
   # ⑩ 超时与 CI 失败两条文案必须不同（红起来要能一眼归因）
   printf '%s' "{\"workflow_runs\":[{\"head_sha\":\"$SHA\",\"status\":\"completed\",\"conclusion\":\"failure\"}]}" > "$tmp/fixture.json"
-  m1="$(WAIT_ON_CI_STUB_CMD="$STUB" bash "$0" --sha "$SHA" --repo "$REPO" --timeout-minutes 1 --poll-interval 0 2>&1 | grep -c '无一 success')"
+  m1="$(WAIT_ON_CI_STUB_CMD="$STUB" bash "$0" --sha "$SHA" --repo "$REPO" --timeout-minutes 1 --poll-interval 0 2>&1 | grep -c '未全部成功')"
   printf '%s' "{\"workflow_runs\":[{\"head_sha\":\"$SHA\",\"status\":\"queued\",\"conclusion\":null}]}" > "$tmp/fixture.json"
   m2="$(WAIT_ON_CI_STUB_CMD="$STUB" bash "$0" --sha "$SHA" --repo "$REPO" --timeout-minutes 0 --poll-interval 0 2>&1 | grep -c 'infra')"
   if [ "$m1" -ge 1 ] && [ "$m2" -ge 1 ]; then
