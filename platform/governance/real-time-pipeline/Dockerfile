@@ -4,7 +4,7 @@
 # ============ Stage 1: Maven 编译 ============
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 
 WORKDIR /build
 
@@ -23,7 +23,7 @@ COPY platform/governance/real-time-pipeline/src ./src
 RUN mvn clean package -f pom.xml -DskipTests -B
 
 # ============ Stage 2: JRE 运行 ============
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-alpine
 # 基座当前自带 libexpat 2.8.5-r0（CVE-2026-77214），Alpine 仓库已有 2.9.0-r0。
 # 镜像门禁扫的是基座引用本身（见 docs/trivy-image-ignore.yaml），
 # 出货镜像必须在这里升到修复版，不能只靠豁免账。

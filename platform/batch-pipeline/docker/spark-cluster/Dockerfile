@@ -1,5 +1,5 @@
 # ── batch-pipeline Spark Standalone Cluster ─────────────────────
-# Base: Eclipse Temurin JRE 17（Master/Worker 运行时仅需 JRE）
+# Base: Eclipse Temurin JRE 21（Master/Worker 运行时仅需 JRE）
 # Spark: 4.2.1（清华镜像加速） + Hadoop-AWS 3.5.0 + AWS SDK v2 Bundle
 # Python3 + PySpark（Worker Python 需要）
 #
@@ -26,7 +26,7 @@
 # 下方 apt 安装后另有构建期断言，基座再漂移时 fail-fast。
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-noble
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-noble
 
 # ── 元数据 ──────────────────────────────────────────────────────
 LABEL maintainer="batch-pipeline DevOps"

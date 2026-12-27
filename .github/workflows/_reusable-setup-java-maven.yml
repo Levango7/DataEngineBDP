@@ -10,7 +10,7 @@ on:
       java-version:
         description: 'JDK 版本'
         type: string
-        default: '17'
+        default: '21'
       maven-version:
         description: 'Maven 版本'
         type: string

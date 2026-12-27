@@ -5,7 +5,7 @@
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
 # ---------- Stage 1: Build ----------
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /workspace
 
 # 先复制 pom.xml，利用层缓存加速依赖下载
@@ -23,8 +23,8 @@ COPY platform/infra-orchestrator/src ./src
 RUN mvn -B -q clean package -f pom.xml -DskipTests
 
 # ---------- Stage 2: Runtime ----------
-# 基础镜像：Eclipse Temurin 17 JRE Alpine（轻量，约 80MB）
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine AS runtime
+# 基础镜像：Eclipse Temurin 21 JRE Alpine（轻量，约 80MB）
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-alpine AS runtime
 # 基座当前自带 libexpat 2.8.5-r0（CVE-2026-77214），Alpine 仓库已有 2.9.0-r0。
 # 镜像门禁扫的是基座引用本身（见 docs/trivy-image-ignore.yaml），
 # 出货镜像必须在这里升到修复版，不能只靠豁免账。

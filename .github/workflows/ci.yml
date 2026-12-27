@@ -345,12 +345,12 @@ jobs:
           python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
           grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
 
-      - name: 安装 JDK 17 (Temurin)
+      - name: 安装 JDK 21 (Temurin)
         if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       # 2026-12-13（台账 #86 第三条腿）：改用仓内脚本安装。第三方 action 只对发行包做一次 GET，
@@ -1110,12 +1110,12 @@ jobs:
         with:
           go-version: '1.26.6'
 
-      - name: 安装 JDK 17 + Maven
+      - name: 安装 JDK 21 + Maven
         if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       - name: 安装 MySQL 客户端（Doris 探测前置；缺失不阻断）
@@ -1394,7 +1394,7 @@ jobs:
           echo "umbrella 渲染产物门禁通过：$(wc -l < /tmp/rendered-images.txt) 个自研镜像均可产出"
 
   # ============================================================
-  # Java 构建与测试：JDK 17 + Maven 3.9
+  # Java 构建与测试：JDK 21 + Maven 3.9
   # 遍历 platform/ 下所有含 pom.xml 的子目录，逐个执行 mvn test -B
   # 编译并运行单元测试（使用H2内存数据库+Mockito Mock，无需外部服务），上传构建产物清单
   # ============================================================
@@ -1421,12 +1421,12 @@ jobs:
           set -euo pipefail
           python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "CI"
           grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
-      - name: 安装 JDK 17 (Temurin)
+      - name: 安装 JDK 21 (Temurin)
         if: steps.converge.outputs.converge != 'true'
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       # 2026-12-13（台账 #86 第三条腿）：改用仓内脚本安装（重试 + Apache 归档兜底 + sha512 钉死），
@@ -3767,7 +3767,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       - name: 预解析所有 Maven 依赖

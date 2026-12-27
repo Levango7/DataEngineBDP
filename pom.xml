@@ -19,8 +19,8 @@
     <description>数据引擎大数据平台 - 统一父POM，管理所有子模块版本</description>
 
     <properties>
-        <!-- Spring Boot 4.1.x 要求 JDK 17+（本升级保持 17，后续可评估 25 LTS） -->
-        <java.version>17</java.version>
+        <!-- Spring Boot 4.1.x 要求 JDK 17+（本轮全仓升级到 JDK 21，后续可评估 25 LTS） -->
+        <java.version>21</java.version>
         <!-- 2026-12-23 安全修复（Trivy 库刷新）：4.1.1 命中 CVE-2026-59414 / GHSA-qrf8-rpgm-gx6r
              （CRITICAL，请求匹配器尾斜杠路径规范化导致授权绕过）；4.1.x 修复线为 4.1.3，
              本次取同线最新 patch 4.1.4（Maven Central 已确认，OSV 查询 0 漏洞）。
@@ -269,8 +269,8 @@
                  · org.apache.hadoop:hadoop-mapreduce-client-core 3.4.1 -> 3.4.2（CVE-2025-27821，7.3）
                  · org.jline:jline 3.9.0 -> 3.30.14（CVE-2026-56740/56741，7.5）
                  以上版本均已在 maven.aliyun.com 的 metadata 确认存在（2026-12-19）。
-                 注：hive-jdbc 4.2.1 已试过又回滚（class file 65 / Java 21，JDK17 跑不了，测试红）；
-                     该 CVE 走 suppression，见 docs/dependency-check-suppressions.xml。 -->
+                 注：hive-jdbc 4.2.1 已随 JDK 21 升级重新启用（class file 65 需 Java 21+，JDK 17 跑不了的历史已闭合）；
+                     依赖扫描 suppression 见 docs/dependency-check-suppressions.xml。 -->
             <dependency>
                 <groupId>io.vertx</groupId>
                 <artifactId>vertx-core</artifactId>

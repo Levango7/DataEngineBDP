@@ -70,7 +70,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       - name: 预解析所有 Maven 依赖
@@ -459,11 +459,11 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 JDK 17 + Maven 3.9
+      - name: 安装 JDK 21 + Maven 3.9
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       - name: 预热 NVD 数据（429/网络退避重试三次；失败即降级为未扫描）

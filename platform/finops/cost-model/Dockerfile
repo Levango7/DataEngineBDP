@@ -4,7 +4,7 @@
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
 # ============ 构建阶段 ============
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /build
 COPY pom.xml ./pom.xml
 RUN mvn -B -q install -N
@@ -19,7 +19,7 @@ COPY platform/finops/cost-model/src ./src
 RUN mvn -B -e -DskipTests clean package -f pom.xml
 
 # ============ 运行阶段 ============
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine AS runtime
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-alpine AS runtime
 
 # brotli-libs 基座为 1.2.0-r1（CVE-2026-111497），Alpine 仓库已有修复版 1.2.1-r0；
 # libexpat 的豁免记的是 2.8.5-r0→2.9.0-r0，2026-11-02 新拉基座已随上游重建到

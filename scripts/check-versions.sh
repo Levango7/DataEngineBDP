@@ -2,7 +2,7 @@
 # 版本对账脚本：检查项目中各组件版本一致性
 # 检查范围：
 #   - Go 版本：所有 platform/*/go.mod 中的 go 版本应统一为 go 1.26
-#   - Java 版本：所有 platform/*/pom.xml 中的 java.version 应为 17
+#   - Java 版本：所有 platform/*/pom.xml 中的 java.version 应为 21
 #   - Node 版本：frontend/package.json 的 engines.node 应包含 22
 # 退出码：0 表示全部一致，1 表示存在不一致
 set -e
@@ -10,7 +10,7 @@ ERRORS=0
 
 # 期望版本
 EXPECTED_GO="1.26"
-EXPECTED_JAVA="17"
+EXPECTED_JAVA="21"
 EXPECTED_NODE="22"
 
 echo "=== 版本对账检查 ==="

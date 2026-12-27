@@ -205,7 +205,7 @@ jobs:
           if-no-files-found: warn
 
   # ============================================================
-  # 构建 Java 制品：JDK 17 + Maven 3.9
+  # 构建 Java 制品：JDK 21 + Maven 3.9
   # 遍历 platform/ 下所有含 pom.xml 的子目录，执行 mvn package -DskipTests
   # 收集所有 JAR 文件为 artifact，供 GitHub Release 上传
   # ============================================================
@@ -217,11 +217,11 @@ jobs:
       - name: 检出代码
         uses: actions/checkout@v4
 
-      - name: 安装 JDK 17 (Temurin) + Maven 3.9
+      - name: 安装 JDK 21 (Temurin) + Maven 3.9
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       - name: 发现并遍历所有 Java 组件

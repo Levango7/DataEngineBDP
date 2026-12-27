@@ -87,16 +87,16 @@ jobs:
           debug: false
 
       # ============================================================
-      # Java 构建准备：安装 JDK 17 + Maven 3.9
+      # Java 构建准备：安装 JDK 21 + Maven 3.9
       # 仅对 java 语言执行，为后续自定义构建步骤提供工具链
       # autobuild 无法可靠检测多模块 Maven 布局，故改用自定义构建
       # ============================================================
-      - name: 安装 JDK 17 + Maven 3.9（Java 专用）
+      - name: 安装 JDK 21 + Maven 3.9（Java 专用）
         if: matrix.language == 'java' && steps.converge.outputs.converge != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
           cache: 'maven'
 
       # ============================================================
