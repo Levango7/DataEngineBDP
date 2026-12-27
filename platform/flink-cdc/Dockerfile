@@ -20,7 +20,7 @@
 
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /build
 
 COPY pom.xml ./pom.xml
@@ -40,7 +40,7 @@ RUN mvn -B -e -DskipTests clean package -f pom.xml \
          -DoutputDirectory=/build/target/flink-client-libs
 
 # 运行层：JRE Alpine（musl 族无 openssl/gpgv 债务；flink 依赖由上一段按 scope 复制）
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine AS runtime
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-alpine AS runtime
 
 COPY --from=builder /build/target/flink-cdc-*.jar /opt/flink-cdc/flink-cdc.jar
 COPY --from=builder /build/target/flink-client-libs/ /opt/flink-cdc/flink-client-libs/

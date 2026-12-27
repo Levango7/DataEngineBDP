@@ -6,7 +6,7 @@ ARG BASE_REGISTRY=docker.m.daocloud.io
 # ============ 构建阶段 ============
 # multi-module 项目：build context 必须为项目根目录（与 rule-engine 等组件一致）。
 # 此前组件目录 context 下 COPY pom.xml 解析不到父 POM，buildx 报 "/src" not found。
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /build
 
 # 安装父 POM 到本地仓库（multi-module 项目必需）
@@ -27,7 +27,7 @@ COPY platform/tag-engine/src ./src
 RUN mvn -B -e -DskipTests clean package -f pom.xml
 
 # ============ 运行阶段 ============
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine AS runtime
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-alpine AS runtime
 
 # brotli-libs 基座为 1.2.0-r1（CVE-2026-111497），Alpine 仓库已有修复版 1.2.1-r0；
 # libexpat 的豁免记的是 2.8.5-r0→2.9.0-r0，2026-11-02 新拉基座已随上游重建到

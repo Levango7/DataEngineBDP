@@ -2,13 +2,13 @@
 
 # 基础镜像仓库 ARG，便于在内网/国内切换镜像源
 # 默认 docker.m.daocloud.io 代理 Docker Hub 官方镜像，运行阶段基础镜像为
-# docker.m.daocloud.io/eclipse-temurin:17-jre-alpine
+# docker.m.daocloud.io/eclipse-temurin:21-jre-alpine
 ARG BASE_REGISTRY=docker.m.daocloud.io
 
 # =============================================================================
 # 阶段 1: 构建
 # =============================================================================
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 
 WORKDIR /build
 
@@ -29,7 +29,7 @@ RUN mvn -B -q clean package -DskipTests -f pom.xml
 # =============================================================================
 # 阶段 2: 运行
 # =============================================================================
-FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre-alpine AS runtime
+FROM ${BASE_REGISTRY}/library/eclipse-temurin:21-jre-alpine AS runtime
 # 基座当前自带 libexpat 2.8.5-r0（CVE-2026-77214），Alpine 仓库已有 2.9.0-r0。
 # 镜像门禁扫的是基座引用本身（见 docs/trivy-image-ignore.yaml），
 # 出货镜像必须在这里升到修复版，不能只靠豁免账。

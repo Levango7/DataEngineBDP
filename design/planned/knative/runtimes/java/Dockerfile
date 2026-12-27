@@ -10,7 +10,7 @@
 # ============================================================================
 # ---------- 阶段 1：Maven 编译 ----------
 ARG BASE_REGISTRY=docker.m.daocloud.io
-FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-17 AS builder
+FROM ${BASE_REGISTRY}/library/maven:3.9-eclipse-temurin-21 AS builder
 
 WORKDIR /build
 COPY pom.xml /build/pom.xml
@@ -27,7 +27,7 @@ COPY platform/knative/runtimes/java/src /build/src
 RUN mvn clean package -f pom.xml -DskipTests -B
 
 # ---------- 阶段 2：distroless 运行时 ----------
-FROM gcr.io/distroless/java17-debian12:nonroot
+FROM gcr.io/distroless/java21-debian12:nonroot
 
 COPY --from=builder /build/target/function-runtime-java-*.jar /app/function-runtime-java.jar
 

@@ -190,7 +190,7 @@ jobs:
             fi
           done
           if [ "$backend_needs_maven" = "true" ]; then
-            echo "安装 JDK 17 + Maven 3.9 用于后端组件构建"
+            echo "安装 JDK 21 + Maven 3.9 用于后端组件构建"
             # 复用 setup-java 在后续步骤；此处仅标记需要 Maven
             echo "need_maven=true" >> "$GITHUB_ENV"
           fi
