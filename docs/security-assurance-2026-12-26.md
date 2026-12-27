@@ -21,8 +21,8 @@
 
 | Issue | 包 / CVE | 严重度 | 上游状态（2026-12-26 Maven Central 复核） | 当前处置 | 解锁条件 |
 | --- | --- | --- | --- | --- | --- |
-| #1031 | hive-jdbc 4.0.0 / CVE-2026-53561 | 7.4 HIGH | 最新 4.2.1；修复版需 JDK 21（class file 65），本仓 JDK 17 | R1 suppression | 升 JDK 21 → hive-jdbc 4.2.1 → 删豁免 → 复扫/CI |
-| #1032 | Jetty websocket 9.4.58 / CVE-2026-2332、CVE-2026-10050、CVE-2026-5795 | 9.1/8.7/7.4 | 9.4 线最新仍 9.4.58；9.4.60/9.4.63 未发布 | **已排除 classpath**（metadata-collector 排除 hadoop-yarn-client 传递的 websocket-client/common/api，源码无消费方，62/62 测试 PASS） | 保留 R2 suppression 作扫描器兜底；hadoop-yarn-client 升 Jetty 12 后可删排除 |
+| #1031 | hive-jdbc 4.0.0 / CVE-2026-53561 | 7.4 HIGH | 最新 4.2.1；修复版需 JDK 21（class file 65） | **已修复并关闭**（2026-12-28）：全仓 JDK 17→21 + `hive-jdbc.version` 4.0.0→**4.2.1**，CVE-2026-53561 豁免已删除；CI 9/9 required success；本地 Temurin 21.0.13.1 metadata-collector 62/62 PASS | 已闭环 |
+| #1032 | Jetty websocket 9.4.58 / CVE-2026-2332、CVE-2026-10050、CVE-2026-5795 | 9.1/8.7/7.4 | 9.4 线最新仍 9.4.58；9.4.60/9.4.63 未发布 | **已修复并关闭**（2026-12-28）：metadata-collector 排除 hadoop-yarn-client 传递的 websocket-client/common/api，源码无消费方，`dependency:tree` 零命中，62/62 测试 PASS | 保留 R2 suppression 作扫描器兜底；hadoop-yarn-client 升 Jetty 12 后可删排除 |
 | #1033 | hadoop-client-runtime 3.4.2 shade / jackson 2.12.7.1、jetty 9.4.57、jline 3.9.0 | 多条 | 最新 3.5.0 仍 shade 旧库（jackson 2.18.6 < 2.18.8） | R3 suppression | 上游更新 shade，或换坐标/排除链 |
 | #1034 | spark-core 3.5.9 shade / jetty 9.4.58、guava 14.0.1 | 多条 | 最新 3.5.10 仍相同 shade（已试） | R4 suppression | Spark 新版本更新 shade |
 | #1035 | Spark / CVE-2018-17190 | 9.8 CRITICAL | NVD 标 all versions，无修复版 | R5 接受 | Spark 官方 ACL/修复，或补网络隔离评估 |
@@ -33,7 +33,7 @@
 ## 3. 为什么不能宣称「项目安全」
 
 1. **Mimosa 覆盖不完整**：`coverage.json` 显示 `completeness=partial`、`runStatus=inconclusive`（threatModel / findingDiscovery partial）；26 条 business-logic 候选中除已修审计读端点外均为 inconclusive。
-2. **7 条上游阻塞 CVE 仍在豁免**：R1–R7 不是已修复，是「有缓解 + 有解锁条件」的接受风险。
+2. **5 条上游阻塞 CVE 仍在豁免**：#1033/#1034/#1035/#1036/#1037 是「有缓解 + 有解锁条件」的接受风险；#1031（JDK 21 + hive-jdbc 4.2.1）与 #1032（排除无消费方 websocket 三件套）已于 2026-12-28 真修关闭。
 3. **无第三方渗透测试报告**：本仓安全结论来自 CI 扫描 + 内部分诊，未见外部独立评估。
 4. **运行时缓解未全部真机验证**：prod profile 关闭 swagger 端点、Spark Standalone 仅内网等是配置层缓解，未在真实生产环境逐项验证。
 
