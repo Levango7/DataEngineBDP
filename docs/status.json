@@ -98,6 +98,7 @@
   },
   "criteria_version": "B0-v1",
   "loc_total": 220565,
+  "production_ready": [],
   "service_readiness": {
     "counts": {
       "dormant": 0,

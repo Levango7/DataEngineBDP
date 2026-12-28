@@ -2,7 +2,7 @@
 
 > 由 `scripts/gen-api-contract.py` 自动生成（Sprint 2.2 多语言版），勿手改。
 
-- 前端入口：`frontend/src/api/*.ts`（共 41 个文件）
+- 前端入口：`frontend/src/api/*.ts`（共 40 个文件）
 - 后端前缀：Java 67 / Python 23 / Go 10（含显式注册表 4 项）
 - 扫描范围：Java `@RequestMapping`、Python `APIRouter(prefix)`、Go `Group(...)`+`GO_SERVICE_PREFIXES` 注册表
 - 前端 baseURL=`/api/v1`（client.ts，engine.ts 物化视图例外用 `/api`）；「首段」为去掉 baseURL 后第一段
@@ -347,19 +347,6 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 | `/jobs/${id}/logs` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
 | `/jobs/${id}/status` （1 变量） | `/jobs` | stream-batch-scheduler/src | ✅ |
 
-## karmada.ts
-
-| 前端调用 | 首段 | 后端模块 | 状态 |
-|---|---|---|---|
-| `/override-policies`  | `/override-policies` | - | ❌ |
-| `/override-policies/${encodeURIComponent(name)}` （1 变量） | `/override-policies` | - | ❌ |
-| `/failover-events/${encodeURIComponent(eventId)}` （1 变量） | `/failover-events` | - | ❌ |
-| `/failover-events`  | `/failover-events` | - | ❌ |
-| `/replica-plans/${encodeURIComponent(policyName)}` （1 变量） | `/replica-plans` | - | ❌ |
-| `/replica-plans`  | `/replica-plans` | - | ❌ |
-| `/failover-policies/${encodeURIComponent(name)}` （1 变量） | `/failover-policies` | - | ❌ |
-| `/failover-policies`  | `/failover-policies` | - | ❌ |
-
 ## knowledge.ts
 
 | 前端调用 | 首段 | 后端模块 | 状态 |
@@ -535,6 +522,6 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
 ## 汇总
 
 - 匹配：291
-- 未匹配：8
+- 未匹配：0
 
-> ❌ 项为真实待收敛缺口（后端无此前缀的任何路由）。Sprint 2.2 已消除多语言误报，剩余项需按 Sprint 计划补建。
+> 无未匹配项；CI 在生成漂移校验后执行 `gen-api-contract.py --check` 硬门禁（任何新增未匹配即红；2026-12-28 Karmada 退役域前端死调用删除后清零）。

@@ -13,6 +13,8 @@
 | 当前未决阻塞台账 | `ledger/blocking.md` | 仅当前未决项、Owner、可证伪出口、复核日期；DONE 即归档 |
 | 维护模式口径说明 | `维护模式口径说明.md` | 维护模式边界；§2.4 机器门禁（表面积预算 + feat 归类） |
 | 表面积预算基线 | `surface-budget.json` | B-25 冻结的五项表面积计数；只降不升，增长需 ADR 例外 |
+| 生产就绪定义与证据清单 | `PRODUCTION-READINESS.md` | PR-1 门槛（SLO、HA、迁移、安全、可观测等）；未列入 production_ready 的组件不得称生产可用 |
+| 生产就绪机器记录 | `production-readiness.json` | `production_ready` 当前为空；门禁 `scripts/check-production-readiness.py` |
 | 部署指南 | `deployment-guide.md` | SKE 集群拉起、Helm Chart 部署、四环境 Profile 配置、多租户配置、故障排查 |
 | 开发指南 | `development-guide.md` | 环境要求、构建命令、测试命令、代码规范、调试技巧、Docker 本地构建 |
 | 变更日志 | `../CHANGELOG.md` | 版本变更记录（Keep a Changelog 格式） |

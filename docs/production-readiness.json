@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-28",
+  "criteria_version": "PR-1",
+  "definition": "docs/PRODUCTION-READINESS.md",
+  "production_ready": []
+}

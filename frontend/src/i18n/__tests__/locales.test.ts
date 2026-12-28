@@ -86,8 +86,6 @@ import infraMachineZh from '@/i18n/locales/modules/infraMachine.zh-CN.json'
 import infraMachineEn from '@/i18n/locales/modules/infraMachine.en-US.json'
 import infraSchedZh from '@/i18n/locales/modules/infraSched.zh-CN.json'
 import infraSchedEn from '@/i18n/locales/modules/infraSched.en-US.json'
-import karmadaZh from '@/i18n/locales/modules/karmada.zh-CN.json'
-import karmadaEn from '@/i18n/locales/modules/karmada.en-US.json'
 
 function flattenKeys(obj: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -105,7 +103,7 @@ describe('i18n locales structure', () => {
     expect(enKeys).toEqual(zhKeys)
   })
 
-  it('导航 63 项 + 8 分组全部有中英词条', () => {
+  it('导航 59 项 + 8 分组全部有中英词条', () => {
     const navItems = Object.keys((zhCN as any).nav.items)
     const navGroups = Object.keys((zhCN as any).nav.groups)
     // 计数口径 = nav.items 的键数（Sidebar 用它渲染）。
@@ -113,7 +111,8 @@ describe('i18n locales structure', () => {
     // 56 → 61：收编多集群联邦 5 页（8 分组数未变，新页并入 infra）；
     // 61 → 63：收编开放 API 域 2 页（一键生成、订阅管理，并入 platform-mgmt）。
     // 63 → 64：新增 /data-map（数据地图，治理组；元数据采集落库后的统一检索入口）。
-    expect(navItems.length).toBe(64)
+    // 64 → 59：移除已退役 Karmada 域 5 页（B2/B7 后端已迁出；B-23 清零 8 条未匹配前端死调用）。
+    expect(navItems.length).toBe(59)
     expect(navGroups.length).toBe(8)
     for (const k of navItems) {
       expect((enUS as any).nav.items[k]).toBeTruthy()
@@ -136,18 +135,6 @@ describe('i18n locales structure', () => {
   it('zh-CN 导航项含中文，en-US 导航项为英文', () => {
     expect((zhCN as any).nav.items.quality).toBe('数据质量')
     expect((enUS as any).nav.items.quality).toBe('Data Quality')
-    // 收编批次 C2 新增的 5 个多集群导航项：中英都必须有独立译文，
-    // 不能靠 fallbackLocale 兜底（英文界面冒出中文即是漏译）
-    expect((zhCN as any).nav.items.multicluster).toBe('多集群健康')
-    expect((enUS as any).nav.items.multicluster).toBe('Multi-cluster Health')
-    expect((zhCN as any).nav.items['multicluster-override']).toBe('集群覆盖策略')
-    expect((enUS as any).nav.items['multicluster-override']).toBe('Override Policies')
-    expect((zhCN as any).nav.items['multicluster-failover']).toBe('故障迁移历史')
-    expect((enUS as any).nav.items['multicluster-failover']).toBe('Failover History')
-    expect((zhCN as any).nav.items['multicluster-plans']).toBe('副本权重分配')
-    expect((enUS as any).nav.items['multicluster-plans']).toBe('Replica Weight Plans')
-    expect((zhCN as any).nav.items['multicluster-policies']).toBe('故障迁移策略')
-    expect((enUS as any).nav.items['multicluster-policies']).toBe('Failover Policies')
     expect((zhCN as any).nav.brand).toContain('数擎')
     expect((enUS as any).nav.brand).toContain('Shuqing')
   })
@@ -244,12 +231,7 @@ describe('i18n 页面级模块词条（locales/modules）', () => {
       infraMachineZh as Record<string, unknown>,
       infraMachineEn as Record<string, unknown>
     ],
-    [
-      'infraSched',
-      infraSchedZh as Record<string, unknown>,
-      infraSchedEn as Record<string, unknown>
-    ],
-    ['karmada', karmadaZh as Record<string, unknown>, karmadaEn as Record<string, unknown>]
+    ['infraSched', infraSchedZh as Record<string, unknown>, infraSchedEn as Record<string, unknown>]
   ]
 
   it('每个模块 zh/en key 集合完全一致（无漏译）', () => {

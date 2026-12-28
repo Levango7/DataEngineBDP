@@ -828,6 +828,9 @@ jobs:
             git diff docs/api-contract.md
             exit 1
           fi
+          # 2026-12-28（B-23）：漂移校验只能保证“与代码一致”，不能保证“没有未匹配”。
+          # 追加 --check 硬门禁：未匹配 >0 直接红；8 条 Karmada 退役域前端死调用已删除清零。
+          python3 scripts/gen-api-contract.py --check
           # 数字由被校验的文档自己给出，不在这里写死：上一版把"前端 260 调用，后端 64 前缀"钉在
           # echo 里，而实跑早已是 270 与 Java 69/Python 21/Go 13 ⇒ 门禁全绿的同时说一句过时的事实。
           SUMMARY=$(grep -E "^- (匹配|未匹配)：" docs/api-contract.md | sed 's/^- //' | awk 'BEGIN{ORS=""} {printf "%s%s", (NR>1?", ":""), $0}')
@@ -869,6 +872,11 @@ jobs:
           MAINTENANCE_HEAD_SHA: ${{ github.sha }}
           GITHUB_REF_TYPE: ${{ github.ref_type }}
         run: python3 scripts/check-maintenance-boundary.py
+
+      - name: 生产就绪边界（PR-1 定义/证据/前台表述）
+        # B-26：B0 verified ≠ 生产就绪；production_ready 只认 PR-1 七项证据；
+        # 前台文档不得出现未限定的“生产可用/可承载生产负载/生产就绪”肯定表述。
+        run: python3 scripts/check-production-readiness.py
 
       - name: 台账预算（阻塞项 ≤20、单项 ≤500 字符）
         # 原 docs/KNOWN-FAILURES.md 曾长到 1.34 MB / 772 行，单条登记上万字，
