@@ -512,6 +512,9 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+        with:
+          # 维护模式 feat 归类检查需要比较 base..head 提交；默认 depth=1 拿不到范围。
+          fetch-depth: 0
 
       # 台账 #97①：Go 模块代理的 HTTP/2 流错误必须被认成传输类，否则一次抖动
       # 会被判成代码失败、不重试。自测不碰网络、不调 docker，成本可忽略。
@@ -856,6 +859,16 @@ jobs:
         # 本门禁要求当前对外文档中的 verified/partial/skeleton/dormant/planned 数字与 status.json 一致，
         # 且前台不再出现已废弃的三项自评百分比（带历史/归档/废弃标记的行视为历史说明并跳过）。
         run: python3 scripts/check-maturity-claims.py
+
+      - name: 维护模式边界（表面积预算 + feat 归类）
+        # B-25：表面积（STATUS 组件/planned、Chart、integration compose 服务、workflow 数）
+        # 相对 docs/surface-budget.json 只降不升；增长须有 docs ADR 例外。
+        # push/PR 还检查提交范围：conventional feat 必须带维护模式 §2.2 归类标记。
+        env:
+          MAINTENANCE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          MAINTENANCE_HEAD_SHA: ${{ github.sha }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+        run: python3 scripts/check-maintenance-boundary.py
 
       - name: 台账预算（阻塞项 ≤20、单项 ≤500 字符）
         # 原 docs/KNOWN-FAILURES.md 曾长到 1.34 MB / 772 行，单条登记上万字，
