@@ -39,7 +39,7 @@
 <!-- 姊妹仓库导航 -->
 > 📌 **作者姊妹项目**：[Levango7/Corps](https://github.com/Levango7/Corps)（团队协作 SaaS）· [Levango7/Interaction](https://github.com/Levango7/Interaction)（本地优先 PWA）· **DataEngineBDP**（本项目 · 大数据平台）
 >
-> 📐 **模块数口径（B-12 统一，2026-12-17）**：历史上不同维度使用过多套模块数（设计/自研/矩阵/服务形态/可部署单元/目录数），易被读成数字注水。自本版起，**README 中的模块数只出现一个权威值：`verified_components`**（来自 `STATUS.yaml` 的派生统计，含义为「通过四条判据的真实可用组件数」）。其余维度的口径定义见 [模块数口径定义](docs/模块数口径定义.md)，仅作背景参考、不再在 README 中并列展示。
+> 📐 **模块数口径（2026-12-27 订正）**：唯一对外组件口径是 [模块数口径定义](docs/模块数口径定义.md) 的「STATUS.yaml 组件」= `components` + `planned`（历史 49/47/42 等只作背景）；组件状态（verified / partial / …）只看 [STATUS.generated.md](docs/STATUS.generated.md)，不要把 `verified_components` 当作组件总数或完成度评分。
 >
 > 🧭 **唯一事实源（2026-12-14 起，B0 批次）**：目录数/构建文件数**不是"能用"**。
 > 组件真实状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)，
@@ -56,6 +56,7 @@
 
 > ℹ️ **状态说明**：本项目由 AI 辅助开发（华为云码道(CodeArts)代码智能体），经人工审查与验证。
 > **当前口径（2026-12-26 起）**：本仓库处于维护模式，是内部参考实现；组件事实只看 [`STATUS.yaml`](STATUS.yaml) / [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。B0 `verified` 是证据门槛，**不等于生产就绪**；`verified_scope` / `known_gaps` 给出每个组件已验证与未覆盖的边界。
+> **维护边界（B-25，2026-12-28 起有 CI 门禁）**：表面积基线 [`docs/surface-budget.json`](docs/surface-budget.json) 只降不升，增长需 ADR 例外；`feat` 提交必须带 §2.2 归类标记。规则与门禁能力边界见 [维护模式口径说明](docs/维护模式口径说明.md)。
 > **历史自评指标已废弃**：不再引用“80% 端到端可用 / 74.1% 功能模块完成 / 100% 本地基础功能”等自评百分比；它们分母/可复现性不同，只保留在 [component-maturity.md](docs/component-maturity.md) 等历史归档中作背景，不作为当前事实。
 > 四环境交付进度以 [环境验证状态](docs/环境验证状态.md) 为准；历史路线图（[ROADMAP.md](ROADMAP.md)）仅作归档，当前版本见下方“当前版本”与 [CHANGELOG.md](CHANGELOG.md)。
 > v2.0.0 的 GA 定级已修订为 RC，详见 [V2.0.0 勘误公告](releases/v2.0.0/ERRATUM.md)。
@@ -224,7 +225,7 @@ bash scripts/poc/run-poc.sh
 
 ## 组件清单
 
-平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。当前组件数量、`verified` 名单、`kind`、`verified_scope` 与 `known_gaps` **全部以派生视图为准，本文件不再维护手写副本**。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)（仅作背景参考）。
+平台组件状态以 [`STATUS.yaml`](STATUS.yaml) 为唯一事实源，派生视图见 [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。当前组件数量、`verified` 名单、`kind`、`verified_scope`、`known_gaps` 与 **服务就绪度**（仅 `kind=service` 的 components，不含 planned）**全部以派生视图为准，本文件不再维护手写副本**。`library` / `cli` / `job` / `template` 另按类型化验收，不按服务 c1/c3 原始值读成“未完成服务”。模块数口径见 [模块数口径定义](docs/模块数口径定义.md)。
 
 ### 前端
 

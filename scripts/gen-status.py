@@ -162,12 +162,24 @@ def summarize(doc: dict) -> dict:
         kind = entry.get("kind")
         if kind in by_kind:
             by_kind[kind][entry["state"]] += 1
+    service_counting = [
+        entry
+        for entry in comps.values()
+        if entry.get("kind") == "service" and entry.get("state") != "planned"
+    ]
     return {
         "as_of": str(as_of),
         "criteria_version": doc.get("criteria_version"),
         "counts": {k: len(v) for k, v in by_state.items()},
         "components": {k: v for k, v in by_state.items()},
         "by_kind": by_kind,
+        "service_readiness": {
+            "total": len(service_counting),
+            "counts": {
+                state: sum(1 for entry in service_counting if entry.get("state") == state)
+                for state in ("verified", "partial", "skeleton", "dormant")
+            },
+        },
         "loc_total": sum(int(e.get("loc") or 0) for e in comps.values()),
         "verified_loc": sum(int(comps[n].get("loc") or 0) for n in by_state["verified"]),
     }
@@ -181,7 +193,7 @@ def render_markdown(doc: dict, summary: dict) -> str:
         f"> 生成自 `STATUS.yaml`，as_of **{summary['as_of']}**，判据版本 `{summary['criteria_version']}`。",
         "> 重新生成：`python3 scripts/gen-status.py`；校验：`python3 scripts/gen-status.py --check`。",
         "> **读法**：`verified` 只表示 B0 四判据的证据门槛通过（可起 / 真实依赖自动化测试在最近 CI 执行 / 可停 / 近 30 天运行证据），**不等于生产就绪**。",
-        "> 每个 verified 组件的验证范围与已知未覆盖见下方「verified 验证范围」；`kind=library/template` 不按服务就绪度解读，不单独适用 c1/c3 服务判据。",
+        "> 每个 verified 组件的验证范围与已知未覆盖见下方「verified 验证范围」；**服务就绪度只统计 `kind=service` 的 components（不含 planned）**，`kind=library/template` 另有类型化验收口径，不因 c1/c3 原始值被算成“未完成服务”。",
         "",
         "## 汇总",
         "",
@@ -203,6 +215,23 @@ def render_markdown(doc: dict, summary: dict) -> str:
             lines.append(
                 f"- `kind={kind}`：verified {kc['verified']} / partial {kc['partial']} / "
                 f"skeleton {kc['skeleton']} / dormant {kc['dormant']} / planned {kc['planned']}"
+            )
+    lines.append("")
+    sc = summary["service_readiness"]
+    lines.append(
+        f"- **服务就绪度（仅 kind=service 的 components，不含 planned；在册 {sc['total']} 个）**："
+        f"verified {sc['counts']['verified']} / partial {sc['counts']['partial']} / "
+        f"skeleton {sc['counts']['skeleton']} / dormant {sc['counts']['dormant']}"
+    )
+    for kind in VALID_KINDS:
+        if kind == "service":
+            continue
+        kc = summary["by_kind"][kind]
+        if sum(kc.values()):
+            lines.append(
+                f"- **非服务类型 `{kind}`（不计入服务就绪度）**："
+                f"verified {kc['verified']} / partial {kc['partial']} / skeleton {kc['skeleton']} / "
+                f"dormant {kc['dormant']} / planned {kc['planned']}；验收定义见 COMPLETION-CRITERIA.md"
             )
     lines.append("")
     for state in ("verified", "partial", "skeleton", "dormant", "planned"):
