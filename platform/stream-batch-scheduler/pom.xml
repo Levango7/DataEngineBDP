@@ -24,8 +24,10 @@
         <dolphinscheduler.version>3.4.2</dolphinscheduler.version>
         <!-- Iceberg 1.5.0（与 Phase 1 T015 Iceberg V2 upsert 对齐） -->
         <iceberg.version>1.12.0</iceberg.version>
-        <!-- Spark 3.5.0（与 L2.2 批计算详细设计对齐） -->
-        <spark.version>3.5.9</spark.version>
+        <!-- Spark 4.3.0（#1034：shade 换代 jetty 9.4.58→Jetty 12 ee10、guava 14.0.1→33.6.0-jre，
+             消除 CVE-2026-2332/10050/5795 与 CVE-2023-2976 的受影响区间；
+             本模块对 Spark SDK 的唯一编译面 = org.apache.spark.launcher.SparkLauncher，4.3.0 原样保留） -->
+        <spark.version>4.3.0</spark.version>
         <!-- Flink 1.18.0（与 L2.3 流计算详细设计、T014 Flink CDC 对齐） -->
         <!-- 2026-12-19 OWASP Dependency-Check CVSS≥7：flink 1.20.0→1.20.4（CVE-2026-35194，8.1） -->
         <flink.version>1.20.4</flink.version>
@@ -117,19 +119,19 @@
              部署到集群时由 Spark 运行时提供依赖。 -->
         <dependency>
             <groupId>org.apache.spark</groupId>
-            <artifactId>spark-core_2.12</artifactId>
+            <artifactId>spark-core_2.13</artifactId>
             <version>${spark.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.spark</groupId>
-            <artifactId>spark-sql_2.12</artifactId>
+            <artifactId>spark-sql_2.13</artifactId>
             <version>${spark.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.apache.spark</groupId>
-            <artifactId>spark-launcher_2.12</artifactId>
+            <artifactId>spark-launcher_2.13</artifactId>
             <version>${spark.version}</version>
             <scope>provided</scope>
         </dependency>
