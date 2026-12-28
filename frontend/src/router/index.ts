@@ -401,6 +401,13 @@ const routes: RouteRecordRaw[] = [
     component: GovernMeta,
     meta: { titleKey: 'nav.items.govern-meta', icon: 'Collection', group: 'governance' }
   },
+  // 数据地图（侧栏 /data-map 此前无路由对象，点击 404；补回）
+  {
+    path: '/data-map',
+    name: 'DataMap',
+    component: DataMap,
+    meta: { titleKey: 'nav.items.data-map', icon: 'MapLocation', group: 'governance' }
+  },
   {
     path: '/dev-sched',
     name: 'DevSched',

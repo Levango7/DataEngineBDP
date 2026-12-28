@@ -29,7 +29,7 @@
     2. 存在 failure / timed_out / action_required -> failure
     3. 存在 cancelled（未被判 stale）          -> failure（保守：闸门不放松）
     4. 存在取数异常 / 未知结论 / 未完成         -> neutral（证据不全不自称通过）
-    5. 其余（success / neutral / skipped / not_found）-> success
+    5. 其余（仅 success）-> success
     6. 一条前置都没取到                         -> neutral（无证据不冒充通过）
 
 陈旧隔离（stale）只在下述条件全部成立时生效，否则一律按保守档处理：
@@ -47,8 +47,10 @@ from typing import Any, Dict, List
 
 # 结论分类：阻断性失败（已出结论且失败）
 BLOCKING_CONCLUSIONS = frozenset({"failure", "timed_out", "action_required"})
-# 视为「没有跑起来 / 不阻断」的前置结论
-OK_CONCLUSIONS = frozenset({"success", "neutral", "skipped", "not_found"})
+# 唯一可盖 success 的前置结论：success。
+# neutral / skipped / not_found 一律归入 unknown（证据不全，不冒充通过）——
+# 修复 2026-12-28 实锤缺陷：四个前置全 absent(not_found) 时旧逻辑仍 success。
+OK_CONCLUSIONS = frozenset({"success"})
 # 取数异常：本脚本产出，由工作流的 catch 分支写入
 ERROR_CONCLUSION = "error"
 CANCELLED_CONCLUSION = "cancelled"
@@ -198,8 +200,16 @@ def _self_test() -> int:
          {"CI": errored, "Security": ok}, fresh, "neutral", 0, 0, False),
         ("未完成 -> neutral",
          {"CI": pending}, fresh, "neutral", 0, 0, False),
-        ("not_found 不阻断 -> success",
-         {"CI": ok, "Security": not_found}, fresh, "success", 0, 0, False),
+        ("not_found 不再盖 success -> neutral",
+         {"CI": ok, "Security": not_found}, fresh, "neutral", 0, 0, False),
+        ("neutral 不盖 success -> neutral",
+         {"CI": ok, "Security": {"conclusion": "neutral", "status": "completed"}}, fresh, "neutral", 0, 0, False),
+        ("skipped 不盖 success -> neutral",
+         {"CI": ok, "Security": {"conclusion": "skipped", "status": "completed"}}, fresh, "neutral", 0, 0, False),
+        ("四个前置全 absent -> neutral（不冒充通过）",
+         {"CI": not_found, "Security": not_found,
+          "CodeQL Security Analysis": not_found, "SonarQube Analysis": not_found},
+         fresh, "neutral", 0, 0, False),
         ("陈旧评估对象 + 全 success -> neutral（不替过期提交盖章）",
          {"CI": ok}, stale, "neutral", 0, 0, True),
         ("陈旧评估对象 + 真 failure -> neutral（结论作废，不计阻断）",
