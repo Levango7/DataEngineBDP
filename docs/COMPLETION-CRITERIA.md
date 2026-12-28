@@ -122,7 +122,7 @@ python3 scripts/check-completion-claims.py --ratchet
 [STATUS.generated.md](STATUS.generated.md)**（由 `scripts/gen-status.py` 生成）；本文不写快照数字，避免再次漂移。
 
 - `docs/status.json` 是同一事实源的机器可读视图（含 `counts`、`by_kind`）。
-- `state: verified` 是 B0 证据门槛（见 §1 的边界说明），不是生产就绪；生产就绪定义见阻塞台账 B-26。
+- `state: verified` 是 B0 证据门槛（见 §1 的边界说明），不是生产就绪；独立的生产就绪定义与证据门槛见 [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md)（PR-1，当前 `production_ready` 为空）。
 - `scripts/check-completion-claims.py --ratchet` 的基线见 `docs/ledger/claims-baseline.json`；只允许下降，新增一条即 CI 红。
 
 ---

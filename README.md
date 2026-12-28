@@ -57,6 +57,7 @@
 > ℹ️ **状态说明**：本项目由 AI 辅助开发（华为云码道(CodeArts)代码智能体），经人工审查与验证。
 > **当前口径（2026-12-26 起）**：本仓库处于维护模式，是内部参考实现；组件事实只看 [`STATUS.yaml`](STATUS.yaml) / [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。B0 `verified` 是证据门槛，**不等于生产就绪**；`verified_scope` / `known_gaps` 给出每个组件已验证与未覆盖的边界。
 > **维护边界（B-25，2026-12-28 起有 CI 门禁）**：表面积基线 [`docs/surface-budget.json`](docs/surface-budget.json) 只降不升，增长需 ADR 例外；`feat` 提交必须带 §2.2 归类标记。规则与门禁能力边界见 [维护模式口径说明](docs/维护模式口径说明.md)。
+> **生产就绪边界（PR-1，2026-12-28）**：B0 证据门槛之外另有生产就绪定义（SLO/容量、HA/恢复、迁移回滚、安全、可观测/Runbook）；当前 `production_ready` 为空。未列入的组件不得称“生产可用/可承载生产负载/生产就绪”。定义与证据清单见 [PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md)。
 > **历史自评指标已废弃**：不再引用“80% 端到端可用 / 74.1% 功能模块完成 / 100% 本地基础功能”等自评百分比；它们分母/可复现性不同，只保留在 [component-maturity.md](docs/component-maturity.md) 等历史归档中作背景，不作为当前事实。
 > 四环境交付进度以 [环境验证状态](docs/环境验证状态.md) 为准；历史路线图（[ROADMAP.md](ROADMAP.md)）仅作归档，当前版本见下方“当前版本”与 [CHANGELOG.md](CHANGELOG.md)。
 > v2.0.0 的 GA 定级已修订为 RC，详见 [V2.0.0 勘误公告](releases/v2.0.0/ERRATUM.md)。

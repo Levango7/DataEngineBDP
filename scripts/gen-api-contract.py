@@ -373,6 +373,9 @@ python scripts/check-api-schema-drift.py --base-url http://127.0.0.1:18099 --tok
     if unmatched_total:
         lines.append("> ❌ 项为真实待收敛缺口（后端无此前缀的任何路由）。Sprint 2.2 已消除多语言误报，剩余项需按 Sprint 计划补建。")
         lines.append("")
+    else:
+        lines.append("> 无未匹配项；CI 在生成漂移校验后执行 `gen-api-contract.py --check` 硬门禁（任何新增未匹配即红；2026-12-28 Karmada 退役域前端死调用删除后清零）。")
+        lines.append("")
 
     # 末尾不留空行：markdownlint MD012 会把文件末尾的空行判为连续空行，
     # 而 ci.yml 会重生成本文件并比对 git 状态，两者需同时满足

@@ -21,15 +21,27 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -ldflags="-
 
 # ============ 运行阶段 ============
 FROM ${BASE_REGISTRY}/library/alpine:3.20 AS runtime
+ARG ALPINE_MIRROR=https://mirrors.aliyun.com/alpine
+ARG ALPINE_FALLBACK_MIRROR=https://dl-cdn.alpinelinux.org/alpine
 
 # brotli-libs 基座为 1.2.0-r1（CVE-2026-111497），Alpine 仓库已有修复版 1.2.1-r0；
 # libexpat 的豁免记的是 2.8.5-r0→2.9.0-r0，2026-11-02 新拉基座已随上游重建到
 # 2.9.0-r0，但 CI 可能复用旧层，故一并列入升级。docs/trivy-image-ignore.yaml 的
 # 豁免按 CVE 号全局生效，出货镜像仍须构建期自证修复（与已兜底的 8 个文件同口径）。
-RUN apk upgrade --no-cache libexpat brotli-libs busybox busybox-binsh ssl_client
-
-# 安装最小运行时依赖（ca-certificates 用于 HTTPS 调用大模型 API，curl 用于 healthcheck）。
-RUN apk add --no-cache ca-certificates tzdata curl
+# B-27：干净环境构建会卡在默认 dl-cdn 的 apk 下载；先尝试可覆盖的国内镜像，
+# 限时失败回退官方源，再失败才退出（同一镜像源只重写 repositories，不改包校验）。
+RUN set -eux; \
+    ok=0; \
+    v=$(cut -d. -f1,2 /etc/alpine-release); \
+    for m in "$ALPINE_MIRROR" "$ALPINE_FALLBACK_MIRROR"; do \
+        printf '%s/v%s/main\n%s/v%s/community\n' "$m" "$v" "$m" "$v" > /etc/apk/repositories; \
+        if timeout 120 apk upgrade --no-cache libexpat brotli-libs busybox busybox-binsh ssl_client \
+            && timeout 120 apk add --no-cache ca-certificates tzdata curl; then \
+            ok=1; break; \
+        fi; \
+        echo "apk via $m failed/timed out; trying fallback"; \
+    done; \
+    test "$ok" = 1
 
 # 创建非 root 用户。
 RUN addgroup -S app && adduser -S -G app app

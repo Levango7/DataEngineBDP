@@ -41,6 +41,7 @@ STATUS_YAML = REPO_ROOT / "STATUS.yaml"
 GENERATED_MD = REPO_ROOT / "docs" / "STATUS.generated.md"
 GENERATED_JSON = REPO_ROOT / "docs" / "status.json"
 CHARTS_DIR = REPO_ROOT / "design" / "deploy" / "charts"
+PRODUCTION_READINESS = REPO_ROOT / "docs" / "production-readiness.json"
 
 CRITERIA = ("c1_up", "c2_real_dep", "c3_down", "c4_recent_run")
 VALID_STATES = ("verified", "partial", "skeleton", "planned", "dormant")
@@ -167,6 +168,17 @@ def summarize(doc: dict) -> dict:
         for entry in comps.values()
         if entry.get("kind") == "service" and entry.get("state") != "planned"
     ]
+    production_ready: list[str] = []
+    if PRODUCTION_READINESS.is_file():
+        try:
+            pr_doc = json.loads(PRODUCTION_READINESS.read_text(encoding="utf-8"))
+            production_ready = sorted(
+                str(item.get("component"))
+                for item in (pr_doc.get("production_ready") or [])
+                if isinstance(item, dict) and item.get("component")
+            )
+        except (OSError, ValueError):
+            production_ready = []
     return {
         "as_of": str(as_of),
         "criteria_version": doc.get("criteria_version"),
@@ -180,6 +192,7 @@ def summarize(doc: dict) -> dict:
                 for state in ("verified", "partial", "skeleton", "dormant")
             },
         },
+        "production_ready": production_ready,
         "loc_total": sum(int(e.get("loc") or 0) for e in comps.values()),
         "verified_loc": sum(int(comps[n].get("loc") or 0) for n in by_state["verified"]),
     }
@@ -233,6 +246,12 @@ def render_markdown(doc: dict, summary: dict) -> str:
                 f"verified {kc['verified']} / partial {kc['partial']} / skeleton {kc['skeleton']} / "
                 f"dormant {kc['dormant']} / planned {kc['planned']}；验收定义见 COMPLETION-CRITERIA.md"
             )
+    ready = summary.get("production_ready") or []
+    lines.append(
+        f"- **生产就绪（PR-1，独立于 B0）**：{len(ready)} 个"
+        + (f"（{', '.join(ready)}）" if ready else "")
+        + "；B0 `verified` 是证据门槛，**不等于生产就绪**；定义与证据清单见 `docs/PRODUCTION-READINESS.md` / `docs/production-readiness.json`"
+    )
     lines.append("")
     for state in ("verified", "partial", "skeleton", "dormant", "planned"):
         names = summary["components"][state]
