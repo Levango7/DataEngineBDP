@@ -512,6 +512,9 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+        with:
+          # 维护模式 feat 归类检查需要比较 base..head 提交；默认 depth=1 拿不到范围。
+          fetch-depth: 0
 
       # 台账 #97①：Go 模块代理的 HTTP/2 流错误必须被认成传输类，否则一次抖动
       # 会被判成代码失败、不重试。自测不碰网络、不调 docker，成本可忽略。
@@ -1100,9 +1103,6 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
-        with:
-          # 维护模式 feat 归类检查需要比较 base..head 提交；默认 depth=1 拿不到范围。
-          fetch-depth: 0
       - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
         # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
         #   python3 scripts/ci-push-converge.py --self-test
