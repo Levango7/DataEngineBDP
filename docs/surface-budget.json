@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-28",
+  "description": "维护模式表面积预算（B-25）：各表面积只降不升；增长必须登记 surface_exceptions（含 ADR 文件、approved_max、expires、reason）。当前基线是存量盘点，不是许可新增。",
+  "surfaces": {
+    "status_components": 38,
+    "status_planned": 3,
+    "charts": 102,
+    "compose_services": 32,
+    "workflows": 19
+  },
+  "surface_exceptions": []
+}

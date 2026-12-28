@@ -857,6 +857,16 @@ jobs:
         # 且前台不再出现已废弃的三项自评百分比（带历史/归档/废弃标记的行视为历史说明并跳过）。
         run: python3 scripts/check-maturity-claims.py
 
+      - name: 维护模式边界（表面积预算 + feat 归类）
+        # B-25：表面积（STATUS 组件/planned、Chart、integration compose 服务、workflow 数）
+        # 相对 docs/surface-budget.json 只降不升；增长须有 docs ADR 例外。
+        # push/PR 还检查提交范围：conventional feat 必须带维护模式 §2.2 归类标记。
+        env:
+          MAINTENANCE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
+          MAINTENANCE_HEAD_SHA: ${{ github.sha }}
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+        run: python3 scripts/check-maintenance-boundary.py
+
       - name: 台账预算（阻塞项 ≤20、单项 ≤500 字符）
         # 原 docs/KNOWN-FAILURES.md 曾长到 1.34 MB / 772 行，单条登记上万字，
         # 使"今天卡在哪"不可读。B1 拆为 blocking.md（本门禁管）+ archive/（只读）。
@@ -1090,6 +1100,9 @@ jobs:
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
+        with:
+          # 维护模式 feat 归类检查需要比较 base..head 提交；默认 depth=1 拿不到范围。
+          fetch-depth: 0
       - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
         # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
         #   python3 scripts/ci-push-converge.py --self-test

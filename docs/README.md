@@ -11,6 +11,8 @@
 | 组件状态（权威、自动生成） | `STATUS.generated.md` | 数量/名单/kind/四判据/已验证范围/已知缺口；由 `scripts/gen-status.py` 生成 |
 | 完成判据 | `COMPLETION-CRITERIA.md` | B0 四条判据、kind 与 verified 边界；当前基线不在正文复制 |
 | 当前未决阻塞台账 | `ledger/blocking.md` | 仅当前未决项、Owner、可证伪出口、复核日期；DONE 即归档 |
+| 维护模式口径说明 | `维护模式口径说明.md` | 维护模式边界；§2.4 机器门禁（表面积预算 + feat 归类） |
+| 表面积预算基线 | `surface-budget.json` | B-25 冻结的五项表面积计数；只降不升，增长需 ADR 例外 |
 | 部署指南 | `deployment-guide.md` | SKE 集群拉起、Helm Chart 部署、四环境 Profile 配置、多租户配置、故障排查 |
 | 开发指南 | `development-guide.md` | 环境要求、构建命令、测试命令、代码规范、调试技巧、Docker 本地构建 |
 | 变更日志 | `../CHANGELOG.md` | 版本变更记录（Keep a Changelog 格式） |
