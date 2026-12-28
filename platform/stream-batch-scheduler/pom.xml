@@ -47,6 +47,14 @@
                 <artifactId>antlr4-runtime</artifactId>
                 <version>${antlr4.version}</version>
             </dependency>
+            <!-- 覆盖 Spark 4.3.0 传递的 xmlschema-core 2.3.1：
+                 CVE-2026-102495/102496/102497（CVSS 7.5，恶意 schema 深度嵌套致栈溢出 DoS）
+                 官方修复版 2.3.3（2.3.x 补丁线内，API 兼容），dependency-check 判据要求 ≥2.3.3 -->
+            <dependency>
+                <groupId>org.apache.ws.xmlschema</groupId>
+                <artifactId>xmlschema-core</artifactId>
+                <version>2.3.3</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
