@@ -80,10 +80,11 @@
       → 两条 CPE 误配。
     -->
     <suppress>
-        <notes><![CDATA[CPE 误报：CVE-2024-52338 是 Apache Arrow R package；CVE-2026-111497 是 Google Brotli。都与 Java org.apache.arrow 无关。]]></notes>
+        <notes><![CDATA[CPE 误报：CVE-2024-52338 是 Apache Arrow R package；CVE-2026-111497 是 Google Brotli；CVE-2026-25087（2026-12-28 升 Spark 4.3.0 后命中 arrow-memory-core 19.0.0）是 Apache Arrow C++ 的 Use-After-Free——NVD 范围 Arrow C++ 15.0.0–23.0.0（fix 23.0.1），触发面为 C++ 读 IPC file（pre-buffering + variadic buffers），Java 工件 arrow-memory-core 不含 C++ 代码路径。三案都与 Java org.apache.arrow 无关。]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.apache\.arrow/.*$</packageUrl>
         <cve>CVE-2024-52338</cve>
         <cve>CVE-2026-111497</cve>
+        <cve>CVE-2026-25087</cve>
     </suppress>
     <!-- 2026-12-19：stream-batch-scheduler 的 8 条剩余命中（shaded jar 内元数据 / 无修复版 / 设计缺陷）。 -->
     <suppress>
@@ -120,14 +121,9 @@
         <cve>CVE-2026-10050</cve>
     </suppress>
     <suppress>
-        <notes><![CDATA[CVE-2018-17190：NVD 标「all versions of Apache Spark」的 standalone master 设计缺陷，所有版本均无修复版。本仓用 Spark Standalone（docker 内网 spark://…:7077），无补丁可打；属已接受的残留风险，待 Spark 侧 ACL/网络隔离或升级到官方修复策略。]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.spark/spark-(core|sql)_2\.12@3\.5\.9$</packageUrl>
+        <notes><![CDATA[CVE-2018-17190：NVD 标「all versions of Apache Spark」的 standalone master 设计缺陷，所有版本均无修复版（含 4.3.0，2026-12-28 升级后同样命中）。本仓用 Spark Standalone（docker 内网 spark://…:7077），无补丁可打；属已接受的残留风险，待 Spark 侧 ACL/网络隔离或升级到官方修复策略。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.spark/spark-(core|sql)_(2\.12|2\.13)@(3\.5\.9|4\.3\.0)$</packageUrl>
         <cve>CVE-2018-17190</cve>
-    </suppress>
-    <suppress>
-        <notes><![CDATA[shade 在 spark-network-common_2.12-3.5.9.jar 内的 guava 14.0.1（内嵌 pom 元数据）；无法单独升级。真实 classpath 的 guava 是 33.7.2-jre。]]></notes>
-        <packageUrl regex="true">^pkg:maven/com\.google\.guava/guava@14\.0\.1$</packageUrl>
-        <cve>CVE-2023-2976</cve>
     </suppress>
     <suppress>
         <notes><![CDATA[metadata-collector：hadoop-yarn-client 传递的 jetty websocket 9.4.58 是 9.4 线 Maven Central 最新；CVE-2026-2332 需 9.4.60、CVE-2026-10050 需 9.4.63（未发布）；CVE-2026-5795 NVD 对 9.4 全版本无修复。无法在 9.4 API 内修，待 Jetty 9.4 后续发布或换 hadoop-yarn-client。]]></notes>
@@ -159,8 +155,8 @@
         <cve>CVE-2026-56741</cve>
     </suppress>
     <suppress>
-        <notes><![CDATA[stream-batch-scheduler 全部 Spark 3.5.9 工件（core/sql/sql-api/tags…）→ CVE-2018-17190：NVD 标 all versions 的 standalone master 设计缺陷，无修复版；本仓用 docker 内网 spark://…:7077，残留风险已接受。]]></notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.spark/[^/]+@3\.5\.9$</packageUrl>
+        <notes><![CDATA[stream-batch-scheduler 全部 Spark 3.5.9/4.3.0 工件（core/sql/sql-api/tags…）→ CVE-2018-17190：NVD 标 all versions 的 standalone master 设计缺陷，无修复版；本仓用 docker 内网 spark://…:7077，残留风险已接受。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.spark/[^/]+@(3\.5\.9|4\.3\.0)$</packageUrl>
         <cve>CVE-2018-17190</cve>
     </suppress>
     <!-- 2026-12-19 续 2：jetty（hadoop-client-runtime/spark-core 里 shade 的整套 9.4.57/9.4.58 工件，如 jetty-http/jetty-xml/jetty-io/jetty-util…）
@@ -247,5 +243,12 @@
         <notes><![CDATA[RetireJS：swagger-ui webjar 5.32.14 内嵌 DOMPurify 3.4.13 → 已升 webjar 5.36.0 → DOMPurify 3.4.17（修 116803/116804）。CVE-2026-144292 需 DOMPurify 3.5.0，但 swagger-ui 最新 5.36.0 仍带 3.4.17（无修复版可升）；且 prod profile 已关 springdoc.api-docs/swagger-ui 端点（application-prod.yml），dev 才可达。]]></notes>
         <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
         <cve>CVE-2026-144292</cve>
+    </suppress>
+    <!-- 2026-12-28：stream-batch-scheduler Spark 3.5.9→4.3.0 升级后新露出的 shaded Jetty 12（#1034）。 -->
+    <suppress>
+        <notes><![CDATA[shade 在 spark-core_2.13-4.3.0.jar 内的整套 Jetty 12.1.8 工件（jetty-server/http/io/security/session/util/client、ee10-*、compression-* 共 14 件，内嵌 META-INF/maven pom 元数据；repackage 后无法单独升级）。CVE-2026-10050(8.7)=Digest 认证 ISO-8859-1 口令编码、CVE-2026-10051(7.5)=HTTP/1.1 trailers 跨请求复用：官方修复版 12.1.10 已发布，但 Spark 4.3.0 未采用且无 4.3.1（2026-12-28 Maven Central 实证 latest=4.3.0）⇒ 上游阻塞，待 Spark 后续补丁版本跟进后删除本条。运行面：docker 内网 Spark UI/REST，Digest auth 未启用、无跨租户 trailers 场景。]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.eclipse\.jetty(\.[a-z0-9]+)?/[^/]+@12\.1\.8$</packageUrl>
+        <cve>CVE-2026-10050</cve>
+        <cve>CVE-2026-10051</cve>
     </suppress>
 </suppressions>
