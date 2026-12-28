@@ -60,11 +60,14 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
-        <!-- Springdoc OpenAPI：生成 /v3/api-docs 与 /swagger-ui.html（OpenAPI 3 规范 + Swagger UI） -->
-        <!-- 兼容性：springdoc 3.x 支持 Spring Boot 4.x（3.1.0 匹配 Boot 4.1.x） -->
+        <!-- Springdoc OpenAPI：生成 /v3/api-docs（OpenAPI 3 规范）。
+             #1037：用 API-only starter 替代 webmvc-ui starter——后者携带的
+             swagger-ui webjar 内嵌 DOMPurify 3.4.17（CVE-2026-144292，上游无修复版）。
+             本仓生产 profile 早已关闭 swagger 端点，浏览器 UI 无消费方，
+             直接移除 webjar 比豁免更彻底；/swagger-ui.html 落到 404。 -->
         <dependency>
             <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
             <version>3.1.1</version>
         </dependency>
         <!-- Spring AOP：提供 @Aspect/@Around 切面支持，用于字段级加解密与审计日志切面 -->
