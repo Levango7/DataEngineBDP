@@ -24,6 +24,7 @@
 - **服务就绪度（仅 kind=service 的 components，不含 planned；在册 31 个）**：verified 13 / partial 14 / skeleton 4 / dormant 0
 - **非服务类型 `library`（不计入服务就绪度）**：verified 0 / partial 6 / skeleton 0 / dormant 0 / planned 0；验收定义见 COMPLETION-CRITERIA.md
 - **非服务类型 `template`（不计入服务就绪度）**：verified 0 / partial 0 / skeleton 1 / dormant 0 / planned 1；验收定义见 COMPLETION-CRITERIA.md
+- **生产就绪（PR-1，独立于 B0）**：0 个；B0 `verified` 是证据门槛，**不等于生产就绪**；定义与证据清单见 `docs/PRODUCTION-READINESS.md` / `docs/production-readiness.json`
 
 ## verified（13）
 

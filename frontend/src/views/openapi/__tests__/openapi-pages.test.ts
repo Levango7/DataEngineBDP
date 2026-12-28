@@ -10,7 +10,7 @@
  *  4. 文本全部来自 i18n，渲染结果里不许出现裸 key。
  *
  * 注：src/test-setup.ts 的 ElTableColumn stub 不渲染 scoped slot，所以行内按钮点不到；
- * 行级动作直接调页面暴露的函数（与 karmada-views.test.ts 同一口径）。
+ * 行级动作直接调页面暴露的函数（与其余页面视图测试同一口径）。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
