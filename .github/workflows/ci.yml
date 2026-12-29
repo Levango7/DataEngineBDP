@@ -641,8 +641,9 @@ jobs:
       # 该判据决定「同一 SHA 的聚合是否要盖章/跳过/继续等」⇒ 误判会放大盖章面
       # （实测同一 SHA 上聚合器跑过 10 次）⇒ 必须有离线自测把判据钉死。
       # 自测覆盖：四前置全 completed 只盖 1 条 / 只完成 1 个前置是 neutral 不是 failure /
-      # 预算耗尽仍不是红 / cancelled 按既有口径判红 / 同指纹去重 / 结论变化后允许重盖 /
-      # quality-gate.yml 接线断言。不碰网络，成本可忽略。
+      # 预算耗尽 verdict 仍不是 failure（但盖章按 GitHub required 语义落 failure 阻断——
+      # neutral 也算 required 通过，见 quality-gate.yml 接线断言）/ cancelled 按既有口径
+      # 判红 / 同指纹去重 / 结论变化后允许重盖 / quality-gate.yml 接线断言。不碰网络。
       - name: 自测 Quality Gate 聚合收敛判据（quality-gate-aggregate）
         run: python3 scripts/quality-gate-aggregate.py --self-test
 

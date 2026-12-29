@@ -479,6 +479,18 @@ def workflow_contract_checks(workflow_path: str) -> List[Tuple[str, bool, str]]:
     checks.append(("并发组按 head_sha 收敛",
                    "quality-gate-${{ github.event.workflow_run.head_sha" in text,
                    "concurrency.group"))
+
+    # ⑧ required 语义：GitHub 把 conclusion=neutral 也算「通过」⇒ 盖章只允许 success 落
+    #    success，其余（neutral / failure）一律落 failure；阻断步覆盖全部非 success
+    #    （2026-12-29 其他线治理复审指出：原 conclusion: overall 会让 neutral 绕过 required）
+    checks.append(("盖章结论映射：仅 overall=success 落 success，其余落 failure",
+                   "overall === 'success' ? 'success' : 'failure'" in text
+                   and "conclusion: overall" not in text,
+                   "check-run conclusion 映射"))
+    checks.append(("阻断步骤覆盖全部非 success（含 neutral）",
+                   "steps.verdict.outputs.overall != 'success'" in text
+                   and "overall == 'failure'" not in text,
+                   "阻断条件"))
     return checks
 
 
