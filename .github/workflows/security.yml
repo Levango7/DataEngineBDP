@@ -917,8 +917,10 @@ jobs:
             while IFS= read -r from_line; do
               # 跳过空行和注释
               [ -z "$from_line" ] && continue
-              # 提取镜像名（去掉 FROM 关键字和 AS alias）
-              base_image=$(echo "$from_line" | sed -E 's/^FROM[[:space:]]+//I; s/[[:space:]]+AS[[:space:]].*//I' | tr -d '[:space:]')
+              # 提取镜像名（去掉 FROM 关键字、前置选项（如 --platform=$BUILDPLATFORM）和 AS alias）。
+              # B-28：catalog 改用 FROM --platform=${BUILDPLATFORM} 后，旧解析会把
+              # "--platform=..." 拼进镜像名 ⇒ trivy 拉取失败被记为扫描未执行 ⇒ 阻断 CI。
+              base_image=$(echo "$from_line" | sed -E 's/^FROM[[:space:]]+//I; s/^(--[^[:space:]]+[[:space:]]+)+//I; s/[[:space:]]+AS[[:space:]].*//I' | tr -d '[:space:]')
               # 把构建期占位宿主展开成真实可选宿主（否则 trivy 直接 FATAL，见上面的取证注记）
               case "$base_image" in
                 *'${BASE_REGISTRY}'*)

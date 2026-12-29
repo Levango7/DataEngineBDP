@@ -11,8 +11,14 @@ ARG DEBIAN_MIRROR=https://mirrors.aliyun.com/debian
 ARG DEBIAN_SECURITY_MIRROR=https://mirrors.aliyun.com/debian-security
 ARG DEBIAN_FALLBACK_MIRROR=http://deb.debian.org/debian
 ARG DEBIAN_FALLBACK_SECURITY_MIRROR=http://deb.debian.org/debian-security
-ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
-ARG PIP_FALLBACK_INDEX_URL=https://pypi.org/simple
+# B-31：2026-12-29 PR #1075 的 Docker Build Verify 中，阿里云 PyPI 主源降到
+# ~160–290 kB/s，evaluation 依赖安装耗尽了 build-retry 的 600s/attempt 全程预算被
+# 强杀；原先 timeout 600 与外层预算相等，第一源慢时兜底源根本没机会执行。
+# 改为 pypi.org 官方源优先（同轮 spark-cluster 从 pypi.org 拉 450MB 仅 ~23s），
+# 每源限时 150s（两源合计 300s，在 600s 外层预算内留足 apt 时间），失败/超时自动回退
+# 阿里云 PyPI 镜像；两个源仍可用构建参数覆盖。
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ARG PIP_FALLBACK_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
 
 # 设置工作目录
 WORKDIR /app
@@ -48,7 +54,7 @@ RUN set -eux; \
 COPY requirements.txt ./
 RUN set -eux; \
     for idx in "$PIP_INDEX_URL" "$PIP_FALLBACK_INDEX_URL"; do \
-        if timeout 600 pip install --no-cache-dir --index-url "$idx" --default-timeout=60 -r requirements.txt; then \
+        if timeout 150 pip install --no-cache-dir --index-url "$idx" --default-timeout=60 -r requirements.txt; then \
             exit 0; \
         fi; \
         echo "pip via ${idx} failed/timed out; trying fallback"; \

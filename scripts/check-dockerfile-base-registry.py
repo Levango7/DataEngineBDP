@@ -121,7 +121,9 @@ def check_file(root, rel):
     bad = []
 
     for i, ln in enumerate(lines, 1):
-        m = re.match(r'\s*FROM\s+(\S+)', ln)
+        # B-28：允许 FROM --platform=<...> <image>（BuildKit 原生交叉编译必须）；
+        # 平台参数不属于镜像引用，不能当成 Docker Hub 直连。
+        m = re.match(r'\s*FROM\s+(?:--platform=\S+\s+)?(\S+)', ln)
         if not m:
             continue
         ref = m.group(1)
@@ -152,7 +154,7 @@ def check_file(root, rel):
 
     # R4 白名单有效性：文件里出现的外部宿主/本地产物，必须能在白名单里找到
     for ln in lines:
-        m = re.match(r'\s*FROM\s+(\S+)', ln)
+        m = re.match(r'\s*FROM\s+(?:--platform=\S+\s+)?(\S+)', ln)
         if not m:
             continue
         ref = m.group(1)
@@ -174,7 +176,7 @@ def used_exceptions(root, files):
     hits = set()
     for rel in files:
         txt = io.open(os.path.join(root, rel), encoding='utf-8', errors='replace').read()
-        for m in re.finditer(r'^FROM\s+(\S+)', txt, re.M):
+        for m in re.finditer(r'^FROM\s+(?:--platform=\S+\s+)?(\S+)', txt, re.M):
             ref = m.group(1)
             for p in EXTERNAL_HOST_PREFIXES:
                 if ref.startswith(p):
@@ -400,7 +402,7 @@ def run():
         print('::error::扫描失效：没扫到任何含 docker build 的 shell 脚本（R7 脚本半边失明，不放行）')
         return 2
     n_sw = sum(1 for rel in files
-               for m in re.finditer(r'^FROM\s+\$\{?BASE_REGISTRY\}?/\S+',
+               for m in re.finditer(r'^FROM\s+(?:--platform=\S+\s+)?\$\{?BASE_REGISTRY\}?/\S+',
                                     io.open(os.path.join(root, rel), encoding='utf-8',
                                             errors='replace').read(), re.M))
     print('check-dockerfile-base-registry.py 目标仓库：%s' % root)
@@ -441,6 +443,10 @@ def self_test():
         put('good/Dockerfile', 'ARG BASE_REGISTRY=docker.m.daocloud.io\n'
                                'FROM ${BASE_REGISTRY}/library/golang:1.26-alpine AS builder\n'
                                'FROM ${BASE_REGISTRY}/library/alpine:3.19 AS runtime\n')
+        put('platform/Dockerfile', 'ARG BASE_REGISTRY=docker.m.daocloud.io\n'
+                                   'ARG BUILDPLATFORM=linux/amd64\n'
+                                   'FROM --platform=${BUILDPLATFORM} ${BASE_REGISTRY}/library/golang:1.26-alpine AS builder\n'
+                                   'FROM ${BASE_REGISTRY}/library/alpine:3.20 AS runtime\n')
         put('r1/Dockerfile', 'FROM docker.m.daocloud.io/library/maven:3.9-eclipse-temurin-17 AS b\n'
                              'FROM ${BASE_REGISTRY}/library/eclipse-temurin:17-jre\n')
         put('r2-late/Dockerfile', 'FROM ${BASE_REGISTRY}/library/python:3.11-slim\n'
@@ -515,6 +521,8 @@ def self_test():
         for name, pair in [('R2 正例不误报', ('good', 'R2')),
                            ('R3 正例不误报', ('good', 'R3')),
                            ('R6 走 ${BASE_REGISTRY} 的正例不误报', ('good', 'R6')),
+                           ('R2 FROM --platform 正例不误报', ('platform', 'R2')),
+                           ('R6 FROM --platform 正例不误报', ('platform', 'R6')),
                            ('外部宿主 gcr.io 不误报', ('ext', 'R6')),
                            ('scratch 内置基座不误报', ('nopull', 'R6')),
                            ('本地构建产物不误报', ('localart', 'R6'))]:
@@ -538,8 +546,8 @@ def self_test():
               % ('PASS' if cnt_ok else 'FAIL', c_blocks, c_files))
         ok = ok and cnt_ok
         n = len(dockerfiles(tmp))
-        print('  [%s] 合成夹具真的被扫到（%d 个 Dockerfile，期望 11）' % ('PASS' if n == 11 else 'FAIL', n))
-        ok = ok and n == 11
+        print('  [%s] 合成夹具真的被扫到（%d 个 Dockerfile，期望 12）' % ('PASS' if n == 12 else 'FAIL', n))
+        ok = ok and n == 12
         # R7/R8：工作流侧
         w_findings, w_legs, w_files, _we, w_nc, w_cused = check_workflows(tmp)
         wset = {(rel.split('/')[-1], rule) for rel, rule, _m in w_findings}

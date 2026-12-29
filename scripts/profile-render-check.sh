@@ -12,6 +12,17 @@ cd "$(dirname "$0")/.." || exit 1
 UMBRELLA=design/deploy/charts/dataenginebdp-umbrella
 LOCAL_VALUES=deploy/local/values-local-core.yaml
 
+# B-29：kubeconform 曾对每个 Chart 独立下载同一批 schema，105 个 Chart 产生几百次
+# raw.githubusercontent.com 请求；网络抖动时随机几个 Chart 被误报 “Schema 校验失败”。
+# 改为本 job 内共享缓存 + 允许覆盖 schema 源（默认仍为 kubeconform 官方源）。
+KUBECONFORM_CACHE="${KUBECONFORM_CACHE:-/tmp/kubeconform-cache}"
+KUBECONFORM_SCHEMA_LOCATION="${KUBECONFORM_SCHEMA_LOCATION:-default}"
+mkdir -p "$KUBECONFORM_CACHE"
+kubeconform_args=(-strict -ignore-missing-schemas -kubernetes-version 1.29.0 -cache "$KUBECONFORM_CACHE" -summary)
+if [[ "$KUBECONFORM_SCHEMA_LOCATION" != "default" ]]; then
+  kubeconform_args+=(-schema-location "$KUBECONFORM_SCHEMA_LOCATION")
+fi
+
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 fail() { echo "FAIL: $*"; exit 1; }
 pass() { echo "PASS: $*"; }
@@ -35,7 +46,9 @@ for env in xinchuang onprem publiccloud privatecloud; do
   if ! helm template test-core "$UMBRELLA" -n smoke -f "$LOCAL_VALUES" --set "global.env=$env" > /tmp/render.yaml 2> /tmp/render-err.txt; then
     fail "渲染失败 ($env): $(cat /tmp/render-err.txt)"
   fi
-  kubeconform -strict -ignore-missing-schemas -kubernetes-version 1.29.0 -summary /tmp/render.yaml >/dev/null 2>&1 || fail "Schema 校验失败 ($env)"
+  if ! kubeconform "${kubeconform_args[@]}" /tmp/render.yaml > /tmp/kubeconform-out.txt 2>&1; then
+    fail "Schema 校验失败 ($env): $(tail -3 /tmp/kubeconform-out.txt | tr '\n' ' ')"
+  fi
   # 占位符检查（只查渲染产物）
   if grep -q "REPLACE_WITH_\|CHANGE_ME_\|your-\|<.*>" /tmp/render.yaml; then
     fail "发现占位符 ($env): $(grep -E "REPLACE_WITH_|CHANGE_ME_|your-|<.*>" /tmp/render.yaml | head -1)"
@@ -65,7 +78,12 @@ for cf in $(find design/deploy/charts platform/industry-templates/charts -name C
     fail_count=$((fail_count+1))
     continue
   fi
-  kubeconform -strict -ignore-missing-schemas -kubernetes-version 1.29.0 -summary /tmp/render.yaml >/dev/null 2>&1 || { log "FAIL: $name Schema 校验失败"; fail_count=$((fail_count+1)); continue; }
+  if ! kubeconform "${kubeconform_args[@]}" /tmp/render.yaml > /tmp/kubeconform-out.txt 2>&1; then
+    log "FAIL: $name Schema 校验失败"
+    tail -3 /tmp/kubeconform-out.txt | sed 's/^/    /' || true
+    fail_count=$((fail_count+1))
+    continue
+  fi
 done
 (( fail_count == 0 )) || fail "共 $fail_count 个 Chart 失败"
 pass "全量 Chart 矩阵通过"
