@@ -442,6 +442,13 @@ RUN set -eux; \
 #      SIGKILL 的那一段（余量 165s）。
 #      该算术由 scripts/test-pyspark-install-budget.sh 断言钉死（上限调大即转红）。
 # 上限可用 --build-arg PYSPARK_INSTALL_TIMEOUT_SECONDS=... 覆盖。
+# 2026-12-29（B-30）：PR #1075 的 Docker Build Verify 中 pypi.org 下载
+# pyspark-4.2.1.tar.gz（450.0MB）在 300s 内未完成；同一轮其它镜像从 pypi.org
+# 拉 455.9MB 仅 2.3s，属于取数面瞬时异常而非镜像内容问题。总预算 300s 保持不变，
+# 改为：pypi.org 官方源最多尝试两次（每次不超过预算一半减 5s，超时即换新连接），
+# 两次都失败且预算仍充足时再用阿里云 PyPI 镜像兜底（可用剩余预算）；源可构建参数覆盖。
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ARG PIP_FALLBACK_INDEX_URL=https://mirrors.aliyun.com/pypi/simple
 ARG PYSPARK_INSTALL_TIMEOUT_SECONDS=300
 RUN set -eux; \
     PYSPARK_VER="$(cat /opt/spark/.version)"; \
@@ -452,8 +459,11 @@ RUN set -eux; \
         PYSPARK_TIMEOUT_CMD=""; \
         echo ">>> [warn] 基座无 timeout 命令 ⇒ 本段不设墙钟上限（退化执行）"; \
     fi; \
+    PYSPARK_SOURCE_TIMEOUT=$(( PYSPARK_INSTALL_TIMEOUT_SECONDS / 2 - 5 )); \
+    if [ "${PYSPARK_SOURCE_TIMEOUT}" -lt 10 ]; then PYSPARK_SOURCE_TIMEOUT=10; fi; \
+    PYSPARK_INSTALL_CMD='python3 -m pip install --break-system-packages --index-url "$1" --default-timeout=60 --retries 1 "pyspark==$2" || pip3 install --break-system-packages --index-url "$1" --default-timeout=60 --retries 1 "pyspark==$2"'; \
     PYSPARK_START_TS="$(date +%s)"; \
-    ${PYSPARK_TIMEOUT_CMD:+${PYSPARK_TIMEOUT_CMD}} sh -c 'python3 -m pip install --break-system-packages "pyspark==$1" || pip3 install --break-system-packages "pyspark==$1"' _ "${PYSPARK_VER}" || { \
+    ${PYSPARK_TIMEOUT_CMD:+${PYSPARK_TIMEOUT_CMD}} sh -c 'rc=0; attempt=0; for idx in "$1" "$1" "$2"; do attempt=$((attempt + 1)); elapsed=$(( $(date +%s) - $6 )); left=$(( $7 - elapsed - 5 )); if [ "$left" -le 10 ]; then echo ">>> 预算余 ${left}s 不足 10s，跳过 pip 源 ${idx}"; break; fi; if [ "$attempt" -le 2 ]; then cap="$4"; else cap="$left"; fi; if [ "$left" -lt "$cap" ]; then cap="$left"; fi; echo ">>> pip 源：${idx}（第 ${attempt} 次尝试，本源墙钟上限 ${cap}s，预算余 ${left}s）"; timeout "$cap" sh -c "$5" _ "$idx" "$3"; rc=$?; if [ "$rc" -eq 0 ]; then echo ">>> pip 源 ${idx} 安装成功"; exit 0; fi; echo ">>> pip 源 ${idx} 安装失败（退出码 ${rc}），尝试下一个源"; done; exit "$rc"' _ "${PIP_INDEX_URL:-https://pypi.org/simple}" "${PIP_FALLBACK_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple}" "${PYSPARK_VER}" "${PYSPARK_SOURCE_TIMEOUT}" "${PYSPARK_INSTALL_CMD}" "${PYSPARK_START_TS}" "${PYSPARK_INSTALL_TIMEOUT_SECONDS}" || { \
         rc=$?; \
         elapsed=$(( $(date +%s) - PYSPARK_START_TS )); \
         if [ "${rc}" -eq 124 ] || [ "${rc}" -eq 137 ]; then \

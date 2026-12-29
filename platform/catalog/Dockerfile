@@ -2,9 +2,15 @@
 
 # 基础镜像仓库 ARG，便于在内网/国内切换镜像源
 ARG BASE_REGISTRY=docker.m.daocloud.io
+# BuildKit 自动提供 BUILDPLATFORM；默认值只用于没有 buildx 的 legacy local builder（只能本机平台）。
+ARG BUILDPLATFORM=linux/amd64
 
 # ============ 构建阶段 ============
-FROM ${BASE_REGISTRY}/library/golang:1.26-alpine AS builder
+# B-28：多架构构建时 arm64 builder 在 QEMU 下执行 go mod download 会超过 600s 挂起
+# （amd64 builder 仅 ~60s）。Go 构建在 CGO_ENABLED=0 下无需目标平台模拟：在
+# host amd64 的原生 golang 里交叉编译到 TARGETOS/TARGETARCH，runtime 仍是目标平台。
+FROM --platform=${BUILDPLATFORM} ${BASE_REGISTRY}/library/golang:1.26-alpine AS builder
+ARG TARGETOS
 ARG TARGETARCH
 
 WORKDIR /build
@@ -21,7 +27,7 @@ COPY . .
 RUN go mod download
 
 # 静态编译，禁用 cgo 以适配 alpine 运行时。
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/catalog .
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/catalog .
 
 # ============ 运行阶段 ============
 FROM ${BASE_REGISTRY}/library/alpine:3.20 AS runtime
