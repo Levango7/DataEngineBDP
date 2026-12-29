@@ -124,19 +124,12 @@
 
         <!-- ===================== Spark 客户端（批读固定 snapshot，provided 由集群提供） ===================== -->
         <!-- 注：代码通过构建 spark-submit 命令行实现提交，不直接引用 Spark SDK 类。
-             部署到集群时由 Spark 运行时提供依赖。 -->
-        <dependency>
-            <groupId>org.apache.spark</groupId>
-            <artifactId>spark-core_2.13</artifactId>
-            <version>${spark.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.apache.spark</groupId>
-            <artifactId>spark-sql_2.13</artifactId>
-            <version>${spark.version}</version>
-            <scope>provided</scope>
-        </dependency>
+             部署到集群时由 Spark 运行时提供依赖。
+             #1033/#1035：本模块唯一编译面 = org.apache.spark.launcher.SparkLauncher
+             （spark-launcher_2.13 工件，仅传递 spark-tags），故只保留 spark-launcher；
+             spark-core / spark-sql 从未被代码引用，却经其传递拖入
+             hadoop-client-runtime 3.4.2（shade 旧 jackson/jetty/jline，#1033）与
+             spark-core/sql 本体（CVE-2018-17190，#1035）→ 2026-12-29 移除两依赖。 -->
         <dependency>
             <groupId>org.apache.spark</groupId>
             <artifactId>spark-launcher_2.13</artifactId>
