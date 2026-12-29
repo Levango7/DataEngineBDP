@@ -1,4 +1,4 @@
-﻿# ============================================================================
+# ============================================================================
 # flink · prod 环境 values
 # 策略：3副本 · 资源充足 · rocksdb+incremental · checkpoint 60s · PVC+HPA
 # ============================================================================
@@ -40,3 +40,15 @@ persistence:
   enabled: true
   storageClass: "sq-fast-ssd"
   size: 100Gi
+
+# ---- PDB + 软拓扑分散（2026-12-29 补齐：多副本具备可中断预算与跨节点倾向）----
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: flink
