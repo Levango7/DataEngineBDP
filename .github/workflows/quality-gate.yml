@@ -8,7 +8,12 @@
 #      该 commit 上仍有前置未完成时记 neutral——不允许在证据不全时自称 success
 #   3. 判定逻辑收敛到 scripts/quality-gate-verdict.py（单一事实来源，可本地自测）：
 #      失败/超时 → failure；取消（未出结论）→ 单列一档并仍阻断，处置是重跑而不是改代码；
-#      取数异常/未知结论 → neutral（不冒充通过）；评估对象已被后续提交取代 → 结论作废
+#      取数异常/未知结论 → neutral（不冒充通过）；评估对象已被后续提交取代 → 结论作废。
+#      ⚠️ 2026-12-29（其他线治理复审指出）：GitHub 把 required check 的 conclusion=neutral
+#      也算「通过」（successful / skipped / neutral 均满足 required）⇒ verdict 的 neutral
+#      若原样落成 check-run 的 conclusion=neutral，required 门禁会被绕过。故「设置 GitHub
+#      Status Check」步骤只在 overall=success 时落 success，其余一律落 failure（真正阻断）；
+#      title/summary 仍用 Inconclusive / Failed 文案区分「未完成」与「确证失败」。
 #   4. 本检查已在 main 的 required 名单内（9 项之一，2026-10-29 加入），
 #      且是 Security / CodeQL / SonarQube 的唯一必需代理——它失败即阻断合并
 #   5. 报告写入 Job Summary + 创建 Check Run
@@ -19,7 +24,7 @@
 #   实测同一 SHA 上聚合器跑过 10 次（success 4 / failure 3 / cancelled 2）。
 #   治法（三件套，判据全部收敛到 scripts/quality-gate-aggregate.py，可本地自测）：
 #     ① 有界等待：启动后等四个前置在本 SHA 上「不会再变化」（completed / 确认不存在）；
-#        预算内等不到就盖 neutral（Inconclusive＝继续等，**不是红**）。
+#        预算内等不到就盖 neutral（Inconclusive；盖章按 required 语义落 failure＝阻断，等前置齐了再更新）。
 #     ② 状态指纹：四个前置的 (name, status, conclusion) 归一化后取哈希 ⇒ 同一 SHA 上
 #        「四前置依次完成 / 定时重跑 / 手工重跑」算出同一指纹。
 #     ③ 去重闸：盖章前查该 SHA 上已有的 `Quality Gate` check-run（filter=all），
@@ -91,7 +96,7 @@ jobs:
         #      并构造评估上下文（陈旧隔离口径与原实现一致）。
         #   ② 有界等待：四个前置全部「不会再变化」（completed / 确认不存在）才算 settled；
         #      预算（QUALITY_GATE_WAIT_MINUTES，默认 30 分钟）内等不到 ⇒ 不盖终态结论，
-        #      改盖 neutral（Inconclusive＝继续等，**不是红**）。
+        #      改盖 neutral（Inconclusive；盖章按 required 语义落 failure＝阻断，等前置齐了再更新）。
         #   ③ 去重闸：查该 SHA 上已有的 `Quality Gate` check-run（filter=all），
         #      同指纹（qg-fp:<状态哈希>）⇒ action=skip（不重复盖章）；
         #      无同指纹 ⇒ action=stamp。
@@ -234,13 +239,18 @@ jobs:
             // 创建 Check Run（在对应 commit 上设置状态）
             // external_id 写状态指纹 ⇒ 后续同指纹触发可据此去重（判据见
             // scripts/quality-gate-aggregate.py）；summary 里也留同样的指纹串作兜底。
+            // 2026-12-29：GitHub 把 required check 的 conclusion=neutral 也算「通过」
+            // （successful / skipped / neutral 均满足 required）⇒ verdict 的 neutral
+            // （未完成 / 取数异常 / 结论作废）若原样落成 neutral 会被当成放行。
+            // 故除 success 外一律落 failure 以真正阻断；文案仍区分 Inconclusive 与 Failed。
+            const conclusion = overall === 'success' ? 'success' : 'failure';
             const { data: check } = await github.rest.checks.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
               name: 'Quality Gate',
               head_sha: context.payload.workflow_run?.head_sha || context.sha,
               status: 'completed',
-              conclusion: overall,
+              conclusion,
               external_id: dedupKey,
               output: {
                 title: overall === 'success' ? 'Quality Gate Passed'
@@ -257,8 +267,8 @@ jobs:
 
             core.info(`Check Run 创建成功: ${check.html_url}`);
 
-      - name: 阻断 CI（如有工作流失败）
-        if: steps.verdict.outputs.overall == 'failure'
+      - name: 阻断 CI（未通过或证据不全；neutral 同样阻断）
+        if: steps.verdict.outputs.overall != 'success'
         run: |
           echo "::error::Quality Gate 失败：${{ steps.verdict.outputs.fail_count }} 个前置工作流未通过"
           echo "请查看上方报告定位失败的工作流，修复后重新触发"
