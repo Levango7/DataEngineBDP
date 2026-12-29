@@ -32,7 +32,7 @@ export ARGOCD_USER="admin"
 
 ```
 design/deploy/
-├── charts/                          # 100 个 Helm Chart
+├── charts/                          # 102 个 Helm Chart
 │   ├── encaps-layer/
 │   │   ├── Chart.yaml
 │   │   ├── values.yaml              # Chart 默认 values（骨架级）

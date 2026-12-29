@@ -9,7 +9,7 @@
 > ① **Python 模块计数区分两个口径**：CI 覆盖率门禁实际覆盖 **9 个 `platform/` 运行组件**
 > （asset-exchange / batch-pipeline / business-portal / chunker / industry-templates /
 > ml-platform / nl2sql / open-api-catalog / operations-api，门禁发现逻辑为 `find platform …`，
-> 阈值 ≥55%，batch-pipeline 由独立 job `batch-pipeline-test` 同阈值专跑）；
+> 阈值 ≥65%（2026-12-18 起 `coverage-gate.sh` `PYTHON_MIN_COVERAGE=65`），batch-pipeline 由独立 job `batch-pipeline-test` 同阈值专跑）；
 > 另 **3 个模块（knowledge-engine / llmops / llm-gateway·evaluation）
 > 已迁至 `design/planned/b2c/` 骨架**，**不在覆盖门禁范围内**。
 > ② §2.3 Python 表更新为 9 个门禁内模块的实测覆盖率（CI artifact 实测）。
@@ -139,7 +139,7 @@
 
 ### 2.3 Python 模块（9 个门禁内 + 3 个骨架）
 
-**CI 覆盖率门禁覆盖范围：9 个 `platform/`运行组件**（阈值 ≥55%，
+**CI 覆盖率门禁覆盖范围：9 个 `platform/`运行组件**（阈值 ≥65%（2026-12-18 起；`scripts/coverage-gate.sh` `PYTHON_MIN_COVERAGE=65`），
 发现逻辑 `find platform -name pytest.ini -o -name pyproject.toml`，batch-pipeline 由独立 job 同阈值专跑）。
 实测覆盖率（CI artifact `python-coverage-summary` / `batch-pipeline-coverage-summary`，run 50528727298；
 ml-platform 为 2026-12-21 试点恢复迁回后 CI 实测，main `84c528be` 的 python-test 日志）：
