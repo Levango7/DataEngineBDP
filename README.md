@@ -54,7 +54,7 @@
 - 工程成熟度：**不设综合评分** —— 此前"72/100（B+）"是自评，无公开可复现的评分方法，易被当作客观结论引用；改以可核验项替代：CI 各 job 结论、[组件成熟度矩阵](docs/component-maturity.md)、[KNOWN-FAILURES](docs/KNOWN-FAILURES.md) 台账
 - 开源协议：Apache License 2.0
 
-> ℹ️ **状态说明**：本项目由 AI 辅助开发（华为云码道(CodeArts)代码智能体），经人工审查与验证。
+> ℹ️ **状态说明**：本项目由 AI 辅助开发（华为云码道(CodeArts)代码智能体），由维护者审查并受 CI 门禁约束（9 项 required 检查）。分支保护 required reviews=0（单维护者，无法自批 PR）：CI 通过不等于人工逐行审查，也不构成安全保证。
 > **当前口径（2026-12-26 起）**：本仓库处于维护模式，是内部参考实现；组件事实只看 [`STATUS.yaml`](STATUS.yaml) / [`docs/STATUS.generated.md`](docs/STATUS.generated.md)。B0 `verified` 是证据门槛，**不等于生产就绪**；`verified_scope` / `known_gaps` 给出每个组件已验证与未覆盖的边界。
 > **维护边界（B-25，2026-12-28 起有 CI 门禁）**：表面积基线 [`docs/surface-budget.json`](docs/surface-budget.json) 只降不升，增长需 ADR 例外；`feat` 提交必须带 §2.2 归类标记。规则与门禁能力边界见 [维护模式口径说明](docs/维护模式口径说明.md)。
 > **生产就绪边界（PR-1，2026-12-28）**：B0 证据门槛之外另有生产就绪定义（SLO/容量、HA/恢复、迁移回滚、安全、可观测/Runbook）；当前 `production_ready` 为空。未列入的组件不得称“生产可用/可承载生产负载/生产就绪”。定义与证据清单见 [PRODUCTION-READINESS.md](docs/PRODUCTION-READINESS.md)。
@@ -278,7 +278,7 @@ bash scripts/poc/run-poc.sh
 
 ## 开发模式说明
 
-本项目采用 AI 辅助开发模式，由华为云码道(CodeArts)代码智能体协助完成代码编写、测试生成与文档撰写。所有代码均经过人工审查与验证，确保功能正确性与安全性。
+本项目采用 AI 辅助开发模式，由华为云码道(CodeArts)代码智能体协助完成代码编写、测试生成与文档撰写。代码由维护者审查并受 CI 门禁（9 项 required 检查与覆盖率/依赖审计）约束；仓库为单维护者、required reviews=0，不宣称全部代码经人工逐行审查，也不构成安全保证。
 
 ## 贡献
 
