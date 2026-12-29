@@ -36,6 +36,7 @@
 #        而不是被外层 SIGKILL 成 `context canceled`；
 #      · 被调命令自身失败（非 124）时，报的是「安装失败」而不是「超出墙钟上限」（不混判据）；
 #      · `python3 -m pip` 失败后回退 `pip3` 的老语义仍然成立；
+#      · 主源失败后自动重试/换源：pypi.org 前两次失败 ⇒ 第 3 次用阿里云 PyPI 镜像并成功；
 #      · 预算算术：上限 + 本段之前的耗时 + 余量 ≤ 外层 per-attempt 预算
 #        （外层预算从 scripts/build-retry.sh 现场读，**不写死**）⇒ 上限调大即转红；
 #      · 两处 Dockerfile 都声明了上限 ARG，且缺省值一致。
@@ -185,6 +186,11 @@ nominal="${STUB_PIP_SECONDS:-1}"
 rc="${STUB_PIP_RC:-0}"
 cap="${STUB_TIMEOUT_CAP:-0}"
 printf '%s\n' "$*" >> "${STUB_ARGV_LOG}"
+# 指定某个 index URL 必败（用于验证「主源失败/超时后自动换源」）。
+if [ -n "${STUB_PIP_FAIL_INDEX:-}" ] && printf '%s' "$*" | grep -qF -- "${STUB_PIP_FAIL_INDEX}"; then
+  nominal="${STUB_PIP_FAIL_SECONDS:-1}"
+  rc=1
+fi
 if [ "${cap}" -gt 0 ] && [ "${nominal}" -gt "${cap}" ]; then
   echo $(( now + cap )) > "${STUB_CLOCK_FILE}"
   echo "pip-stub: killed at wall-clock cap ${cap}s (nominal ${nominal}s)" >&2
@@ -331,6 +337,15 @@ check "退出码（回退成功 ⇒ 整体成功）" "0" "${rc}"
 check_contains "回退到了 pip3" "${OUTDIR}/s4.argv" "pyspark==4.2.1"
 n_py3="$(grep -c 'python3 -m pip' "${OUTDIR}/s4.log" || true)"
 check "主路确实被试过（日志里能看到 python3 -m pip）" "1" "$([ "${n_py3}" -ge 1 ] && echo 1 || echo 0)"
+
+echo "== S7 spark-cluster 主源失败后自动重试/换源：pypi.org 两次失败 ⇒ 阿里云镜像接管 =="
+rc="$(run_case s7 "${WORK}/spark_run.sh" STUB_PIP_FAIL_INDEX=https://pypi.org/simple STUB_PIP_SECONDS=30)"
+check "退出码（换源成功 ⇒ 整体成功）" "0" "${rc}"
+check_contains "记录了第 1 次主源尝试" "${OUTDIR}/s7.log" "第 1 次尝试"
+check_contains "记录了第 2 次主源尝试" "${OUTDIR}/s7.log" "第 2 次尝试"
+check_contains "第 3 次换到阿里云 PyPI 镜像" "${OUTDIR}/s7.log" "第 3 次尝试"
+check_contains "换源 URL 是阿里云 PyPI 镜像" "${OUTDIR}/s7.log" "https://mirrors.aliyun.com/pypi/simple"
+check_contains "换源后安装成功" "${OUTDIR}/s7.log" "安装成功"
 
 echo "== S5 batch-pipeline 依赖段：健康形态与超上限 =="
 rc="$(run_case s5 "${WORK}/batch_run.sh" STUB_PIP_SECONDS=33)"

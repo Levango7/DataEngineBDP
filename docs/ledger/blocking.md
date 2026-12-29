@@ -9,7 +9,8 @@
 > 2026-12-28 关闭 B-26（发布 PR-1 生产就绪定义、机器记录与 CI 门禁；`production_ready` 当前为空），见 [`archive/2026-12-28-closed-B26.md`](archive/2026-12-28-closed-B26.md)。
 > 2026-12-28 关闭 B-27（llm-gateway/evaluation 构建镜像源超时回退与干净环境复现脚本已实测），见 [`archive/2026-12-28-closed-B27.md`](archive/2026-12-28-closed-B27.md)。
 > 2026-12-29 关闭 B-29（Local E2E Profile Render Check 改为共享 schema cache，4 Chart 假红已查清并本地复验），见 [`archive/2026-12-29-closed-B29.md`](archive/2026-12-29-closed-B29.md)。
-> 最后复核：**2026-12-28**。
+> 2026-12-29 关闭 B-30（spark-cluster 的 pyspark 安装保持 300s 总预算，增加 pypi.org 重试与阿里云镜像兜底；预算单测 35/35 与本地整镜像构建通过），见 [`archive/2026-12-29-closed-B30.md`](archive/2026-12-29-closed-B30.md)。
+> 最后复核：**2026-12-29**。
 
 | # | 阻塞项 | 阻塞什么 | 出口（可证伪） | Owner | 复核日期 | 状态 |
 |---|---|---|---|---|---|---|
