@@ -36,11 +36,23 @@
 | 资产键名规则 | `python scripts/check-chart-asset-keys.py` | OK（rc=0） |
 | 部署单元覆盖 | `python scripts/check-deployable-coverage.py` | OK：38 个组件均有部署单元（rc=0） |
 | 部署面资产自检 | `python scripts/check-deploy-surface-assets.py` | OK（rc=0） |
+| Kind 1.29.2 服务器端校验 | 见下方「Kind 实测」 | 4 个资源 `kubectl apply --dry-run=server` 通过（rc=0） |
+
+## Kind 实测（2026-12-29 补充，仅 API Server 校验，非应用运行时证据）
+
+- 本机 kind v0.31.0 + `kindest/node:v1.29.2`（经 `docker.m.daocloud.io` 镜像源）创建集群 `bdp-verify`（Ready）。
+- `kubectl create namespace sq-engine`；`helm template iceberg-rest design/deploy/charts/iceberg-rest -n sq-engine` 后
+  以 `kubectl apply --dry-run=server -n sq-engine -f -` 提交：ConfigMap / PVC `iceberg-rest-catalog` / Service / Deployment
+  均返回 `created (server dry run)`，rc=0（真 K8s 1.29.2 API Server 校验通过，非仅 kubeconform）。
+- **运行时未验证**：`tabulario/iceberg-rest:1.6.0` 本机无法拉取（Docker Hub 直连超时；`docker.m.daocloud.io` 返回
+  allowlist denied；`docker.1ms.run` manifest 可读但两次 pull 分别超时 5 分钟 / 8 分钟未完成）⇒ 未做 Pod 运行、
+  未做「建 namespace → 删 Pod → 读回」实测；**仍不构成 c4 / PR-1 证据**。
 
 ## 边界（未验证项如实登记）
 
-- **非集群实测**：未验证 PVC 在真实集群实际绑定（依赖默认 StorageClass 或显式 `storageClassName` / `existingClaim`），
-  也未验证 Pod 重启后表清单留存（需在 kind/k3s + StorageClass 环境补真依赖测试或实测报告后才可作 c4 / PR-1 证据）。
+- **未做应用运行时实测**：kind 仅完成 API Server 服务器端 dry-run 校验（见上）；未验证 PVC 实际绑定（依赖默认
+  StorageClass 或显式 `storageClassName` / `existingClaim`），也未验证 Pod 重启后表清单留存（需可拉取镜像的
+  kind/k3s + StorageClass 环境补真依赖测试或实测报告后才可作 c4 / PR-1 证据）。
 - 未引入外部共享 JDBC：`replicaCount: 1`、`autoscaling.enabled: false`、`podDisruptionBudget.enabled: false` 默认值保持不变；
   多副本与 HPA/PDB 仍以 `catalog.uri` 指向外部 PostgreSQL/MySQL 为前提。
 - 仅改 `iceberg-rest` 既有 Chart 与注释/文档；不改其它 Chart、代码、`STATUS.yaml`、`docs/production-readiness.json` 或 CI。
