@@ -130,12 +130,12 @@
         <cve>CVE-2017-15945</cve>
     </suppress>
     <suppress>
-        <notes><![CDATA[iceberg-flink-runtime-1.20-1.12.0.jar 内嵌 META-INF 的 parquet-avro 1.17.1 → CVE-2026-73334：NVD 范围 1.12.2 起无上限（无修复版）；不可单独升级（shaded 在 iceberg 运行时 jar 内）。]]></notes>
+        <notes><![CDATA[iceberg-flink-runtime-1.20-1.12.0.jar 内嵌 META-INF 的 parquet-avro 1.17.1 → CVE-2026-73334：NVD 范围 1.12.2 起无上限（无修复版）；不可单独升级（shaded 在 iceberg 运行时 jar 内）。根治（#1036）：受影响代码路径在本仓不可达（全仓零引用 parquet crypto/keytools，CI 守卫 scripts/check-parquet-crypto-absence.py 钉死），且交付运行时类路径已物理剥离 parquet crypto 类（spark-cluster Dockerfile parquet-crypto-strip 步骤 + 剥离后断言）；本条目为坐标口径豁免。]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.apache\.parquet/parquet-avro@1\.17\.1$</packageUrl>
         <cve>CVE-2026-73334</cve>
     </suppress>
     <suppress>
-        <notes><![CDATA[CVE-2026-73334：NVD 范围 1.12.2 起无上限（无修复版）→ 对 org.apache.parquet 全工件通配（包括 iceberg-flink-runtime jar 内嵌的 parquet-column 1.17.1 等）。]]></notes>
+        <notes><![CDATA[CVE-2026-73334：NVD 范围 1.12.2 起无上限（无修复版）→ 对 org.apache.parquet 全工件通配（包括 iceberg-flink-runtime jar 内嵌的 parquet-column 1.17.1 等）。根治（#1036）：受影响代码路径在本仓不可达（全仓零引用 parquet crypto/keytools，CI 守卫 scripts/check-parquet-crypto-absence.py 钉死），且交付运行时类路径已物理剥离 parquet crypto 类（spark-cluster Dockerfile parquet-crypto-strip 步骤 + 剥离后断言）；本条目为坐标口径豁免。]]></notes>
         <packageUrl regex="true">^pkg:maven/org\.apache\.parquet/.*$</packageUrl>
         <cve>CVE-2026-73334</cve>
     </suppress>

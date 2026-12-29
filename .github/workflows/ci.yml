@@ -647,6 +647,13 @@ jobs:
       - name: 自测 Quality Gate 聚合收敛判据（quality-gate-aggregate）
         run: python3 scripts/quality-gate-aggregate.py --self-test
 
+      # #1036 / CVE-2026-73334：Parquet 加密模块缺席守卫。
+      # 根治手段分两层：运行时类路径物理剥离（spark-cluster Dockerfile 的
+      # parquet-crypto-strip 步骤）+ 本守卫钉死「源码零引用 + Dockerfile
+      # 剥离接线」，防止 R6 豁免静默腐烂。纯本地扫描，不碰网络。
+      - name: 守卫 Parquet 加密模块缺席（check-parquet-crypto-absence）
+        run: python3 scripts/check-parquet-crypto-absence.py --self-test && python3 scripts/check-parquet-crypto-absence.py
+
       # required 判据（分支保护的 9 个 required 上下文 → 该提交是否可合并）的离线自测。
       # 该判据决定「这个提交能不能合」，误判会直接放行或卡死合并 ⇒ 必须有离线自测把判据钉死。
       # 分层：本步只钉「required 上下文收敛判据」；Quality Gate 章该不该盖、盖什么结论，

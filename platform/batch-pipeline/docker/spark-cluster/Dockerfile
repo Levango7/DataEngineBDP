@@ -588,6 +588,52 @@ RUN if [ "${ENABLE_ICEBERG}" = "true" ]; then \
         echo ">>> Phase 5: ENABLE_ICEBERG=false，跳过 Iceberg JAR 安装（保持 Spark ${SPARK_VERSION} 兼容）"; \
     fi
 
+# ── 根因修复（#1036 / CVE-2026-73334）：运行时类路径物理移除 Parquet 加密模块 ──
+# CVE-2026-73334 影响 org.apache.parquet.crypto.keytools（类在 parquet-hadoop
+# 内），NVD 范围 1.12.2+ 无上限且无修复版 ⇒ 升级不能根治。本仓对 Parquet 仅做
+# 普通（未加密）读写，全仓零引用 parquet crypto/keytools（CI 守卫
+# scripts/check-parquet-crypto-absence.py 钉死）。⇒ 从交付运行时类路径中物理
+# 剥离 crypto 类，使受影响代码路径在交付物中不存在（不只是"不调用"）。
+# OWASP 仍按坐标命中 ⇒ 坐标口径豁免保留（docs/dependency-check-suppressions.xml
+# R6），但运行时暴露面已结构性消除。
+RUN python3 - <<'PY'
+import glob, os, shutil, tempfile, zipfile
+
+sparks_home = os.environ.get("SPARK_HOME", "/opt/spark")
+jars = sorted(glob.glob(os.path.join(sparks_home, "jars", "*.jar")))
+stripped = []
+for jar in jars:
+    with zipfile.ZipFile(jar) as zin:
+        targets = [n for n in zin.namelist() if "/parquet/crypto/" in n]
+        if not targets:
+            continue
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(jar), suffix=".stripped")
+        os.close(fd)
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                if item.filename in targets:
+                    continue
+                # 剥离后原签名失效，一并丢弃（未改动的 jar 不受影响）
+                if (item.filename.startswith("META-INF/")
+                        and item.filename.endswith((".SF", ".RSA", ".DSA"))):
+                    continue
+                zout.writestr(item, zin.read(item.filename))
+        shutil.move(tmp, jar)
+        stripped.append((os.path.basename(jar), len(targets)))
+
+# 断言：交付运行时类路径中不得残留任何 parquet crypto 类
+residual = []
+for jar in jars:
+    with zipfile.ZipFile(jar) as z:
+        bad = [n for n in z.namelist() if "/parquet/crypto/" in n]
+    if bad:
+        residual.append((os.path.basename(jar), bad[:3]))
+if residual:
+    raise SystemExit("[FATAL] parquet crypto 残留: %s" % residual)
+print("[parquet-crypto-strip] 剥离 %d 个 jar 的 crypto 类，共 %d 条目；断言通过（运行时类路径无 /parquet/crypto/）"
+      % (len(stripped), sum(n for _, n in stripped)))
+PY
+
 # ── 非 root 用户（UID/GID 自适应，与 K8s/securityContext 约定一致） ─
 # Spark Master/Worker 日志写到 ${SPARK_HOME}/logs/，需对 spark 用户可写。
 # 基础镜像（Ubuntu）可能已有 UID 1000 的用户（如 ubuntu）：此时 spark 复用
