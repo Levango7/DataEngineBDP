@@ -85,7 +85,7 @@
 
 | 类别 | 技术选型 |
 | --- | --- |
-| 后端语言 | Java 17 / Go 1.26.0 / Python 3.11（组件 `pyproject.toml` 声明 `>=3.10`） |
+| 后端语言 | Java 21 / Go 1.26.0 / Python 3.11（组件 `pyproject.toml` 声明 `>=3.10`） |
 | 后端框架 | Spring Boot **4.1.1**（`pom.xml` 实测）/ Gin / FastAPI / Pydantic |
 | 前端 | Vue 3.5 / TypeScript 5.6 strict / Vite 6 / Pinia / Element Plus |
 | 大数据引擎 | Spark 3.5.3 / Flink 1.20.0 / Trino 460 / Doris 2.1.7 / Kafka 3.8.1 / IoTDB 2.0.2 |
@@ -105,7 +105,7 @@ DataEngineBDP/
 ├── design/                     # 设计文档
 │   ├── 详细设计/               # 52 份模块详细设计文档
 │   ├── deploy/                 # 部署设计态
-│   │   ├── charts/             # 100 个 Helm Chart（全部含 templates 与 values）
+│   │   ├── charts/             # 102 个 Helm Chart（全部含 templates 与 values）
 │   │   ├── values/             # 各引擎 values 参数文件
 │   │   ├── services/           # 运营后台 FastAPI 服务
 │   │   ├── profiles/           # 四环境 Profile 配置
@@ -273,7 +273,7 @@ bash scripts/poc/run-poc.sh
 | 集成测试 | 62 个文件（910 个用例，tests/integration 目录） |
 | 前端视图页面 | 83 个 .vue（全部有实质内容，无占位页面） |
 | 支持环境 | 4 种（dev / staging / pre-prod / prod，均为配置模板） |
-| 框架基线 | Spring Boot 4.1.1 / Spring Framework 7.0.9 / Java 17 / Go 1.26.0 / Python 3.11 / Vue 3.5 + TS strict（均按 `mvn dependency:tree`、`go.mod`、`package.json` 实测） |
+| 框架基线 | Spring Boot 4.1.1 / Spring Framework 7.0.9 / Java 21 / Go 1.26.0 / Python 3.11 / Vue 3.5 + TS strict（均按 `mvn dependency:tree`、`go.mod`、`package.json` 实测） |
 | 工程成熟度 | 覆盖率门禁 Java≥50%（分支≥35%）/ Go≥35% / Python≥65%（jacoco+pytest-cov 实测基线，2026-12-18 门槛） |
 
 ## 开发模式说明
