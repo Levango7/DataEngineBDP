@@ -15,6 +15,9 @@
 | 表面积预算基线 | `surface-budget.json` | B-25 冻结的五项表面积计数；只降不升，增长需 ADR 例外 |
 | 生产就绪定义与证据清单 | `PRODUCTION-READINESS.md` | PR-1 门槛（SLO、HA、迁移、安全、可观测等）；未列入 production_ready 的组件不得称生产可用 |
 | 生产就绪机器记录 | `production-readiness.json` | `production_ready` 当前为空；门禁 `scripts/check-production-readiness.py` |
+| 部署拓扑与网络分区（ADR-DEPLOY-001） | `adr/ADR-DEPLOY-001-部署拓扑与网络分区.md` | 四区划分、单集群分阶段、节点池与放置约束；借蓝图框架、不引入新组件 |
+| 数据可靠性分级与容灾口径（ADR-DEPLOY-002） | `adr/ADR-DEPLOY-002-数据可靠性分级与容灾口径.md` | SOT 与控制面、派生、瞬态四类；RTO/RPO 可信边界；simulate 报告订正 |
+| Catalog 与血缘事实源（ADR-DEPLOY-003） | `adr/ADR-DEPLOY-003-Catalog与血缘事实源.md` | iceberg-rest 为湖表 Catalog；catalog 为消费面；OpenLineage 为血缘事件源 |
 | 部署指南 | `deployment-guide.md` | SKE 集群拉起、Helm Chart 部署、四环境 Profile 配置、多租户配置、故障排查 |
 | 开发指南 | `development-guide.md` | 环境要求、构建命令、测试命令、代码规范、调试技巧、Docker 本地构建 |
 | 变更日志 | `../CHANGELOG.md` | 版本变更记录（Keep a Changelog 格式） |
