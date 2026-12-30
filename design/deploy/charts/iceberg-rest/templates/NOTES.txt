@@ -21,3 +21,14 @@
 #   helm upgrade --install {{ .Release.Name }} design/deploy/charts/iceberg-rest \
 #     -f design/deploy/values/iceberg-rest-values.yaml -n {{ .Release.Namespace }}
 ###############################################################################
+{{- if and (not .Values.catalogPersistence.enabled) (not .Values.catalog.uri) }}
+
+###############################################################################
+# WARNING: catalogPersistence.enabled=false 且 catalog.uri 为空
+#   CATALOG_URI 将落到镜像内置容器内 /tmp sqlite，容器重启会丢表清单。
+#   持久化方式（二选一）:
+#     1) catalogPersistence.enabled=true（挂 PVC，需默认 StorageClass 或指定
+#        storageClassName / existingClaim）
+#     2) catalog.uri 指向外部共享 JDBC 库（PostgreSQL / MySQL）
+###############################################################################
+{{- end }}
