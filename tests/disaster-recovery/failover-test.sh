@@ -15,6 +15,14 @@
 #   bash failover-test.sh --mode real --target node    # 仅测节点迁移
 #
 # 依赖：kubectl（实战模式）、curl
+#
+# 证据口径（2026-12-30 订正，部署设计线）：
+#   - simulate 模式为本地模拟（不真正停 Pod / 节点），报告标注「SIMULATE（非证据）」，
+#     不得作为 RTO 达标或 PR-1 P3 证据。
+#   - real 模式需真实集群与工作负载（app=api-gateway Pod）；前置不满足直接
+#     INCONCLUSIVE（exit 3），不执行场景、不产 passed:true。
+# 退出码：0=simulate 完成（非证据）或 real 全部通过；1=real 存在未通过项；
+#         3=real 前置不满足（INCONCLUSIVE）。
 # =============================================================================
 set -euo pipefail
 
@@ -40,6 +48,12 @@ mkdir -p "$OUT_DIR"
 REPORT_FILE="$OUT_DIR/failover-report-$TIMESTAMP.md"
 LOG_FILE="$OUT_DIR/failover-log-$TIMESTAMP.txt"
 TIMELINE_FILE="$OUT_DIR/failover-timeline-$TIMESTAMP.json"
+
+if [[ "$MODE" == "simulate" ]]; then
+    EVIDENCE_GRADE="SIMULATE（非真实证据：不得作为 RTO/RPO 或 PR-1 P3 依据）"
+else
+    EVIDENCE_GRADE="REAL（真实环境演练；前置不满足则 INCONCLUSIVE）"
+fi
 
 # ============== 工具函数 ==============
 log() {
@@ -102,6 +116,43 @@ add_result() {
     RESULTS+="{\"name\":\"$name\",\"passed\":$passed,\"detect_ms\":$detect_ms,\"recover_ms\":$recover_ms,\"detail\":\"$detail\"},"
 }
 
+# ============== real 模式前置校验（fail-closed，不满足即 INCONCLUSIVE） ==============
+preflight_real() {
+    local problems=()
+    if ! command -v kubectl >/dev/null 2>&1; then
+        problems+=("缺少 kubectl")
+    elif ! kubectl get namespace "$NAMESPACE" >/dev/null 2>&1; then
+        problems+=("namespace $NAMESPACE 不存在或集群不可达")
+    else
+        local api_pods
+        api_pods=$(kubectl get pods -n "$NAMESPACE" -l app=api-gateway -o name 2>/dev/null || true)
+        [[ -n "$api_pods" ]] || problems+=("缺少 app=api-gateway Pod（场景1/3 对象不存在）")
+        kubectl get nodes -o name >/dev/null 2>&1 || problems+=("无法获取节点列表（场景2 对象不存在）")
+    fi
+
+    if (( ${#problems[@]} > 0 )); then
+        log "ERROR" "real 模式前置不满足，故障转移测试未执行（INCONCLUSIVE）"
+        local p
+        for p in "${problems[@]}"; do log "ERROR" "  - $p"; done
+        {
+            echo "# 故障转移测试报告（INCONCLUSIVE）"
+            echo
+            echo "> 模式: real ｜ 证据等级: INCONCLUSIVE（前置不满足，未执行） ｜ 时间: $TIMESTAMP"
+            echo
+            echo "## 未执行原因"
+            echo
+            for p in "${problems[@]}"; do echo "- $p"; done
+            echo
+            echo "## 结论"
+            echo
+            echo "测试未执行：不得据此报告任何 RTO 或通过结论。"
+        } > "$REPORT_FILE"
+        echo "[]" > "$TIMELINE_FILE"
+        log "INFO" "报告已生成: $REPORT_FILE"
+        exit 3
+    fi
+}
+
 # ============== 场景1: Pod 被杀 → K8s 自动重启 ==============
 test_pod_kill_restart() {
     log "INFO" "========== 场景1: Pod 被杀 → 自动重启 =========="
@@ -156,7 +207,11 @@ test_pod_kill_restart() {
             return
         fi
         log "INFO" "删除 Pod: $pod_name"
-        kubectl delete pod "$pod_name" -n "$NAMESPACE" --grace-period=0 --force 2>/dev/null || true
+        if ! kubectl delete pod "$pod_name" -n "$NAMESPACE" --grace-period=0 --force >/dev/null 2>&1; then
+            log "ERROR" "删除 Pod 失败（$pod_name），场景1 未通过"
+            add_result "pod_kill_restart" false 0 0 "delete failed"
+            return
+        fi
         add_event "inject_fault" "删除 Pod $pod_name" "{\"mode\":\"real\"}"
 
         # 等待恢复
@@ -224,23 +279,36 @@ test_node_failure_migration() {
             return
         fi
         log "INFO" "Cordon 节点: $node_name"
-        kubectl cordon "$node_name" 2>/dev/null || true
+        local cordon_ok=true
+        if ! kubectl cordon "$node_name" >/dev/null 2>&1; then
+            cordon_ok=false
+            log "ERROR" "cordon 节点失败"
+        fi
         add_event "inject_fault" "Cordon 节点 $node_name" "{\"mode\":\"real\"}"
 
         log "INFO" "Drain 节点..."
-        kubectl drain "$node_name" --ignore-daemonsets --delete-emptydir-data --force --timeout=120s 2>/dev/null || true
+        local drain_ok=true
+        if ! kubectl drain "$node_name" --ignore-daemonsets --delete-emptydir-data --force --timeout=120s >/dev/null 2>&1; then
+            drain_ok=false
+            log "ERROR" "drain 节点失败"
+        fi
 
         # 等待 Pod 迁移
         local migrate_ms=$(wait_for_recovery 120 5)
         local detect_ms=40000  # K8s 默认 node monitor grace
 
         # Uncordon 恢复节点
-        kubectl uncordon "$node_name" 2>/dev/null || true
-        log "INFO" "节点已恢复: $node_name"
+        local uncordon_ok=true
+        if ! kubectl uncordon "$node_name" >/dev/null 2>&1; then
+            uncordon_ok=false
+            log "ERROR" "uncordon 节点失败"
+        else
+            log "INFO" "节点已恢复: $node_name"
+        fi
 
         local post_status=$(health_check)
         local passed=true
-        if [[ "$post_status" != "200" ]]; then
+        if [[ "$post_status" != "200" || "$cordon_ok" != "true" || "$drain_ok" != "true" || "$uncordon_ok" != "true" ]]; then
             passed=false
         fi
         add_result "node_failure_migration" $passed $detect_ms $migrate_ms "node=$node_name, post=$post_status"
@@ -281,7 +349,37 @@ test_multi_replica_failover() {
         add_result "multi_replica_failover" $passed 1000 $total_recover "3 replicas, rolling"
     else
         log "INFO" "实战模式: 逐个删除 Pod 测试多副本"
-        add_result "multi_replica_failover" true 1000 9000 "real mode, 3 replicas"
+        local pods
+        pods=$(kubectl get pods -n "$NAMESPACE" -l app=api-gateway -o name 2>/dev/null || true)
+        if [[ -z "$pods" ]]; then
+            log "ERROR" "未找到 api-gateway Pod，场景3 未执行（INCONCLUSIVE）"
+            add_result "multi_replica_failover" false 0 0 "no api-gateway pods"
+            return
+        fi
+        local total_recover=0
+        local del_failed=false
+        local idx=0
+        local p
+        while IFS= read -r p; do
+            idx=$((idx + 1))
+            if [[ $idx -gt 3 ]]; then
+                break
+            fi
+            local rs=$(now_ms)
+            if ! kubectl delete "$p" -n "$NAMESPACE" --grace-period=0 --force >/dev/null 2>&1; then
+                del_failed=true
+                log "ERROR" "删除 $p 失败"
+            fi
+            add_event "replica_${idx}_down" "真实删除 $p" "{\"mode\":\"real\"}"
+            local re=$(now_ms)
+            total_recover=$(( total_recover + re - rs ))
+        done <<< "$pods"
+        local post_status=$(health_check)
+        local passed=true
+        if [[ "$del_failed" == "true" || "$post_status" != "200" ]]; then
+            passed=false
+        fi
+        add_result "multi_replica_failover" $passed 1000 $total_recover "real mode, deleted=$idx pods, post=$post_status"
     fi
 }
 
@@ -290,6 +388,11 @@ log "INFO" "故障转移测试开始: mode=$MODE, target=$TARGET, namespace=$NAM
 log "INFO" "输出目录: $OUT_DIR"
 
 FT_START=$(now_ms)
+
+# real 模式前置校验（fail-closed：不满足直接 INCONCLUSIVE exit 3）
+if [[ "$MODE" == "real" ]]; then
+    preflight_real
+fi
 
 case "$TARGET" in
     all)
@@ -317,13 +420,14 @@ echo "$TIMELINE" > "$TIMELINE_FILE"
 cat > "$REPORT_FILE" <<EOF
 # 故障转移测试报告
 
-> 模式: $MODE ｜ 目标: $TARGET ｜ 时间: $TIMESTAMP ｜ 总耗时: ${FT_TOTAL}ms
+> 模式: $MODE ｜ 证据等级: $EVIDENCE_GRADE ｜ 目标: $TARGET ｜ 时间: $TIMESTAMP ｜ 总耗时: ${FT_TOTAL}ms
 
 ## 1. 测试环境
 
 | 参数 | 值 |
 |------|-----|
 | 模式 | $MODE |
+| 证据等级 | $EVIDENCE_GRADE |
 | 目标 | $TARGET |
 | 命名空间 | $NAMESPACE |
 | 后端 URL | $BACKEND_URL |
@@ -339,7 +443,10 @@ echo "$RESULTS" | python3 -c "
 import json, sys
 results = json.loads('[' + sys.stdin.read().strip().rstrip(',') + ']')
 for r in results:
-    status = '✅ 通过' if r['passed'] else '❌ 失败'
+    if '$MODE' == 'simulate':
+        status = '模拟（非证据）' if r.get('passed') else '未通过/未执行'
+    else:
+        status = '通过' if r.get('passed') else '未通过/未执行'
     print(f'| {r[\"name\"]} | {status} | {r[\"detect_ms\"]} | {r[\"recover_ms\"]} | {r[\"detail\"]} |')
 " 2>/dev/null >> "$REPORT_FILE" || echo "$RESULTS" >> "$REPORT_FILE"
 
@@ -358,7 +465,10 @@ targets = {'pod_kill_restart': 30, 'node_failure_migration': 120, 'multi_replica
 for r in results:
     total_rto = r['detect_ms'] + r['recover_ms']
     target = targets.get(r['name'], 60)
-    met = '✅' if total_rto < target * 1000 else '❌'
+    if '$MODE' == 'simulate':
+        met = '模拟（非证据）'
+    else:
+        met = '✅' if total_rto < target * 1000 else '❌'
     print(f'| {r[\"name\"]} | {r[\"detect_ms\"]}ms | {r[\"recover_ms\"]}ms | {total_rto}ms | {target}s | {met} |')
 " 2>/dev/null >> "$REPORT_FILE" || true
 
@@ -381,6 +491,12 @@ cat >> "$REPORT_FILE" <<EOF
 3. 节点故障恢复时间较长，建议多 AZ 部署加快迁移
 4. 设置 anti-affinity，确保 Pod 分散到不同节点
 5. 定期演练故障转移，验证 K8s 自动恢复能力
+
+## 7. 说明（证据边界）
+
+- 证据等级：$EVIDENCE_GRADE
+- SIMULATE 为本地模拟（不真正停 Pod / 节点），仅用于脚本自检，**不得**作为 RTO 达标或 PR-1 P3 证据。
+- REAL 前置不满足直接 INCONCLUSIVE（exit 3）；存在未通过项 exit 1。
 EOF
 
 log "INFO" "报告已生成: $REPORT_FILE"
@@ -390,3 +506,11 @@ echo "========== 故障转移测试完成 =========="
 echo "报告: $REPORT_FILE"
 echo "时间线: $TIMELINE_FILE"
 echo "日志: $LOG_FILE"
+
+EXIT_CODE=0
+if [[ "$MODE" == "real" ]]; then
+    if printf '%s' "$RESULTS" | grep -q '"passed":false'; then
+        EXIT_CODE=1
+    fi
+fi
+exit "$EXIT_CODE"
