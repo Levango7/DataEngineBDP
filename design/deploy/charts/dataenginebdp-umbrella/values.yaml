@@ -329,3 +329,28 @@ dqctl:
 keycloak:
   enabled: false  # Keycloak - 身份认证与SSO
   # 详细配置见 design/deploy/charts/keycloak/values.yaml
+
+# ============================================================================
+# 平台级 PriorityClass（ADR-DEPLOY-001 §3.4 Phase 0；2026-12-31 新增）
+# 四档：critical > streaming > batch（集群默认档，非最高档）> adhoc。
+# 由本 Chart 的 templates/priorityclass.yaml 渲染（cluster-scoped）。
+# ============================================================================
+platformPriorityClasses:
+  enabled: true
+  classes:
+    - name: platform-critical
+      value: 1000000
+      globalDefault: false
+      description: "BDP 管控面（Keycloak / APISIX / encaps-layer / 元数据 / 调度 / 观测）"
+    - name: platform-streaming
+      value: 500000
+      globalDefault: false
+      description: "BDP 常驻流作业（Flink / Kafka）"
+    - name: platform-batch
+      value: 100000
+      globalDefault: true
+      description: "BDP 批处理与默认档（Spark / Trino / Doris / Superset）；非最高档"
+    - name: platform-adhoc
+      value: 10000
+      globalDefault: false
+      description: "BDP 即席查询与低优任务"

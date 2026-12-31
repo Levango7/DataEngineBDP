@@ -1,4 +1,4 @@
-﻿# iceberg-rest Helm Chart
+# iceberg-rest Helm Chart
 
 > Iceberg REST Catalog - 表格式 REST 元服务 - 数据引擎大数据平台
 
@@ -92,6 +92,7 @@ helm template iceberg-rest design/deploy/charts/iceberg-rest -n sq-engine
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `""` |
 
 ### 4.1 副本数约束（不可绕过）
 

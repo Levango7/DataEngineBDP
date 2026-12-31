@@ -97,6 +97,9 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- 优先级类（ADR-DEPLOY-001 §3.4；空=不指定，prod values 可设 platform-*）----
+priorityClassName: ""
+
 # ---- 水平自动扩缩容 ----
 # 注意：HPA 只能在 catalog.uri 指向外部共享 JDBC 库时启用；
 # sqlite 单文件后端下多副本会表清单分叉（见上方 replicaCount 说明）。
