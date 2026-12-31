@@ -67,6 +67,14 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- PodDisruptionBudget（2026-12-29 补齐；默认关闭，多副本 / prod 环境按需开启）----
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+# ---- 拓扑分散约束（Pod 放置；默认空，prod values 可配软约束 ScheduleAnyway）----
+topologySpreadConstraints: []
+
 # ---- ConfigMap 数据（从 design/deploy/values/flink-values.yaml 提取骨架）----
 config:
   stateBackend:
