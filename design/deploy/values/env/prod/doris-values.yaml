@@ -54,3 +54,6 @@ topologySpreadConstraints:
     labelSelector:
       matchLabels:
         app.kubernetes.io/name: doris
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0：显式优先级分档
+priorityClassName: platform-batch
