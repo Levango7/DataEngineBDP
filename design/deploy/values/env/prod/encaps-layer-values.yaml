@@ -1,4 +1,4 @@
-﻿# ============================================================================
+# ============================================================================
 # encaps-layer · prod 环境 values
 # 覆盖：design/deploy/charts/encaps-layer/values.yaml
 # 策略：资源充足 · 日志WARN · 3副本 · PostgreSQL+PVC+HPA+PDB+TLS
@@ -76,3 +76,6 @@ persistence:
   accessModes:
     - ReadWriteOnce
   size: 50Gi
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0 第二批：管控面 = platform-critical
+priorityClassName: platform-critical

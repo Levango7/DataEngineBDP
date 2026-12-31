@@ -1,4 +1,4 @@
-﻿# governance Helm Chart
+# governance Helm Chart
 
 > 数擎 L3 治理中台 (元数据/标准/质量/血缘) - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template governance design/deploy/charts/governance -n default
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

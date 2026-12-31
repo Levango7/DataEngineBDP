@@ -1,4 +1,4 @@
-﻿# rule-engine Helm Chart
+# rule-engine Helm Chart
 
 > 规则引擎 - 数据质量规则执行 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template rule-engine design/deploy/charts/rule-engine -n sq-governance
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

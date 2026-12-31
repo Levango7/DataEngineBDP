@@ -126,3 +126,6 @@ keycloak:
     base:      { requests.cpu: "2",  requests.memory: "3Gi",  limits.cpu: "4",  limits.memory: "5Gi" }
     standard:  { requests.cpu: "6",  requests.memory: "9Gi",  limits.cpu: "12", limits.memory: "15Gi" }
     flagship:  { requests.cpu: "12", requests.memory: "18Gi", limits.cpu: "24", limits.memory: "30Gi" }
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0 第二批：管控面 = platform-critical
+priorityClassName: platform-critical

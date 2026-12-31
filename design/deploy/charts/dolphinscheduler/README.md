@@ -1,4 +1,4 @@
-﻿# dolphinscheduler Helm Chart
+# dolphinscheduler Helm Chart
 
 > Apache DolphinScheduler 任务调度 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template dolphinscheduler design/deploy/charts/dolphinscheduler -n default
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

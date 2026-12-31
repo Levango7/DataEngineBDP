@@ -1,4 +1,4 @@
-﻿# ============================================================================
+# ============================================================================
 # catalog · prod 环境 values
 # 覆盖：design/deploy/charts/catalog/values.yaml
 # 策略：资源充足 · 日志WARN · 3副本 · PostgreSQL+PVC+HPA+PDB+TLS
@@ -69,3 +69,6 @@ persistence:
 #    严禁将该占位值带入生产集群 !!
 auth:
   jwtSigningKey: "prod-placeholder-MUST-replace-with-external-secret-0123456789ab"
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0 第二批：管控面 = platform-critical
+priorityClassName: platform-critical
