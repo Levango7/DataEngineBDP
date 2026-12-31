@@ -1,4 +1,4 @@
-﻿# observability Helm Chart
+# observability Helm Chart
 
 > 统一可观测平台 - 租户级水位/SLA/告警聚合 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template observability design/deploy/charts/observability -n sq-monitor
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

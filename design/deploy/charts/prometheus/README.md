@@ -1,4 +1,4 @@
-﻿# prometheus Helm Chart
+# prometheus Helm Chart
 
 > Prometheus 监控 - 指标采集与时序存储 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template prometheus design/deploy/charts/prometheus -n sq-monitor
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

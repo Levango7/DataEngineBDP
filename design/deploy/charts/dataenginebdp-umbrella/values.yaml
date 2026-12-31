@@ -181,18 +181,23 @@ superset:
   # 详细配置见 design/deploy/charts/superset/values.yaml
 grafana:
   enabled: false  # Grafana - 监控可视化
+  priorityClassName: platform-critical  # ADR-DEPLOY-001 §3.4 Phase 0 第三批：观测面 = critical
   # 详细配置见 design/deploy/charts/grafana/values.yaml
 prometheus:
   enabled: false  # Prometheus - 指标采集
+  priorityClassName: platform-critical  # ADR-DEPLOY-001 §3.4 Phase 0 第三批：观测面 = critical
   # 详细配置见 design/deploy/charts/prometheus/values.yaml
 loki:
   enabled: false  # Loki - 日志聚合
+  priorityClassName: platform-critical  # ADR-DEPLOY-001 §3.4 Phase 0 第三批：观测面 = critical
   # 详细配置见 design/deploy/charts/loki/values.yaml
 tempo:
   enabled: false  # Tempo - 分布式链路追踪
+  priorityClassName: platform-critical  # ADR-DEPLOY-001 §3.4 Phase 0 第三批：观测面 = critical
   # 详细配置见 design/deploy/charts/tempo/values.yaml
 observability:
   enabled: false  # 统一可观测性套件
+  priorityClassName: platform-critical  # ADR-DEPLOY-001 §3.4 Phase 0 第三批：观测面 = critical
   # 详细配置见 design/deploy/charts/observability/values.yaml
 
 # ===== 基础设施（默认禁用） =====

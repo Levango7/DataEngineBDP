@@ -67,6 +67,9 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- 优先级类（ADR-DEPLOY-001 §3.4；空=不指定，prod/umbrella 可设 platform-*）----
+priorityClassName: ""
+
 # ---- 水平自动扩缩容 ----
 autoscaling:
   enabled: false
