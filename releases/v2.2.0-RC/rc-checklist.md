@@ -67,8 +67,8 @@
 | 6.1 | Helm Chart lint | umbrella chart `helm lint --strict` 通过 | ✅ | `helm lint design/deploy/charts/dataenginebdp-umbrella --strict`：1 chart linted, 0 failed（rc=0） |
 | 6.2 | Chart 打包 | Release 流水线 `Package Helm Charts` job | ✅ | run `51794395643` success，产出 100 个 chart tgz |
 | 6.3 | 核心子集渲染 | `helm template` 四环境（无 kind）成功 | ✅ | xinchuang / onprem / publiccloud / privatecloud 均渲染成功（核心子集 19 个资源） |
-| 6.4 | Schema 校验 | `kubeconform -strict` 四环境 | ⏳ | **环境受阻**：kubeconform 需从 `raw.githubusercontent.com/yannh/kubernetes-json-schema` 下载 schema，本机网络握手被重置（`wsarecv`）；`helm template` 本身成功，不判为内容失败。CI 侧 `Package Helm Charts` 与历史 CI 已覆盖 schema 校验 |
-| 6.5 | 真实集群部署 | k3s / kind 部署 + 冒烟 | ⏳ | 待外部环境（本轮未跑真实集群部署；E2E 主链路见 §5.1） |
+| 6.4 | Schema 校验 | `kubeconform -strict` 四环境 | ✅ | **三线证据（2026-12-31）**：① 本地 schema 镜像复验（raw.githubusercontent 仍被重置，改镜像代理下载 schema + 本地 HTTP 源）：四环境各 19 资源 **Valid 19 / Invalid 0 / Errors 0**（见 `docs/e2e/2026-12-31-k3s-deploy-smoke.md` §4）；② CI Local E2E Profile Render Check（helm template 四环境 + kubeconform -strict）在 RC tag 提交 `6e8856a6` run 51793647482 success；③ 同一 job 在 main `2fd218e1` run 52624690630 success |
+| 6.5 | 真实集群部署 | k3s / kind 部署 + 冒烟 | ✅ | **三线证据（2026-12-31）**：① 本机 k3s v1.30.8（WSL docker 内，单节点）helm 部署核心 6 服务，6/6 Pod 1/1 Running，`scripts/smoke-test.sh` 全部 PASS（5 服务健康 + 非root + GHCR 镜像 + JWT 密钥 + 四环境渲染），见 `docs/e2e/2026-12-31-k3s-deploy-smoke.md`；② CI Kind Smoke Test 在 RC tag 提交 `6e8856a6` run 51793647482 success（kind + CI 内构建 6 镜像 + 部署 + smoke）；③ 同一 job 在 main `2fd218e1` run 52624690630 success。**边界**：本机 k3s 为 x86_64 单节点，不等同信创/公有云/私有云真机（四环境交付轴口径不变） |
 | 6.6 | 升级脚本 | `releases/*/upgrade-script.sh` 语法 | ✅ | `bash -n releases/v2.1.0-RC/upgrade-script.sh` rc=0；本版未新增升级脚本（无 schema/API 不兼容变更，真实升级演练待外部环境） |
 
 ## 7. 安全合规检查
@@ -77,7 +77,7 @@
 | --- | --- | --- | --- | --- |
 | 7.1 | Dependabot 告警 | open 告警 = 0 | ✅ | API 实测 `state=open` count = 0；#123/#124/#126/#127 由 PR #1047 修复；#132–#147（jjwt-impl）按主理人签字 `tolerable_risk` dismiss 16/16 |
 | 7.2 | 豁免账 | `docs/dependency-vuln-exemptions.yaml` 9 条且漂移门禁通过 | ✅ | `check-dep-exemptions-drift.py` rc=0；jjwt-impl 0.13.0 条目 expired_at 2027-01-31 |
-| 7.3 | Mimosa 覆盖 | 完整安全审计 | ⏳ | **Mimosa 覆盖仍为 partial / inconclusive**（该版引擎覆盖边界），**不宣称项目安全** |
+| 7.3 | Mimosa 覆盖 | 完整安全审计 | ⏳ | **Mimosa 覆盖仍为 partial / inconclusive**（该版引擎覆盖边界），**不宣称项目安全**。2026-12-31 起口径决策材料已备齐：`docs/mimosa-coverage-decision-memo-2026-12-31.md`（partial 三维边界量化 + 等效独立扫描覆盖表 + 三选项成本/风险）——**按本清单 §6.4/§10 原文「Mimosa 完整审计（或等效独立扫描）」口径，选项 A（接受 partial + 独立扫描基线）可满足本项，终态勾选待主理人在 memo 三选项中拍板** |
 | 7.4 | OWASP 报告 | Security 工作流产出 `java-depcheck-reports` | ✅ | 随 PR #1030 修复 `-Dodc.outputDirectory`，Security 工作流可产出 artifact |
 
 ## 8. 已知限制确认
@@ -86,7 +86,7 @@
 | --- | --- | --- | --- |
 | 8.1 | 本版本为 RC，非 GA | `releases/v2.2.0-RC/RELEASE-NOTES.md` §3 | ✅ |
 | 8.2 | jjwt-impl 0.13.0 上游无修复版，按 tolerable_risk 豁免 | `docs/dependency-vuln-exemptions.yaml` + `docs/security-vuln-triage.md` §5.4 | ✅ |
-| 8.3 | 7 条 open security issues（#1031–#1037）为上游无修复版或需 JDK 21 | 各自 issue + 豁免账 | ✅ |
+| 8.3 | 原 7 条 open security issues（#1031–#1037）：上游无修复版或需 JDK 21 | 各自 issue + 豁免账 | ✅ | **2026-12-29/30 更新：#1031–#1037 已全部关闭**——#1031（JDK21+hive-jdbc 4.2.1 真修）/ #1032（Jetty websocket 传递排除）/ #1033+#1035（删未用 spark-core/sql 依赖）/ #1034（xmlschema-core 升级 + 上游阻塞豁免治理）/ #1037（swagger-ui 物理移除）/ #1036（parquet crypto 运行时物理剥离根治，PR #1084） |
 | 8.4 | 组件状态以 `STATUS.yaml` / `docs/STATUS.generated.md` 为唯一事实源 | `RELEASE-NOTES.md` §3 | ✅ |
 
 ## 9. E2E 主链路实测
@@ -113,20 +113,22 @@
 
 | 状态 | 数量 | 占比 | 说明 |
 | --- | --- | --- | --- |
-| ✅ 通过 | 37 | 90.2% | 本地或 CI 已出结论（§1–§8 中标记 ✅ 的项目） |
-| ⏳ 待外部环境 | 4 | 9.8% | 2.6、6.4、6.5、7.3 |
+| ✅ 通过 | 39 | 95.1% | 本地或 CI 已出结论（§1–§8 中标记 ✅ 的项目；6.4/6.5 于 2026-12-31 补齐三线证据后转 ✅） |
+| ⏳ 待外部环境/决策 | 2 | 4.9% | 2.6（非阻断观测腿，不作为判据）、7.3（Mimosa 口径待主理人三选一，见 `docs/mimosa-coverage-decision-memo-2026-12-31.md`） |
 | ❌ 失败 | 0 | 0.0% | 无判定失败项 |
 | **合计可判定** | **41** | 100% | 第 1–8 节检查项 |
 
-> 统计口径：§1–§8 的表格检查项中，✅=本地或 CI 已出结论；⏳=依赖外部环境/未执行。
+> 统计口径：§1–§8 的表格检查项中，✅=本地或 CI 已出结论；⏳=依赖外部环境/未执行/待决策。
 > §5.1 E2E 主链路已完成实测并转 ✅（6/6）。
+> 2026-12-31：6.4/6.5 转正（本地 k3s 部署+冒烟 + 本地 schema 镜像 kubeconform + CI 双提交证据，见 `docs/e2e/2026-12-31-k3s-deploy-smoke.md`）。
 
 ### 10.2 验证结论
 
 - **阻断项：0**（无 ❌）。
-- **环境受阻项：2**（kubeconform schema 下载、真实集群部署），均有替代证据（`helm template` 成功、Release 流水线 Package Helm Charts 成功）。
-- **已完成实测**：E2E 主链路 6/6 PASS（`reports/e2e/chain-20261226-030859.md`）。
-- **建议**：RC 候选通过；GA 需主理人签字，且建议先完成真实集群部署/升级演练与 Mimosa 完整审计（或等效独立扫描）后再转 GA。
+- **环境受阻项：0**（原 2 项已于 2026-12-31 收口：kubeconform 走本地 schema 镜像 + CI 证据；真实集群部署走本机 k3s + CI kind-smoke 双提交证据）。
+- **待决策项：1**（Mimosa 口径三选一，主理人拍板；按本清单原文「或等效独立扫描」口径，选项 A 即可满足 7.3）。
+- **已完成实测**：E2E 主链路 6/6 PASS（`reports/e2e/chain-20261226-030859.md`）；k3s 部署 + 冒烟全 PASS（`docs/e2e/2026-12-31-k3s-deploy-smoke.md`）。
+- **建议**：RC 候选通过；GA 需主理人签字。原「先完成真实集群部署/升级演练与 Mimosa 完整审计（或等效独立扫描）后再转 GA」的两个前置中，真实集群部署已收口（本机 k3s，边界见 6.5）；Mimosa 口径按决策 memo 三选一后即闭环（选项 A 无额外工作量）。**仍待外部环境**：四环境真机交付轴（B-22，与 GA 签字独立评估）。
 
 ## 11. 签字确认
 

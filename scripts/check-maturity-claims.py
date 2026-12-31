@@ -36,6 +36,7 @@ NUMERIC_TARGETS = [
     "docs/component-maturity.md",
     "docs/PROJECT-ROADMAP-DETAILED.md",
     "docs/COMPLETION-CRITERIA.md",
+    "docs/环境验证状态.md",
 ]
 # 自评指标只在前台文档禁止；component-maturity.md 是明确的历史盘点，允许保留。
 LEGACY_TARGETS = [

@@ -1,4 +1,4 @@
-﻿# catalog Helm Chart
+# catalog Helm Chart
 
 > 自研 Catalog - 轻量元数据目录服务 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template catalog design/deploy/charts/catalog -n sq-governance
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

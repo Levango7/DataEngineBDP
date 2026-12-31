@@ -285,3 +285,6 @@ apisix:
     base:      { requests.cpu: "4",  requests.memory: "6Gi",  limits.cpu: "8",  limits.memory: "10Gi" }
     standard:  { requests.cpu: "8",  requests.memory: "12Gi", limits.cpu: "16", limits.memory: "20Gi" }
     flagship:  { requests.cpu: "16", requests.memory: "24Gi", limits.cpu: "32", limits.memory: "40Gi" }
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0 第二批：管控面 = platform-critical
+priorityClassName: platform-critical
