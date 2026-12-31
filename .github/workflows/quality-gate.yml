@@ -100,6 +100,11 @@ jobs:
         #   ③ 去重闸：查该 SHA 上已有的 `Quality Gate` check-run（filter=all），
         #      同指纹（qg-fp:<状态哈希>）⇒ action=skip（不重复盖章）；
         #      无同指纹 ⇒ action=stamp。
+        #   ④ 缺 run 前置的 PR 侧同树继承（2026-12-31）：某前置在该 SHA 上没有 run（典型：
+        #      docs-only 合并被 push paths-ignore 过滤）⇒ 复用 scripts/ci-push-converge.py
+        #      的同一组判据（已合并 PR + tree 与 PR 头一致 + PR 头该 workflow 的 pull_request
+        #      run 成功）全中才记 success（inherited_from_pr）；任一不中保持 absent
+        #      （verdict 仍按 unknown 保守处理）。不改四个 workflow 的 paths-ignore。
         # 指纹只由四个前置的 (name, status, conclusion) 决定 ⇒ 同一 SHA 上「四前置依次
         # 完成 / 定时重跑 / 手工重跑」算出同一指纹 ⇒ 收敛为 1 条结论；结论一变指纹必变。
         id: aggregate
