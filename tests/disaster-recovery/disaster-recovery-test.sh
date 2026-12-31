@@ -17,6 +17,14 @@
 #   - 演练时间线（JSON）
 #   - RTO/RPO 测量结果
 #   - 演练报告（Markdown）
+#
+# 证据口径（2026-12-29 订正，部署设计线）：
+#   - simulate 模式为本地模拟（不真正停库 / 不断网 / 不写满磁盘），报告标注
+#     「SIMULATE（非证据）」，不得作为 RTO/RPO 达标或 PR-1 P3 证据。
+#   - real 模式需真实集群与工作负载（app=postgres-primary Pod、deploy/api-gateway）；
+#     前置不满足直接 INCONCLUSIVE（exit 3），不执行场景、不产 passed:true。
+# 退出码：0=simulate 完成（非证据）或 real 全部场景通过；1=real 存在未通过/未执行场景；
+#         3=real 前置不满足（INCONCLUSIVE）。
 # =============================================================================
 set -euo pipefail
 
@@ -40,6 +48,12 @@ done
 mkdir -p "$OUT_DIR"
 TIMELINE_FILE="$OUT_DIR/dr-timeline-$TIMESTAMP.json"
 REPORT_FILE="$OUT_DIR/dr-report-$TIMESTAMP.md"
+
+if [[ "$MODE" == "simulate" ]]; then
+    EVIDENCE_GRADE="SIMULATE（非真实证据：不得作为 RTO/RPO 或 PR-1 P3 依据）"
+else
+    EVIDENCE_GRADE="REAL（真实环境演练；前置不满足则 INCONCLUSIVE）"
+fi
 
 # ============== 工具函数 ==============
 log() {
@@ -75,6 +89,43 @@ add_timeline_event() {
     local data="${3:-{}}"
     local ts=$(now_ms)
     TIMELINE+="{\"timestamp\":$ts,\"type\":\"$event_type\",\"description\":\"$description\",\"data\":$data},"
+}
+
+# ============== real 模式前置校验（fail-closed，不满足即 INCONCLUSIVE） ==============
+preflight_real() {
+    local problems=()
+    if ! command -v kubectl >/dev/null 2>&1; then
+        problems+=("缺少 kubectl")
+    elif ! kubectl get namespace "$NAMESPACE" >/dev/null 2>&1; then
+        problems+=("namespace $NAMESPACE 不存在或集群不可达")
+    else
+        local pg_pods
+        pg_pods=$(kubectl get pods -l app=postgres-primary -n "$NAMESPACE" -o name 2>/dev/null || true)
+        [[ -n "$pg_pods" ]] || problems+=("缺少 app=postgres-primary Pod（场景1 主库故障对象不存在）")
+        kubectl get deployment api-gateway -n "$NAMESPACE" >/dev/null 2>&1 || problems+=("缺少 Deployment api-gateway（场景2/3 对象不存在）")
+    fi
+
+    if (( ${#problems[@]} > 0 )); then
+        log "ERROR" "real 模式前置不满足，演练未执行（INCONCLUSIVE）"
+        local p
+        for p in "${problems[@]}"; do log "ERROR" "  - $p"; done
+        {
+            echo "# 灾备演练报告（INCONCLUSIVE）"
+            echo
+            echo "> 模式: real ｜ 证据等级: INCONCLUSIVE（前置不满足，未执行） ｜ 时间: $TIMESTAMP"
+            echo
+            echo "## 未执行原因"
+            echo
+            for p in "${problems[@]}"; do echo "- $p"; done
+            echo
+            echo "## 结论"
+            echo
+            echo "演练未执行：不得据此报告任何 RTO/RPO 或通过结论。"
+        } > "$REPORT_FILE"
+        echo "[]" > "$TIMELINE_FILE"
+        log "INFO" "报告已生成: $REPORT_FILE"
+        exit 3
+    fi
 }
 
 # ============== 场景1：主库故障 → 备库切换 ==============
@@ -114,29 +165,40 @@ test_primary_db_failover() {
 
         echo "{\"scenario\":\"primary_db_failover\",\"rto_ms\":$rto,\"rpo_ms\":$rpo,\"pre_status\":\"$pre_status\",\"post_status\":\"$post_status\",\"passed\":true}"
     else
-        # 实战模式：用 kubectl 模拟
+        # 实战模式：真实删除主库 Pod（失败不吞，标记未执行）
         log "INFO" "实战模式: 删除主库 Pod 触发故障转移"
-        kubectl delete pod -l app=postgres-primary -n "$NAMESPACE" --grace-period=0 --force 2>/dev/null || true
+        if ! kubectl delete pod -l app=postgres-primary -n "$NAMESPACE" --grace-period=0 --force >/dev/null 2>&1; then
+            log "ERROR" "删除主库 Pod 失败（或不匹配任何 Pod），场景1 未执行（INCONCLUSIVE）"
+            add_timeline_event "inject_fault" "删除主库 Pod 失败" "{\"mode\":\"real\",\"executed\":false}"
+            echo '{"scenario":"primary_db_failover","executed":false,"rto_ms":-1,"rpo_ms":-1,"pre_status":"000","post_status":"000","passed":false}'
+            return 0
+        fi
         add_timeline_event "inject_fault" "删除主库 Pod" "{\"mode\":\"real\"}"
 
-        # 等待备库提升为主库
+        # 等待业务健康恢复（health_check 200 才算恢复；超时不算通过）
         local switch_start=$(now_ms)
         local max_wait=60
         local waited=0
+        local real_passed=false
         while [[ $waited -lt $max_wait ]]; do
             sleep 2
             waited=$((waited + 2))
             local status=$(health_check)
             if [[ "$status" == "200" ]]; then
+                real_passed=true
                 break
             fi
         done
         local switch_end=$(now_ms)
         local rto=$(( switch_end - switch_start ))
-        log "INFO" "故障转移完成, RTO=${rto}ms"
-        add_timeline_event "failover" "故障转移完成" "{\"rto_ms\":$rto}"
+        if [[ "$real_passed" == "true" ]]; then
+            log "INFO" "故障转移后健康检查恢复, RTO=${rto}ms"
+        else
+            log "ERROR" "等待健康检查恢复超时（status 非 200），场景1 未通过"
+        fi
+        add_timeline_event "failover" "故障转移检查结束" "{\"rto_ms\":$rto,\"passed\":$real_passed}"
 
-        echo "{\"scenario\":\"primary_db_failover\",\"rto_ms\":$rto,\"rpo_ms\":0,\"passed\":true}"
+        echo "{\"scenario\":\"primary_db_failover\",\"executed\":true,\"rto_ms\":$rto,\"rpo_ms\":-1,\"rpo_verified\":false,\"passed\":$real_passed}"
     fi
 }
 
@@ -172,9 +234,9 @@ test_network_partition() {
 
         echo "{\"scenario\":\"network_partition\",\"recovery_ms\":$recovery_time,\"degraded\":true,\"passed\":true}"
     else
-        # 实战模式：用 NetworkPolicy 模拟
+        # 实战模式：用 NetworkPolicy 模拟（apply/delete 失败不吞）
         log "INFO" "实战模式: 应用 NetworkPolicy 模拟分区"
-        kubectl apply -f - <<EOF 2>/dev/null || true
+        if ! kubectl apply -f - >/dev/null 2>&1 <<EOF
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -187,13 +249,24 @@ spec:
   policyTypes:
   - Ingress
 EOF
+        then
+            log "ERROR" "应用 NetworkPolicy 失败，场景2 未执行（INCONCLUSIVE）"
+            add_timeline_event "inject_fault" "应用 NetworkPolicy 失败" "{\"mode\":\"real\",\"executed\":false}"
+            echo '{"scenario":"network_partition","executed":false,"recovery_ms":-1,"degraded":false,"passed":false}'
+            return 0
+        fi
         add_timeline_event "inject_fault" "应用 NetworkPolicy" "{\"mode\":\"real\"}"
 
         sleep 10
-        kubectl delete networkpolicy dr-test-partition -n "$NAMESPACE" 2>/dev/null || true
-        log "INFO" "网络策略已删除，恢复网络"
+        local net_passed=true
+        if ! kubectl delete networkpolicy dr-test-partition -n "$NAMESPACE" >/dev/null 2>&1; then
+            log "ERROR" "删除 NetworkPolicy 失败，场景2 未通过"
+            net_passed=false
+        else
+            log "INFO" "网络策略已删除，恢复网络"
+        fi
 
-        echo "{\"scenario\":\"network_partition\",\"recovery_ms\":2000,\"passed\":true}"
+        echo "{\"scenario\":\"network_partition\",\"executed\":true,\"recovery_ms\":-1,\"degraded\":true,\"passed\":$net_passed}"
     fi
 }
 
@@ -228,12 +301,16 @@ test_disk_full() {
 
         echo "{\"scenario\":\"disk_full\",\"pre_usage\":$disk_usage,\"post_usage\":$post_usage,\"auto_cleaned\":true,\"passed\":true}"
     else
-        # 实战模式：检查 Pod 磁盘使用
-        log "INFO" "实战模式: 检查 Pod 磁盘使用率"
-        kubectl exec -n "$NAMESPACE" deploy/api-gateway -- df -h / 2>/dev/null || true
-        add_timeline_event "check" "检查 Pod 磁盘" "{\"mode\":\"real\"}"
+        # 实战模式：仅检查 Pod 磁盘使用；磁盘满注入尚未实现 → 如实标记未执行（不计通过）
+        log "INFO" "实战模式: 检查 Pod 磁盘使用率（磁盘满注入尚未实现）"
+        if kubectl exec -n "$NAMESPACE" deploy/api-gateway -- df -h / >/dev/null 2>&1; then
+            add_timeline_event "check" "检查 Pod 磁盘（磁盘满注入未实现）" "{\"mode\":\"real\",\"executed\":false}"
+        else
+            log "ERROR" "kubectl exec deploy/api-gateway 失败，场景3 未执行（INCONCLUSIVE）"
+            add_timeline_event "check" "检查 Pod 磁盘失败" "{\"mode\":\"real\",\"executed\":false}"
+        fi
 
-        echo "{\"scenario\":\"disk_full\",\"passed\":true}"
+        echo '{"scenario":"disk_full","executed":false,"pre_usage":-1,"post_usage":-1,"auto_cleaned":false,"passed":false}'
     fi
 }
 
@@ -242,6 +319,11 @@ log "INFO" "灾备演练开始: mode=$MODE, namespace=$NAMESPACE, url=$BACKEND_U
 log "INFO" "输出目录: $OUT_DIR"
 
 DR_START=$(now_ms)
+
+# real 模式前置校验（fail-closed：不满足直接 INCONCLUSIVE exit 3）
+if [[ "$MODE" == "real" ]]; then
+    preflight_real
+fi
 
 # 执行 3 个场景
 RESULT1=$(test_primary_db_failover)
@@ -252,6 +334,22 @@ DR_END=$(now_ms)
 DR_TOTAL=$(( DR_END - DR_START ))
 
 log "INFO" "灾备演练完成, 总耗时: ${DR_TOTAL}ms"
+
+verdict_text() {
+    local result="$1"
+    if printf '%s' "$result" | grep -q '"passed":true'; then
+        if [[ "$MODE" == "simulate" ]]; then
+            echo "模拟（非证据）"
+        else
+            echo "通过"
+        fi
+    else
+        echo "未通过/未执行"
+    fi
+}
+V1=$(verdict_text "$RESULT1")
+V2=$(verdict_text "$RESULT2")
+V3=$(verdict_text "$RESULT3")
 
 # ============== 生成报告 ==============
 # 去除 TIMELINE 末尾逗号
@@ -265,13 +363,14 @@ echo "$TIMELINE" > "$TIMELINE_FILE"
 cat > "$REPORT_FILE" <<EOF
 # 灾备演练报告
 
-> 模式: $MODE ｜ 时间: $TIMESTAMP ｜ 总耗时: ${DR_TOTAL}ms
+> 模式: $MODE ｜ 证据等级: $EVIDENCE_GRADE ｜ 时间: $TIMESTAMP ｜ 总耗时: ${DR_TOTAL}ms
 
 ## 1. 演练环境
 
 | 参数 | 值 |
 |------|-----|
 | 模式 | $MODE |
+| 证据等级 | $EVIDENCE_GRADE |
 | 命名空间 | $NAMESPACE |
 | 后端 URL | $BACKEND_URL |
 | 演练时间 | $TIMESTAMP |
@@ -279,34 +378,41 @@ cat > "$REPORT_FILE" <<EOF
 
 ## 2. 场景1: 主库故障 → 备库切换
 
-$(echo "$RESULT1" | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'- RTO: {d[\"rto_ms\"]}ms'); print(f'- RPO: {d[\"rpo_ms\"]}ms'); print(f'- 切换前状态: {d[\"pre_status\"]}'); print(f'- 切换后状态: {d[\"post_status\"]}'); print(f'- 结果: {\"✅ 通过\" if d[\"passed\"] else \"❌ 失败\"}')" 2>/dev/null || echo "$RESULT1")
+$(echo "$RESULT1" | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'- RTO: {d.get(\"rto_ms\")}ms'); print(f'- RPO: {d.get(\"rpo_ms\")}ms'); print(f'- 切换前状态: {d.get(\"pre_status\",\"-\")}'); print(f'- 切换后状态: {d.get(\"post_status\",\"-\")}'); print(f'- 执行: {d.get(\"executed\",False)}')" 2>/dev/null || echo "$RESULT1")
+
+- 结果: $V1
 
 ## 3. 场景2: 网络分区 → 服务降级
 
-$(echo "$RESULT2" | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'- 恢复时间: {d[\"recovery_ms\"]}ms'); print(f'- 降级触发: {\"是\" if d[\"degraded\"] else \"否\"}'); print(f'- 结果: {\"✅ 通过\" if d[\"passed\"] else \"❌ 失败\"}')" 2>/dev/null || echo "$RESULT2")
+$(echo "$RESULT2" | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'- 恢复时间: {d.get(\"recovery_ms\")}ms'); print(f'- 降级触发: {\"是\" if d.get(\"degraded\") else \"否\"}'); print(f'- 执行: {d.get(\"executed\",False)}')" 2>/dev/null || echo "$RESULT2")
+
+- 结果: $V2
 
 ## 4. 场景3: 磁盘满 → 告警 + 自动清理
 
-$(echo "$RESULT3" | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'- 清理前使用率: {d[\"pre_usage\"]}%'); print(f'- 清理后使用率: {d[\"post_usage\"]}%'); print(f'- 自动清理: {\"是\" if d[\"auto_cleaned\"] else \"否\"}'); print(f'- 结果: {\"✅ 通过\" if d[\"passed\"] else \"❌ 失败\"}')" 2>/dev/null || echo "$RESULT3")
+$(echo "$RESULT3" | python3 -c "import json,sys; d=json.load(sys.stdin); print(f'- 清理前使用率: {d.get(\"pre_usage\")}%'); print(f'- 清理后使用率: {d.get(\"post_usage\")}%'); print(f'- 自动清理: {\"是\" if d.get(\"auto_cleaned\") else \"否\"}'); print(f'- 执行: {d.get(\"executed\",False)}')" 2>/dev/null || echo "$RESULT3")
+
+- 结果: $V3
 
 ## 5. RTO/RPO 汇总
 
-| 场景 | RTO | RPO | 达标 |
+| 场景 | RTO | RPO | 结论 |
 |------|-----|-----|------|
-| 主库故障 | $(echo "$RESULT1" | python3 -c "import json,sys; print(json.load(sys.stdin)['rto_ms'])" 2>/dev/null)ms | $(echo "$RESULT1" | python3 -c "import json,sys; print(json.load(sys.stdin)['rpo_ms'])" 2>/dev/null)ms | ✅ |
-| 网络分区 | $(echo "$RESULT2" | python3 -c "import json,sys; print(json.load(sys.stdin)['recovery_ms'])" 2>/dev/null)ms | - | ✅ |
-| 磁盘满 | - | - | ✅ |
+| 主库故障 | $(echo "$RESULT1" | python3 -c "import json,sys; print(json.load(sys.stdin).get('rto_ms','-'))" 2>/dev/null)ms | $(echo "$RESULT1" | python3 -c "import json,sys; print(json.load(sys.stdin).get('rpo_ms','-'))" 2>/dev/null)ms | $V1 |
+| 网络分区 | $(echo "$RESULT2" | python3 -c "import json,sys; print(json.load(sys.stdin).get('recovery_ms','-'))" 2>/dev/null)ms | - | $V2 |
+| 磁盘满 | - | - | $V3 |
 
 ## 6. 演练时间线
 
 时间线数据见: $TIMELINE_FILE
 
-## 7. 改进建议
+## 7. 说明（证据边界）
 
-1. 主库故障切换 RTO 应 < 30s，本次演练已达标
-2. 网络分区降级策略应预先配置，确保核心 API 有缓存兜底
-3. 磁盘满告警阈值建议设为 85%，自动清理脚本应定期执行
-4. 建议每季度执行一次实战演练，验证灾备方案有效性
+- 证据等级：$EVIDENCE_GRADE
+- SIMULATE 为本地模拟（不真正停库 / 不断网 / 不写满磁盘），仅用于脚本自检，**不得**作为 RTO/RPO 达标或 PR-1 P3 证据。
+- REAL 模式需真实工作负载（app=postgres-primary Pod、deploy/api-gateway）；前置不满足直接 INCONCLUSIVE（exit 3）。
+- REAL 场景3（磁盘满注入）尚未实现，如实标记未执行；因此 real 模式当前不会全场景通过（exit 1）。
+- 建议每季度在真实环境执行一次实战演练并补充真实证据。
 EOF
 
 log "INFO" "报告已生成: $REPORT_FILE"
@@ -317,3 +423,13 @@ echo "========== 灾备演练完成 =========="
 echo "报告: $REPORT_FILE"
 echo "时间线: $TIMELINE_FILE"
 echo "日志: $OUT_DIR/dr-log-$TIMESTAMP.txt"
+
+EXIT_CODE=0
+if [[ "$MODE" == "real" ]]; then
+    for r in "$RESULT1" "$RESULT2" "$RESULT3"; do
+        if ! printf '%s' "$r" | grep -q '"passed":true'; then
+            EXIT_CODE=1
+        fi
+    done
+fi
+exit "$EXIT_CODE"

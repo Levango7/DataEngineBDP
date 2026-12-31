@@ -22,13 +22,17 @@
 ### 3.1 安装 Chart
 
 ```bash
-# 安装到默认命名空间
+# 安装到默认命名空间（默认开启 PVC 持久化，需默认 StorageClass）
 helm install iceberg-rest design/deploy/charts/iceberg-rest -n sq-engine --create-namespace
 
 # 使用自定义 values 覆盖
 helm install iceberg-rest design/deploy/charts/iceberg-rest -n sq-engine \
   -f design/deploy/values/iceberg-rest-values.yaml
 ```
+
+> 2026-12-29 起 `catalogPersistence.enabled` 默认为 `true`（PVC 单副本 sqlite）：集群需存在默认
+> StorageClass，否则请指定 `catalogPersistence.storageClassName` / `existingClaim`；若显式关闭且
+> `catalog.uri` 为空，`NOTES` 会打印「容器重启丢表清单」警告。
 
 ### 3.2 升级
 
@@ -60,8 +64,8 @@ helm template iceberg-rest design/deploy/charts/iceberg-rest -n sq-engine
 | `image.pullPolicy` | 镜像拉取策略 | `IfNotPresent` |
 | `replicaCount` | 副本数（**必须 1**，见下方「副本数约束」） | `1` |
 | `credentials.existingSecret` | 凭据 Secret 名（AK/SK 走 Secret，不进 ConfigMap） | `""` |
-| `catalog.uri` | catalog 元数据后端 JDBC URL（留空＝镜像内置默认） | `""` |
-| `catalogPersistence.enabled` | catalog 元数据持久化开关 | `false` |
+| `catalog.uri` | catalog 元数据后端 JDBC URL（留空＝由 `catalogPersistence.enabled` 推导，或镜像内置默认） | `""` |
+| `catalogPersistence.enabled` | catalog 元数据持久化开关（2026-12-29 起默认开启） | `true` |
 | `catalogPersistence.mountPath` | 持久化卷挂载路径 | `/data` |
 | `catalogPersistence.size` | 持久化卷容量 | `5Gi` |
 | `service.type` | Service 类型 | `ClusterIP` |
@@ -102,6 +106,11 @@ helm template iceberg-rest design/deploy/charts/iceberg-rest -n sq-engine
 ⇒ 单机 sqlite 后端必须 `replicaCount: 1`；要多副本必须把 `catalog.uri` 指向外部共享
 JDBC 库（PostgreSQL/MySQL），此时才能放开副本数与 HPA。
 挂卷持久化（`catalogPersistence.enabled: true`）同样受此约束。
+
+2026-12-29 起 `catalogPersistence.enabled` 默认 `true`（PVC 单副本 sqlite）：裸安装不再落
+容器内 `/tmp` sqlite（重启即丢表清单）；PVC 需默认 StorageClass 或显式
+`storageClassName` / `existingClaim`。`replicaCount: 1` 与 `autoscaling.enabled: false` 默认值
+保持不变；多副本与 HPA/PDB 可用仍以 `catalog.uri` 指向外部共享 JDBC 库为前提。
 
 ### 4.2 探针路径
 
