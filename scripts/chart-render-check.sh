@@ -48,6 +48,9 @@ for cf in $(find design/deploy/charts platform/industry-templates/charts -name C
     # nacos chart 含安全 fail-fast：auth.enabled=true 且 auth.tokenSecretKey 为空时拒绝渲染
     # （生产语义正确）。冒烟渲染需注入 ≥32 字符测试值，与 catalog JWT 同模式。
     nacos)                  extra_args=(--set "auth.tokenSecretKey=${SMOKE_JWT}") ;;
+    # 2027-01-01：milvus chart 的内嵌 S3 凭据改为 required（fail-closed，去掉默认 minioadmin）
+    # → 冒烟渲染注入占位凭据，同上模式。umbrella 默认 milvus.enabled=false，不需要透传。
+    milvus)                 extra_args=(--set "s3.credentials.accessKey=${SMOKE_JWT}" --set "s3.credentials.secretKey=${SMOKE_JWT}") ;;
   esac
   errfile=/tmp/chart_render_err.txt
   # set -e 陷阱：原写法 `out=$(helm ...); rc=$?` 在 helm 失败时会在赋值处直接触发

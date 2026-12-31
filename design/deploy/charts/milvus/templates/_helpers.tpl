@@ -86,6 +86,14 @@ Service account name.
 {{- end -}}
 {{- end -}}
 
+{{/*
+Name of the Secret holding the S3 credentials: an existing Secret, or the one this chart creates.
+Shared by the embedded RustFS workload and the Milvus main process.
+*/}}
+{{- define "milvus.s3SecretName" -}}
+{{- .Values.s3.credentials.existingSecret | default (printf "%s-s3-creds" (include "milvus.fullname" .)) -}}
+{{- end -}}
+
 {{- define "milvus.dataVolumeName" -}}
 {{- printf "%s-data" (include "milvus.fullname" .) -}}
 {{- end -}}
