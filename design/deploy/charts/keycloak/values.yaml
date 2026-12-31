@@ -67,6 +67,9 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- 优先级类（ADR-DEPLOY-001 §3.4；空=不指定，prod values 可设 platform-*）----
+priorityClassName: ""
+
 # ---- 启动参数（必需）----
 # Keycloak 官方镜像没有默认子命令，缺 args 会直接退出导致 CrashLoop
 # （KNOWN-FAILURES #11）。集群内走 HTTP（TLS 由 Ingress/网关终止）。

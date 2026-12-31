@@ -168,3 +168,6 @@ governance:
       base:      { requests.cpu: "2",  requests.memory: "4Gi",  limits.cpu: "4",  limits.memory: "6Gi" }
       standard:  { requests.cpu: "4",  requests.memory: "8Gi",  limits.cpu: "8",  limits.memory: "12Gi" }
       flagship:  { requests.cpu: "8",  requests.memory: "16Gi", limits.cpu: "16", limits.memory: "24Gi" }
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0 第二批：管控面 = platform-critical
+priorityClassName: platform-critical
