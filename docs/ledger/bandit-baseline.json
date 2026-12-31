@@ -1,0 +1,4 @@
+{
+  "medium_baseline": 79,
+  "note": "非测试文件 MEDIUM+ 计数基线（棘轮只降不升）；清理后用 --update-baseline 收紧"
+}

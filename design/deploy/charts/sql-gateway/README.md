@@ -1,4 +1,4 @@
-﻿# sql-gateway Helm Chart
+# sql-gateway Helm Chart
 
 > SQL 网关 - Calcite/ANTLR 联邦查询 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template sql-gateway design/deploy/charts/sql-gateway -n sq-engine
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

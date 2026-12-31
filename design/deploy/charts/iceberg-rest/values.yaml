@@ -97,6 +97,9 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- 优先级类（ADR-DEPLOY-001 §3.4；空=不指定，prod values 可设 platform-*）----
+priorityClassName: ""
+
 # ---- 水平自动扩缩容 ----
 # 注意：HPA 只能在 catalog.uri 指向外部共享 JDBC 库时启用；
 # sqlite 单文件后端下多副本会表清单分叉（见上方 replicaCount 说明）。
@@ -146,20 +149,25 @@ env:
   JAVA_OPTS: ""
 
 # ---- catalog 元数据后端（CATALOG_URI）----
-# 2026-11-22 新增（台账 #126）。留空 = 用镜像内置默认
-# （jdbc:sqlite:file:/tmp/iceberg_rest_mode=memory，容器内文件 ⇒ 重启即丢）。
+# 2026-11-22 新增（台账 #126）；2026-12-29 口径订正（部署设计线）：
+#   优先级：catalog.uri（非空）> catalogPersistence.enabled（由 chart 推导
+#   jdbc:sqlite:file:<mountPath>/catalog.db）> 镜像内置默认
+#   （jdbc:sqlite:file:/tmp/iceberg_rest_mode=memory，容器内文件 ⇒ 重启即丢）。
 # 指向外部共享 JDBC 库时填完整 JDBC URL，例如：
 #   jdbc:postgresql://sq-postgres.sq-engine.svc.cluster.local:5432/iceberg_catalog
-# 指向挂载卷时填 jdbc:sqlite:file:/data/catalog.db（配合 catalogPersistence.enabled）。
 catalog:
   uri: ""
 
-# ---- catalog 元数据持久化（默认关闭）----
+# ---- catalog 元数据持久化（2026-12-29 起默认开启）----
 # 开启后挂 PVC 到 mountPath，并把 CATALOG_URI 指向该卷内的 sqlite 文件。
+# 默认 true：裸 `helm install` 不再落到容器内 /tmp sqlite（重启即丢表清单）。
+# 前提：集群存在默认 StorageClass，或显式提供 storageClassName / existingClaim；
+#       无持久化能力的临时集群可显式置 false（此时 NOTES 会打印重启丢表清单警告）。
 # 写权限：靠 securityContext.fsGroup=1000（镜像默认用户 uid/gid=1000）让卷可写。
-# 约束：**必须保持 replicaCount=1** —— sqlite 单文件不支持多副本并发写。
+# 约束：**必须保持 replicaCount=1** —— sqlite 单文件不支持多副本并发写；
+#       多副本须把 catalog.uri 指向外部共享 JDBC 库（PostgreSQL/MySQL）。
 catalogPersistence:
-  enabled: false
+  enabled: true
   mountPath: /data
   size: 5Gi
   accessModes:

@@ -1,4 +1,4 @@
-﻿# encaps-layer Helm Chart
+# encaps-layer Helm Chart
 
 > 封装层 - K8s 产品化业务语义翻译 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template encaps-layer design/deploy/charts/encaps-layer -n sq-system
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 

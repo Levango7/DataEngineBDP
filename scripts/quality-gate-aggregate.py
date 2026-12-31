@@ -33,6 +33,15 @@ Quality Gate 聚合器跑过 10 次（success 4 / failure 3 / cancelled 2），�
 `scripts/quality-gate-verdict.py` 判定（判据单一事实来源，本脚本不复制其规则）。
 本脚本只回答「该不该盖章、盖什么指纹」。
 
+4. **缺 run 前置的 PR 侧同树继承（2026-12-31）**：某前置工作流在该 SHA 上根本没有运行
+   记录（absent/not_found）——典型是 docs-only 合并被 workflow 的 push `paths-ignore`
+   过滤，前置永远不动（同一 SHA 上 QG 的 neutral 会永远盖成 failure）。此时按
+   `scripts/ci-push-converge.py` 的同一组判据（单一事实来源，不在本脚本另写一套）核验：
+   「该 commit 是已合并 PR 的产物 + tree 与该 PR 头完全一致 + PR 头该 workflow 的
+   pull_request run 最新一条 completed/success」。全中才把该前置记为 success（附
+   inherited_from_pr=true 与证据 pr_head_sha / pr_run_id）；任一不中或取数异常 ⇒ 保持
+   absent/not_found ⇒ verdict 仍按 unknown 保守处理（不放行）。
+
 用法：
     python3 scripts/quality-gate-aggregate.py --self-test
     python3 scripts/quality-gate-aggregate.py --wait --budget-minutes 30
@@ -248,9 +257,22 @@ class GitHubApi:
             raise RuntimeError(f"GitHub API 连接失败: {path}: {exc.reason}") from exc
 
     # ── 具体取数 ──
-    def workflow_runs_for_sha(self, sha: str) -> List[Dict[str, Any]]:
-        data = self.get(f"repos/{self.repo}/actions/runs?head_sha={sha}&per_page=100")
+    def workflow_runs_for_sha(self, sha: str, event: str = "") -> List[Dict[str, Any]]:
+        url = f"repos/{self.repo}/actions/runs?head_sha={sha}&per_page=100"
+        if event:
+            url += f"&event={event}"
+        data = self.get(url)
         return list(data.get("workflow_runs") or [])
+
+    def commit_tree(self, sha: str) -> str:
+        data = self.get(f"repos/{self.repo}/commits/{sha}")
+        return ((data.get("commit") or {}).get("tree") or {}).get("sha") or ""
+
+    def merged_prs_for_commit(self, sha: str) -> List[Dict[str, Any]]:
+        data = self.get(f"repos/{self.repo}/commits/{sha}/pulls")
+        if not isinstance(data, list):
+            return []
+        return [p for p in data if isinstance(p, dict) and p.get("merged_at")]
 
     def branch_head(self, branch: str) -> str:
         data = self.get(f"repos/{self.repo}/branches/{branch}")
@@ -262,6 +284,50 @@ class GitHubApi:
         return list(data.get("check_runs") or [])
 
 
+def _load_converge_module():
+    """加载 scripts/ci-push-converge.py（文件名带连字符，用 importlib 取）。"""
+    import importlib.util
+    here = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(here, "ci-push-converge.py")
+    spec = importlib.util.spec_from_file_location("ci_push_converge", path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def inherit_from_pr_same_tree(api: GitHubApi,
+                              sha: str,
+                              workflow_name: str) -> Optional[Dict[str, Any]]:
+    """该 SHA 上某前置工作流「没有 run」时，按 PR 侧同树证据补结论。
+
+    场景：docs-only 合并等被 workflow 的 push `paths-ignore` 过滤的 commit，前置工作流
+    压根不会在该 SHA 上产生 run ⇒ 聚合器记 absent/not_found ⇒ verdict 判 unknown。
+
+    判据不另写一套，直接复用 scripts/ci-push-converge.py 的 evaluate（同一组四条）：
+    已合并 PR 的产物 + tree 与 PR 头一致 + PR 头该 workflow 的 pull_request run
+    最新一条 completed/success。任一不中或取数异常 ⇒ 返回 None（保持 absent，
+    由 verdict 按 unknown 保守处理，不放行）。
+    """
+    mod = _load_converge_module()
+    if mod is None:
+        return None
+    res = mod.evaluate(api, sha, workflow_name, "push", "refs/heads/main")
+    if not res.get("converge"):
+        return None
+    return {
+        "conclusion": "success",
+        "status": "completed",
+        "html_url": None,
+        "created_at": None,
+        "event": "pull_request",
+        "inherited_from_pr": True,
+        "pr_head_sha": res.get("pr_head_sha", ""),
+        "pr_run_id": res.get("pr_run_id", ""),
+    }
+
+
 def collect_prereq_results(api: GitHubApi, sha: str) -> Dict[str, Any]:
     """按 head_sha 精确取四个前置在该 SHA 上的运行（同名取最新一条）。"""
     runs = api.workflow_runs_for_sha(sha)
@@ -270,6 +336,13 @@ def collect_prereq_results(api: GitHubApi, sha: str) -> Dict[str, Any]:
         candidates = [r for r in runs
                       if r.get("name") == name and r.get("head_sha") == sha]
         if not candidates:
+            inherited = inherit_from_pr_same_tree(api, sha, name)
+            if inherited is not None:
+                print(f"::notice::前置 {name} 在该 SHA 上无 run ⇒ 按 PR 侧同树证据继承 success"
+                      f"（pr_head_sha={inherited.get('pr_head_sha')}，"
+                      f"pr_run_id={inherited.get('pr_run_id')}）")
+                results[name] = inherited
+                continue
             results[name] = {
                 "conclusion": ABSENT_CONCLUSION,
                 "status": ABSENT_STATUS,
@@ -666,6 +739,93 @@ def _self_test(workflow_path: str, legacy_ref: str = "") -> int:
           decide(all_done, [{"name": CHECK_NAME, "external_id": "",
                              "output": {"summary": f"指纹 {dedup_key(fp_all)} ok"}}],
                   0)["action"] == "skip")
+
+    # ── 场景 F：absent 前置的 PR 侧同树继承（docs-only 合并等 paths-ignore 场景）──
+    print("-- 场景 F：absent 前置 ⇒ 仅当「已合并 PR + tree 一致 + PR 侧该 workflow 成功」才继承 success --")
+
+    class _InheritStub:
+        """最小 API 夹具：只提供 ci-push-converge.evaluate 需要的三个取数方法。"""
+
+        def __init__(self, tree_push="t1", tree_pr="t1", merged=True,
+                     runs=None, boom=False):
+            self.tree_push = tree_push
+            self.tree_pr = tree_pr
+            self.merged = merged
+            self.runs = list(runs or [])
+            self.boom = boom
+
+        def commit_tree(self, sha):
+            if self.boom:
+                raise RuntimeError("stub boom")
+            return self.tree_pr if sha == "prhead" else self.tree_push
+
+        def merged_prs_for_commit(self, sha):
+            if self.boom:
+                raise RuntimeError("stub boom")
+            if not self.merged:
+                return []
+            return [{"number": 1086, "head": {"sha": "prhead"},
+                     "merged_at": "2026-12-29T22:56:00Z"}]
+
+        def workflow_runs_for_sha(self, sha, event=""):
+            if self.boom:
+                raise RuntimeError("stub boom")
+            return list(self.runs) if event == "pull_request" else []
+
+    ok_run = {"id": 52626808152, "name": "CodeQL Security Analysis",
+              "status": "completed", "conclusion": "success",
+              "created_at": "2026-12-29T22:23:39Z", "html_url": "u",
+              "event": "pull_request"}
+    inherited = inherit_from_pr_same_tree(
+        _InheritStub(runs=[ok_run]), "pushsha", "CodeQL Security Analysis")
+    check("场景 F1：tree 一致 + PR 侧该 workflow success ⇒ 继承 success",
+          bool(inherited) and inherited.get("conclusion") == "success"
+          and inherited.get("status") == "completed"
+          and inherited.get("inherited_from_pr") is True,
+          str(inherited))
+    check("场景 F1b：继承记录证据（pr_head_sha / pr_run_id）",
+          bool(inherited) and inherited.get("pr_head_sha") == "prhead"
+          and inherited.get("pr_run_id") == "52626808152", str(inherited))
+    check("场景 F2：tree 不一致 ⇒ 不继承",
+          inherit_from_pr_same_tree(
+              _InheritStub(tree_pr="t2", runs=[ok_run]),
+              "pushsha", "CodeQL Security Analysis") is None)
+    check("场景 F3：PR 侧该 workflow 失败 ⇒ 不继承",
+          inherit_from_pr_same_tree(
+              _InheritStub(runs=[{**ok_run, "conclusion": "failure"}]),
+              "pushsha", "CodeQL Security Analysis") is None)
+    check("场景 F4：非已合并 PR 的产物 ⇒ 不继承",
+          inherit_from_pr_same_tree(
+              _InheritStub(merged=False, runs=[ok_run]),
+              "pushsha", "CodeQL Security Analysis") is None)
+    check("场景 F5：PR 侧无该 workflow 的 run ⇒ 不继承",
+          inherit_from_pr_same_tree(
+              _InheritStub(runs=[{**ok_run, "name": "CI"}]),
+              "pushsha", "CodeQL Security Analysis") is None)
+    check("场景 F6：取数异常 ⇒ fail-closed 不继承",
+          inherit_from_pr_same_tree(
+              _InheritStub(boom=True, runs=[ok_run]),
+              "pushsha", "CodeQL Security Analysis") is None)
+    fresh_eval = {"staleness_known": True, "expected_head_sha": "a",
+                  "current_head_sha": "a"}
+    v_f = verdict_mod.verdict(
+        {"CI": _ok({}), "Security": _ok({}),
+         "CodeQL Security Analysis": inherited or _absent({}),
+         "SonarQube Analysis": _absent({})}, fresh_eval)
+    check("场景 F7：继承的 success 被 verdict 归 ok（剩余 absent 仍 neutral）",
+          v_f["overall"] == "neutral"
+          and v_f["buckets"]["ok"].count("CodeQL Security Analysis") == 1,
+          f"overall={v_f['overall']} buckets={v_f['buckets']}")
+    v_f_ok = verdict_mod.verdict(
+        {"CI": _ok({}), "Security": _ok({}),
+         "CodeQL Security Analysis": inherited or _absent({}),
+         "SonarQube Analysis": inherited or _absent({})}, fresh_eval)
+    check("场景 F8：四前置皆 success（含继承）⇒ verdict success",
+          v_f_ok["overall"] == "success", f"overall={v_f_ok['overall']}")
+    check("场景 F9：继承 success 的指纹与真 success 同形（指纹只看 status/conclusion）",
+          fingerprint({"CI": _ok({}), "Security": _ok({}),
+                       "CodeQL Security Analysis": inherited or _absent({}),
+                       "SonarQube Analysis": inherited or _absent({})}) == fp_all)
 
     # ── 接线断言 ──────────────────────────────────────────────────────────
     print("-- 接线断言（quality-gate.yml）--")

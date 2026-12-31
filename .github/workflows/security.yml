@@ -782,6 +782,51 @@ jobs:
           retention-days: 30
 
   # ============================================================
+  # Bandit Python SAST（2026-12-31，Mimosa partial 等效独立扫描补强）
+  # 背景：Mimosa 深扫 project_model（python_ast）维为引擎覆盖边界（同版重跑
+  # 不变）；本门禁用 Bandit 补 Python 语义面（与 Semgrep p/python、CodeQL
+  # python 并列），属 rc-checklist 7.3「或等效独立扫描」口径的组成部分。
+  # 判据两档：HIGH（非测试文件）=0 硬门；MEDIUM+（非测试文件）计数 ≤
+  #   docs/ledger/bandit-baseline.json 基线（棘轮只降不升，同 claims-baseline 惯例）。
+  # 测试文件（tests/、test_*.py、conftest.py）不计入——assert/弱随机属预期形态。
+  # 已知误报形态见 scripts/check-bandit-gate.py 头注释（B608 字面量子句+参数绑定、
+  # B104 容器 0.0.0.0）。自测：python3 scripts/check-bandit-gate.py --self-test
+  # ============================================================
+  python-sast:
+    name: Python SAST (Bandit)
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 收敛闸：PR 侧已覆盖同一内容则本波不重复执行（台账 #102②）
+        # 判据在 scripts/ci-push-converge.py（单一事实来源，本地可自测）：
+        #   python3 scripts/ci-push-converge.py --self-test
+        # 口径：push 到 main + 该 commit 是已合并 PR 的产物 + 合并 commit 与 PR 头
+        #       **tree 完全一致**（内容等价）+ PR 侧本工作流运行已成功 ⇒ 本波不重复执行。
+        # fail-closed：任一取数异常 ⇒ 不收敛（照常执行），不静默丢掉一次验证。
+        # 注意：收敛发生在**作业内部**——作业照常跑、照常出结论（success），
+        #       否则 required check 会永远缺失 ⇒ PR 永久阻塞（与仓内既有范式一致）。
+        id: converge
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 "${{ github.workspace }}/scripts/ci-push-converge.py" --workflow "Security"
+          grep -E '^(converge|reason)=' "$GITHUB_OUTPUT" || true
+
+      - name: 安装 Bandit
+        if: steps.converge.outputs.converge != 'true'
+        run: pip install bandit -q
+
+      - name: Bandit 门禁（HIGH=0 + MEDIUM 基线棘轮）
+        if: steps.converge.outputs.converge != 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/check-bandit-gate.py --self-test
+          python3 scripts/check-bandit-gate.py
+
+  # ============================================================
   # T-10/T-06: Trivy 镜像扫描（合并自 security-scan.yml）
   # T-06: 从单个 encaps-layer 镜像改为全量扫描所有 Dockerfile 对应的镜像
   # 遍历所有 Dockerfile，提取 FROM 基础镜像，用 trivy image 扫描基础镜像漏洞
