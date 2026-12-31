@@ -67,6 +67,9 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- 优先级类（ADR-DEPLOY-001 §3.4；空=不指定，prod values 可设 platform-*）----
+priorityClassName: ""
+
 # ---- 水平自动扩缩容（HPA）----
 # 字段名 hpa 对应 templates/hpa.yaml，条件渲染 values.hpa.enabled
 hpa:
