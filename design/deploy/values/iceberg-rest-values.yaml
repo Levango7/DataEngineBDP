@@ -41,10 +41,11 @@ credentials:
   secretKeyKey: "secret-key"
 
 # ---- catalog 元数据后端 ----
-# 留空 = 用镜像内置默认（容器内 sqlite，容器重启即丢表清单）。
+# 留空时：下方 catalogPersistence.enabled=true 会由 chart 推导为
+# jdbc:sqlite:file:/data/catalog.db；仅当两者都未配置时才落镜像内置容器内 sqlite
+# （容器重启即丢表清单）。
 # 指向外部共享 JDBC 库时填完整 JDBC URL，例如：
 #   jdbc:postgresql://sq-postgres.sq-engine.svc.cluster.local:5432/iceberg_catalog
-# 指向挂载卷时填 jdbc:sqlite:file:/data/catalog.db（配合 catalogPersistence.enabled）。
 catalog:
   uri: ""
 
@@ -187,3 +188,6 @@ serviceMonitor:
 # 三者是**不同的轴**（库 / 客户端运行时 / 服务端实现），任何一处引用都不得
 # 拿另一个轴的数字来对齐或类比。
 # ============================================================================
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0：显式优先级分档（元数据控制面 = critical）
+priorityClassName: platform-critical

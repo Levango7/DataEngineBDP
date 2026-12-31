@@ -1,4 +1,4 @@
-﻿# ============================================================================
+# ============================================================================
 # kafka · prod 环境 values
 # 策略：broker=3,controller=3 · 资源充足 · kraft · retention 168h · PVC+HPA
 # ============================================================================
@@ -39,3 +39,18 @@ persistence:
   enabled: true
   storageClass: "sq-fast-ssd"
   size: 200Gi
+
+# ---- PDB + 软拓扑分散（2026-12-29 补齐：多副本具备可中断预算与跨节点倾向）----
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 2
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/name: kafka
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0：显式优先级分档
+priorityClassName: platform-streaming

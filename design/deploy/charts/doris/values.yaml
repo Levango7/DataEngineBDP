@@ -67,6 +67,17 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
+# ---- 优先级类（ADR-DEPLOY-001 §3.4；空=不指定，prod values 可设 platform-*）----
+priorityClassName: ""
+
+# ---- PodDisruptionBudget（2026-12-29 补齐；默认关闭，多副本 / prod 环境按需开启）----
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+# ---- 拓扑分散约束（Pod 放置；默认空，prod values 可配软约束 ScheduleAnyway）----
+topologySpreadConstraints: []
+
 # ---- ConfigMap 数据（从 design/deploy/values/doris-values.yaml 提取骨架）----
 config:
   fe:

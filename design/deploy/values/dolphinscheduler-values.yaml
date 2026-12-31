@@ -197,3 +197,6 @@ integration:
       base:      { requests.cpu: "8",  requests.memory: "16Gi", limits.cpu: "16",  limits.memory: "24Gi" }
       standard:  { requests.cpu: "16", requests.memory: "32Gi", limits.cpu: "32",  limits.memory: "48Gi" }
       flagship:  { requests.cpu: "32", requests.memory: "64Gi", limits.cpu: "64",  limits.memory: "96Gi" }
+
+# 2026-12-31 ADR-DEPLOY-001 §3.4 Phase 0 第二批：管控面 = platform-critical
+priorityClassName: platform-critical
