@@ -190,6 +190,8 @@ _READONLY_NQL = [
     "MATCH (v:`set`) RETURN v",
     # 双引号字符串内仍认反斜杠转义（与 Nebula 一致）
     'MATCH (v) WHERE v.x == "a\\\\" RETURN v',
+    # 单引号字符串不含反斜杠时照常放行
+    "MATCH (v) WHERE v.x == 'plain' RETURN v",
 ]
 
 _REJECTED_NQL = [
@@ -273,6 +275,16 @@ _REJECTED_NQL = [
     "SIGNIN STORAGED (127.0.0.1:9779)",
     # 超长正文（上限 16 KiB）
     "MATCH (v) RETURN v " + "x" * 20000,
+    # 第二轮审查：护栏「提前闭合」后会回到初始态，可紧接着再开一个未闭合字面量，把 Nebula 眼里的
+    # 代码吞掉——所以单引号 / 反引号内出现反斜杠、字面量内出现裸换行，一律直接拒。
+    # 下面两条只在 Nebula「认转义」的前提下成立，上面 I-1 那两条只在「不认」的前提下成立；两组都要拒。
+    'MATCH (v) WHERE v.`x\\`" SET v.x = 1 RETURN v ` == 1 SET v.x = 1 RETURN v',
+    "MATCH (v) WHERE v.x == 'a\\'\" == 1 SET v.x = 1 RETURN v' == 1 SET v.x = 1 RETURN v",
+    # 同一规则的已知代价：这几类字面量里不能含字面反斜杠 / 换行，哪怕是只读语句
+    "MATCH (v) WHERE v.x == 'a\\b' RETURN v",
+    "MATCH (v:`a\\b`) RETURN v",
+    'MATCH (v) WHERE v.x == "a\nb" RETURN v',
+    "MATCH (v) WHERE v.x == 'a\nb' RETURN v",
 ]
 
 
@@ -329,19 +341,22 @@ class TestRawQueryReadOnly:
         }
 
     def test_allow_and_deny_lists_match_reviewed_sets(self) -> None:
-        """五个清单与评审过的集合逐字相等.
+        """四个只读侧清单、长度上限与评审过的值逐字相等（禁词表钉在上一条测试里）.
 
-        上面那条逐词参数化直接引用实现里的词表：词表被改坏时它会跟着测错词而空过（变异电池实测存活）。
+        逐词参数化若直接引用实现里的词表，词表被改坏时它会跟着测错词而空过（变异电池实测存活）。
         这里用测试自持的独立清单钉死——改动任一清单都必须同步改这里，即必须经过评审。
+        这类测试是 tripwire 而非正确性证明：清单本身来自两轮独立安全审查，不是从实现抄的。
         """
         from knowledge_engine.services.ngql_readonly import (
             _DESCRIBE_TARGETS,
             _FIND_KINDS,
+            _MAX_LEN,
             _READ_HEADS,
             _SHOW_TARGETS,
         )
 
         assert _READ_HEADS == {"GO", "FETCH", "LOOKUP", "MATCH", "FIND", "GET", "SHOW", "DESCRIBE", "DESC"}
+        assert _MAX_LEN == 16 * 1024
         assert _FIND_KINDS == {"SHORTEST", "ALL", "NOLOOP"}
         assert _SHOW_TARGETS == {
             "TAGS",
