@@ -36,3 +36,12 @@
 ## 4. 对 B-22 台账项的影响
 
 B-22 出口原文要求「其余三环境各提交**真机**报告」。本轮提供的是**配置部署验证**（同一套 k3s 上按各环境 Profile values 部署），满足「一套主代码、四环境 Profile 零改动渲染+部署」的配置层验证；真机轴（信创硬件/公有云/私有云资源）仍待外部。B-22 建议更新为区分两层：配置层 4/4（本报告），真机层 1/4 待资源。
+
+## 5. 证据可复核性与复现命令（2026-12-31 补记）
+
+> 说明：本轮原始命令输出（`kubectl` / `curl` / `pytest` 完整 stdout）为本地执行记录，**未入库**；以下为可按原样复跑的复核命令，供读者独立验证。CI 证据（可外部核对）：`gh run view 51793647482`、`gh run view 52624690630`（均为 `Local E2E (kind + Karmada Multi-cluster)`，completed/success）。
+
+- 部署结果复核（WSL2 k3s 节点）：`kubectl get pods -A -o wide`（publiccloud / privatecloud 两个 namespace 各 9/9 Running）。
+- 健康冒烟（端口按 `kubectl get svc` 实际端口）：`curl -fsS http://<node>:8082/api/v1/health`、`curl -fsS http://<node>:8081/actuator/health`、`curl -fsS http://<node>:8083/api/v1/health`、`curl -fsS http://<node>:8080/actuator/health`。
+- Profile 渲染：按 `design/deploy/values/env/staging-publiccloud/` 与 `design/deploy/values/env/staging-privatecloud/` 渲染 4 chart + PG（postgres:16）。
+- B-21 本地真实链路：`LLM_GATEWAY_MOCK_MODE=false`（上游 `127.0.0.1:3425`）下 `pytest tests/integration/test_llm_gateway_real.py -q` ⇒ 3 passed。
