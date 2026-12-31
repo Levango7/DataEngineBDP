@@ -1,4 +1,4 @@
-﻿# kafka Helm Chart
+# kafka Helm Chart
 
 > Apache Kafka 消息中间件 - 数据引擎大数据平台
 
@@ -80,6 +80,10 @@ helm template kafka design/deploy/charts/kafka -n default
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `""` |
+| `podDisruptionBudget.enabled` | PDB 开关（2026-12-29 起模板已覆盖） | `false` |
+| `podDisruptionBudget.minAvailable` | PDB 最少可用副本 | `1` |
+| `topologySpreadConstraints` | 拓扑分散约束（透传给 Deployment） | `[]` |
 
 ## 5. 示例 values.yaml
 

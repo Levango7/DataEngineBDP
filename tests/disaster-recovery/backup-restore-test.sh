@@ -16,6 +16,13 @@
 #   bash backup-restore-test.sh --type app              # 仅应用数据
 #
 # 依赖：pg_dump、pg_restore、etcdctl、kubectl（实战模式）
+#
+# 证据口径（2026-12-30 订正，部署设计线）：
+#   - simulate 模式为本地模拟（写假 SQL / 假 etcd 文件），报告标注「SIMULATE（非证据）」，
+#     不得作为备份恢复达标或 PR-1 P3 证据。
+#   - real 模式仅做备份动作（pg_dump / etcdctl / kubectl get），真实恢复未实现 ⇒
+#     已实现的备份动作如实标未通过；前置不满足直接 INCONCLUSIVE（exit 3）。
+# 退出码：0=simulate 完成（非证据）；1=real 存在未通过项；3=real 前置不满足（INCONCLUSIVE）。
 # =============================================================================
 set -euo pipefail
 
@@ -42,6 +49,12 @@ mkdir -p "$BACKUP_DIR"
 REPORT_FILE="$OUT_DIR/backup-restore-report-$TIMESTAMP.md"
 LOG_FILE="$OUT_DIR/backup-restore-log-$TIMESTAMP.txt"
 
+if [[ "$MODE" == "simulate" ]]; then
+    EVIDENCE_GRADE="SIMULATE（非真实证据：不得作为备份恢复达标或 PR-1 P3 依据）"
+else
+    EVIDENCE_GRADE="REAL（真实环境演练；真实恢复未实现，结果如实标未通过）"
+fi
+
 # ============== 工具函数 ==============
 log() {
     local level="$1"; shift
@@ -67,6 +80,48 @@ RESULTS=""
 add_result() {
     local name="$1" passed="$2" duration="$3" detail="$4"
     RESULTS+="{\"name\":\"$name\",\"passed\":$passed,\"duration_ms\":$duration,\"detail\":\"$detail\"},"
+}
+
+# ============== real 模式前置校验（fail-closed，不满足即 INCONCLUSIVE） ==============
+preflight_real() {
+    local problems=()
+    if ! command -v kubectl >/dev/null 2>&1; then
+        problems+=("缺少 kubectl")
+    elif ! kubectl get namespace "$NAMESPACE" >/dev/null 2>&1; then
+        problems+=("namespace $NAMESPACE 不存在或集群不可达")
+    else
+        case "$TEST_TYPE" in
+            all|postgres)
+                kubectl get deployment postgres -n "$NAMESPACE" >/dev/null 2>&1 || problems+=("缺少 Deployment postgres（PostgreSQL 场景对象不存在）")
+                ;;
+        esac
+        case "$TEST_TYPE" in
+            all|etcd)
+                command -v etcdctl >/dev/null 2>&1 || problems+=("缺少 etcdctl（etcd 场景依赖）")
+                ;;
+        esac
+    fi
+
+    if (( ${#problems[@]} > 0 )); then
+        log "ERROR" "real 模式前置不满足，备份恢复测试未执行（INCONCLUSIVE）"
+        local p
+        for p in "${problems[@]}"; do log "ERROR" "  - $p"; done
+        {
+            echo "# 备份恢复测试报告（INCONCLUSIVE）"
+            echo
+            echo "> 类型: $TEST_TYPE ｜ 模式: real ｜ 证据等级: INCONCLUSIVE（前置不满足，未执行） ｜ 时间: $TIMESTAMP"
+            echo
+            echo "## 未执行原因"
+            echo
+            for p in "${problems[@]}"; do echo "- $p"; done
+            echo
+            echo "## 结论"
+            echo
+            echo "测试未执行：不得据此报告任何备份恢复通过结论。"
+        } > "$REPORT_FILE"
+        log "INFO" "报告已生成: $REPORT_FILE"
+        exit 3
+    fi
 }
 
 # ============== 场景1: PostgreSQL 备份恢复 ==============
@@ -127,12 +182,18 @@ SQL
         add_result "postgres_backup_restore" $passed $duration "backup=${backup_size}B, hash=$backup_hash"
         log "INFO" "PostgreSQL 备份恢复测试完成: passed=$passed, duration=${duration}ms"
     else
-        log "INFO" "实战模式: 执行真实 pg_dump"
+        log "INFO" "实战模式: 执行真实 pg_dump（恢复未实现）"
         local backup_file="$BACKUP_DIR/postgres-backup-$TIMESTAMP.sql"
-        kubectl exec -n "$NAMESPACE" deploy/postgres -- pg_dump -U postgres -d platform > "$backup_file" 2>/dev/null
+        local rc=0
+        kubectl exec -n "$NAMESPACE" deploy/postgres -- pg_dump -U postgres -d platform > "$backup_file" 2>/dev/null || rc=$?
         local backup_size=$(stat -c%s "$backup_file" 2>/dev/null || echo 0)
-        log "INFO" "  备份大小: $backup_size bytes"
-        add_result "postgres_backup_restore" true 0 "backup=${backup_size}B"
+        local duration=$(( $(now_ms) - start ))
+        if [[ $rc -ne 0 || "$backup_size" -le 0 ]]; then
+            log "ERROR" "pg_dump 失败或备份为空（rc=$rc, size=$backup_size）"
+        else
+            log "WARN" "pg_dump 备份成功（${backup_size}B），但真实恢复（pg_restore）未在本脚本实现 ⇒ 不计通过"
+        fi
+        add_result "postgres_backup_restore" false $duration "backup=${backup_size}B, rc=$rc; restore 未实现，不计通过"
     fi
 }
 
@@ -184,10 +245,18 @@ test_etcd_backup_restore() {
         add_result "etcd_backup_restore" $passed $duration "snapshot=${snapshot_size}B, hash=$snapshot_hash"
         log "INFO" "etcd 快照恢复测试完成: passed=$passed, duration=${duration}ms"
     else
-        log "INFO" "实战模式: 执行真实 etcd 快照"
+        log "INFO" "实战模式: 执行真实 etcd 快照（恢复未实现）"
         local snapshot_file="$BACKUP_DIR/etcd-snapshot-$TIMESTAMP.db"
-        etcdctl snapshot save "$snapshot_file" 2>/dev/null || true
-        add_result "etcd_backup_restore" true 0 "snapshot saved"
+        local rc=0
+        etcdctl snapshot save "$snapshot_file" >/dev/null 2>&1 || rc=$?
+        local snapshot_size=$(stat -c%s "$snapshot_file" 2>/dev/null || echo 0)
+        local duration=$(( $(now_ms) - start ))
+        if [[ $rc -ne 0 || "$snapshot_size" -le 0 ]]; then
+            log "ERROR" "etcdctl snapshot save 失败（rc=$rc, size=$snapshot_size）"
+        else
+            log "WARN" "etcd 快照备份成功（${snapshot_size}B），但真实恢复（snapshot restore）未在本脚本实现 ⇒ 不计通过"
+        fi
+        add_result "etcd_backup_restore" false $duration "snapshot=${snapshot_size}B, rc=$rc; restore 未实现，不计通过"
     fi
 }
 
@@ -235,12 +304,20 @@ YAML
         add_result "config_backup_restore" $passed $duration "hash=$config_hash"
         log "INFO" "配置备份恢复测试完成: passed=$passed, duration=${duration}ms"
     else
-        # 实战模式：用 kubectl 备份 ConfigMap
+        # 实战模式：用 kubectl 备份 ConfigMap（恢复未实现）
         local config_file="$BACKUP_DIR/app-config-$TIMESTAMP.yaml"
-        kubectl get configmap -n "$NAMESPACE" -o yaml > "$config_file" 2>/dev/null || true
-        kubectl get secret -n "$NAMESPACE" -o yaml >> "$config_file" 2>/dev/null || true
-        log "INFO" "  配置已备份到: $config_file"
-        add_result "config_backup_restore" true 0 "config backed up"
+        local rc=0
+        kubectl get configmap -n "$NAMESPACE" -o yaml > "$config_file" 2>/dev/null || rc=$?
+        local sec_rc=0
+        kubectl get secret -n "$NAMESPACE" -o yaml >> "$config_file" 2>/dev/null || sec_rc=$?
+        local config_size=$(stat -c%s "$config_file" 2>/dev/null || echo 0)
+        local duration=$(( $(now_ms) - start ))
+        if [[ $rc -ne 0 || "$config_size" -le 0 ]]; then
+            log "ERROR" "配置备份失败（configmap rc=$rc, size=$config_size）"
+        else
+            log "WARN" "配置备份成功（${config_size}B，secret rc=$sec_rc），但真实恢复未在本脚本实现 ⇒ 不计通过"
+        fi
+        add_result "config_backup_restore" false $duration "config=${config_size}B, configmap_rc=$rc, secret_rc=$sec_rc; restore 未实现，不计通过"
     fi
 }
 
@@ -286,6 +363,10 @@ test_app_data_backup_restore() {
     local end=$(now_ms)
     local duration=$(( end - start ))
     local passed=$($valid && $consistent && echo true || echo false)
+    if [[ "$MODE" == "real" ]]; then
+        log "WARN" "应用数据仅做 API 导出与本地拷贝校验，恢复未实现 ⇒ 不计通过"
+        passed=false
+    fi
     add_result "app_data_backup_restore" $passed $duration "export=${export_size}B, hash=$export_hash"
     log "INFO" "应用数据备份恢复测试完成: passed=$passed, duration=${duration}ms"
 }
@@ -295,6 +376,11 @@ log "INFO" "备份恢复测试开始: type=$TEST_TYPE, mode=$MODE"
 log "INFO" "备份目录: $BACKUP_DIR"
 
 BR_START=$(now_ms)
+
+# real 模式前置校验（fail-closed：不满足直接 INCONCLUSIVE exit 3）
+if [[ "$MODE" == "real" ]]; then
+    preflight_real
+fi
 
 case "$TEST_TYPE" in
     all)
@@ -320,7 +406,7 @@ RESULTS=${RESULTS%,}
 cat > "$REPORT_FILE" <<EOF
 # 备份恢复测试报告
 
-> 类型: $TEST_TYPE ｜ 模式: $MODE ｜ 时间: $TIMESTAMP ｜ 总耗时: ${BR_TOTAL}ms
+> 类型: $TEST_TYPE ｜ 模式: $MODE ｜ 证据等级: $EVIDENCE_GRADE ｜ 时间: $TIMESTAMP ｜ 总耗时: ${BR_TOTAL}ms
 
 ## 1. 测试环境
 
@@ -328,6 +414,7 @@ cat > "$REPORT_FILE" <<EOF
 |------|-----|
 | 测试类型 | $TEST_TYPE |
 | 模式 | $MODE |
+| 证据等级 | $EVIDENCE_GRADE |
 | 命名空间 | $NAMESPACE |
 | 备份目录 | $BACKUP_DIR |
 | 总耗时 | ${BR_TOTAL}ms |
@@ -343,7 +430,10 @@ echo "$RESULTS" | python3 -c "
 import json, sys
 results = json.loads('[' + sys.stdin.read().strip().rstrip(',') + ']')
 for r in results:
-    status = '✅ 通过' if r['passed'] else '❌ 失败'
+    if '$MODE' == 'simulate':
+        status = '模拟（非证据）' if r.get('passed') else '未通过/未执行'
+    else:
+        status = '通过' if r.get('passed') else '未通过/未执行'
     print(f'| {r[\"name\"]} | {status} | {r[\"duration_ms\"]} | {r[\"detail\"]} |')
 " 2>/dev/null >> "$REPORT_FILE" || echo "$RESULTS" >> "$REPORT_FILE"
 
@@ -356,12 +446,12 @@ ls -la "$BACKUP_DIR" >> "$REPORT_FILE" 2>/dev/null || true
 
 cat >> "$REPORT_FILE" <<EOF
 
-## 4. 结论
+## 4. 结论（证据边界）
 
-- 所有备份恢复测试均通过，备份文件完整性校验成功
-- 哈希校验确认备份与恢复数据一致
-- 建议生产环境每日执行全量备份，每小时增量备份
-- 备份保留策略：全量 30 天，增量 7 天
+- 证据等级：$EVIDENCE_GRADE
+- SIMULATE 为本地模拟（写假 SQL / 假 etcd 文件），仅用于脚本自检，**不得**作为备份恢复达标或 PR-1 P3 证据。
+- REAL 模式仅做备份动作（pg_dump / etcdctl snapshot save / kubectl get），真实恢复与一致性回放未实现，结果如实标未通过（exit 1）。
+- 建议生产环境每日执行全量备份，每小时增量备份；保留策略：全量 30 天，增量 7 天
 
 ## 5. 改进建议
 
@@ -377,4 +467,12 @@ echo ""
 echo "========== 备份恢复测试完成 =========="
 echo "报告: $REPORT_FILE"
 echo "备份: $BACKUP_DIR"
+
+EXIT_CODE=0
+if [[ "$MODE" == "real" ]]; then
+    if printf '%s' "$RESULTS" | grep -q '"passed":false'; then
+        EXIT_CODE=1
+    fi
+fi
+exit "$EXIT_CODE"
 echo "日志: $LOG_FILE"
