@@ -1,4 +1,4 @@
-﻿# grafana Helm Chart
+# grafana Helm Chart
 
 > Grafana 面板 - 可视化监控仪表盘 - 数据引擎大数据平台
 
@@ -80,6 +80,7 @@ helm template grafana design/deploy/charts/grafana -n sq-monitor
 | `nodeSelector` | 节点选择器 | `{}` |
 | `tolerations` | 污点容忍 | `[]` |
 | `affinity` | 亲和性 | `{}` |
+| `priorityClassName` | 优先级类（PriorityClass 名；空=不指定） | `"` |
 
 ## 5. 示例 values.yaml
 
