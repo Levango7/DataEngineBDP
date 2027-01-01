@@ -55,7 +55,7 @@ _REF_KEYS = frozenset({
     'existingsecret', 'existingsecretname', 'secretname', 'credentialname',
     'jwtsecretkey', 'passwordkey', 'passwordkeyref', 'accesskeykey', 'secretkeykey',
     'accesskeyidkey', 'secretaccesskeykey', 'rootpasswordkey', 'credentialkeykey',
-    'apikeysecretkey', 'tokenkey', 'tokenkeyref', 'secretkeyref',
+    'apikeysecretkey', 'passwordsecretkey', 'tokenkey', 'tokenkeyref', 'secretkeyref',
 })
 # 键名像凭据、实为引用的例外：(chart, key) -> 理由。按 chart 整体生效，新增须经 reviewer 判定语义。
 _REF_KEY_EXCEPTIONS = {

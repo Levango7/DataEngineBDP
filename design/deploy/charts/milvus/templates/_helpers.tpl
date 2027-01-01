@@ -94,6 +94,14 @@ Shared by the embedded RustFS workload and the Milvus main process.
 {{- .Values.s3.credentials.existingSecret | default (printf "%s-s3-creds" (include "milvus.fullname" .)) -}}
 {{- end -}}
 
+{{/*
+Name of the Secret holding the Milvus root password (issue #1102): an existing Secret,
+or the one this chart creates when auth.authorizationEnabled is true.
+*/}}
+{{- define "milvus.authSecretName" -}}
+{{- .Values.auth.existingSecret | default (printf "%s-auth" (include "milvus.fullname" .)) -}}
+{{- end -}}
+
 {{- define "milvus.dataVolumeName" -}}
 {{- printf "%s-data" (include "milvus.fullname" .) -}}
 {{- end -}}

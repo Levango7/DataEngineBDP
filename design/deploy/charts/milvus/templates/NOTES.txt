@@ -20,8 +20,13 @@
    渲染时须二选一 —— 设置 s3.credentials.existingSecret 指向已有 Secret，
    或经 --set 传入 s3.credentials.accessKey / s3.credentials.secretKey（不要把口令写进 values 落盘）。
 
+6. Milvus 自身认证（默认开启 authorization，issue #1102）:
+   渲染时须二选一 —— 设置 auth.existingSecret 指向已有 Secret（键名 root-password），
+   或经 --set 传入 auth.rootPassword（不要把口令写进 values 落盘）。
+   需回退上游默认（不鉴权，仅集群内 + NetworkPolicy 保护）时显式设 auth.authorizationEnabled=false。
+
 ###############################################################################
-# 完整生产配置请引用:
+# 完整生产配置通过 -f 自定义 values 文件或 --set 逐项覆盖，例如:
 #   helm upgrade --install {{ .Release.Name }} design/deploy/charts/milvus \
-#     -f design/deploy/values/milvus-values.yaml -n {{ .Release.Namespace }}
+#     -f <你的 values 文件> -n {{ .Release.Namespace }}
 ###############################################################################

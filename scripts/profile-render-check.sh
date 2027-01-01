@@ -73,7 +73,7 @@ for cf in $(find design/deploy/charts platform/industry-templates/charts -name C
     # （生产语义正确）。矩阵冒烟需注入 ≥32 字符测试值，与 catalog JWT 同模式。
     nacos)                   extra_args=(--set "auth.tokenSecretKey=${SMOKE_JWT}") ;;
     # milvus chart 的内嵌 S3 凭据 required（2027-01-01 起 fail-closed）→ 矩阵冒烟注入占位凭据。
-    milvus)                  extra_args=(--set "s3.credentials.accessKey=${SMOKE_JWT}" --set "s3.credentials.secretKey=${SMOKE_JWT}") ;;
+    milvus)                  extra_args=(--set "s3.credentials.accessKey=${SMOKE_JWT}" --set "s3.credentials.secretKey=${SMOKE_JWT}" --set "auth.rootPassword=${SMOKE_JWT}") ;;
   esac
   if ! helm template "$name" "$dir" --namespace smoke "${extra_args[@]+"${extra_args[@]}"}" > /tmp/render.yaml 2>/dev/null; then
     log "FAIL: $name 渲染失败"
