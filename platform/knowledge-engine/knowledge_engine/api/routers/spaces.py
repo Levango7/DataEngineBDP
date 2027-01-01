@@ -91,7 +91,7 @@ class BuildRequest(BaseModel):
 class QueryRequest(BaseModel):
     """图查询请求."""
 
-    nql: str = Field(..., min_length=1, description="nGQL/GQL 查询语句")
+    nql: str = Field(..., min_length=1, max_length=16384, description="nGQL/GQL 查询语句（仅单条只读语句）")
 
 
 class ShortestPathRequest(BaseModel):
@@ -353,7 +353,9 @@ async def query(
 ) -> QueryResult:
     """执行原生图查询（nGQL/GQL）.
 
-    原生语句可包含任意 DDL/DML，必须至少要求已认证身份：
+    仅接受单条只读语句（判据见 services/ngql_readonly.py）：下面的租户隔离只校验了路径参数
+    name 的归属，而 nGQL 的分号可串联语句、DROP SPACE 是不依赖 USE 的全局语句——
+    不限定只读单语句时，已认证租户能经自己有权的空间越权读写其它租户的空间。
     AUTH_MODE=none（匿名放行）时直接 403 拒绝。
 
     租户隔离：仅空间归属租户或 admin 可查询。
