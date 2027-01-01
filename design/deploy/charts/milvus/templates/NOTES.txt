@@ -16,6 +16,10 @@
 4. 查看日志:
    kubectl logs -l "app.kubernetes.io/instance={{ .Release.Name }}" -n {{ .Release.Namespace }}
 
+5. 内嵌 S3 凭据（fail-closed，chart 不提供默认凭据）:
+   渲染时须二选一 —— 设置 s3.credentials.existingSecret 指向已有 Secret，
+   或经 --set 传入 s3.credentials.accessKey / s3.credentials.secretKey（不要把口令写进 values 落盘）。
+
 ###############################################################################
 # 完整生产配置请引用:
 #   helm upgrade --install {{ .Release.Name }} design/deploy/charts/milvus \
