@@ -198,3 +198,15 @@ s3:
     accessModes:
       - ReadWriteOnce
     storageClassName: ""
+
+# ---- Milvus 自身认证（issue #1102，2027-01-02）----
+# 上游默认关闭 authorization（任何可达 19530 的 Pod 都能读写向量数据）。
+# 这里默认开启（fail-closed）：开启时 root 密码必填（rootPassword 或 existingSecret）。
+# 若确需回退上游默认（仅集群内 + NetworkPolicy 保护），显式设 authorizationEnabled: false。
+auth:
+  authorizationEnabled: true
+  # 首次初始化时 root 用户的密码（Milvus 只在无 root 用户时创建；之后改密用 update_password）。
+  # 二选一：existingSecret 指向已有 Secret（键名见 passwordKey），或直接设 rootPassword（仅建议冒烟/本地）。
+  existingSecret: ""
+  passwordKey: "root-password"
+  rootPassword: ""

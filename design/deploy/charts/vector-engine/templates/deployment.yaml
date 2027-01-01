@@ -62,6 +62,17 @@ spec:
               value: {{ .Values.milvus.host | default (printf "%s-milvus" .Release.Name) | quote }}
             - name: MILVUS_PORT
               value: {{ .Values.milvus.port | default "19530" | quote }}
+            {{- if .Values.milvus.username }}
+            - name: MILVUS_USERNAME
+              value: {{ .Values.milvus.username | quote }}
+            {{- end }}
+            {{- if .Values.milvus.passwordSecretName }}
+            - name: MILVUS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.milvus.passwordSecretName | quote }}
+                  key: {{ .Values.milvus.passwordSecretKey | quote }}
+            {{- end }}
             {{- if .Values.embedding.apiKeySecretName }}
             - name: VECTOR_EMBEDDING_API_KEY
               valueFrom:

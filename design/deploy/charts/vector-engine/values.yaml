@@ -132,3 +132,8 @@ serviceMonitor:
 milvus:
   host: ""
   port: "19530"
+  # 可选认证（与 milvus chart 的 auth 配套，issue #1102）：留空 = 不传凭据（兼容未开授权的 milvus）。
+  # 与 milvus chart auth 配套的推荐用法：username: root + passwordSecretName 指向 milvus 的 auth Secret。
+  username: ""
+  passwordSecretName: ""
+  passwordSecretKey: "root-password"

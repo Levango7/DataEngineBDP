@@ -74,6 +74,16 @@ spec:
                   name: {{ include "milvus.s3SecretName" . | quote }}
                   key: {{ .Values.s3.credentials.secretKeyKey | quote }}
             {{- end }}
+            {{- if .Values.auth.authorizationEnabled }}
+            # Milvus 自身认证（issue #1102）：上游默认关闭 authorization；默认开启 + root 密码必填。
+            - name: COMMON_SECURITY_AUTHORIZATIONENABLED
+              value: "true"
+            - name: COMMON_SECURITY_DEFAULTROOTPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "milvus.authSecretName" . | quote }}
+                  key: {{ .Values.auth.passwordKey | quote }}
+            {{- end }}
           {{- if .Values.probes.liveness.enabled }}
           livenessProbe:
             httpGet:
