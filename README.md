@@ -48,7 +48,7 @@
 > **组件数量、名单与四判据状态只以 [`docs/STATUS.generated.md`](docs/STATUS.generated.md) 为准；本文件不再复制具体数字。** B0 `verified` 仅表示证据门槛通过（可起 / 真实依赖自动化测试最近 CI 执行 / 可停 / ≤30 天运行证据），**不等于生产就绪**；每个 verified 组件的 `verified_scope` 与 `known_gaps` 见派生视图。
 
 - 仓库地址：https://github.com/Levango7/DataEngineBDP
-- 当前版本：**2.2.0-RC（Release Candidate，2026-12-25）**，基于 v2.1.0-RC 继续安全加固、依赖治理与组件验证
+- 当前版本：**2.2.0（GA，2027-01-02）**，基于 v2.1.0-RC 继续安全加固、依赖治理与组件验证
 - 代码量（实测，2026-09-26）：后端非测试源码 **223,280 行**（Java 133,567 / Go 21,358 / Python 68,355）+ 前端 `src` **60,233 行**；含测试全量为 Java 207,454 / Python 106,297 行。口径与复现命令见 `scripts/count-source-lines.py`（按行计数，排除 `/src/test/`、`*_test.go`、`/tests/`、`/target/`、`/vendor/`）
 - 测试规模（实测，2026-09-26）：后端 **7,599** 例（Java `@Test` 4,426 / Go `func Test` 795 / Python `def test_` 2,378）+ 前端单测 370 例。**用例数不等于通过数**：CI 现状与已知缺口见 [KNOWN-FAILURES](docs/KNOWN-FAILURES.md)
 - 工程成熟度：**不设综合评分** —— 此前"72/100（B+）"是自评，无公开可复现的评分方法，易被当作客观结论引用；改以可核验项替代：CI 各 job 结论、[组件成熟度矩阵](docs/component-maturity.md)、[KNOWN-FAILURES](docs/KNOWN-FAILURES.md) 台账

@@ -6,6 +6,24 @@
 
 ## [Unreleased]
 
+## [2.2.0] - 2027-01-02
+
+> GA 发布（工程级口径）：在 V2.2.0-RC 基础上补齐安全门禁与授权修复，无 schema / API 不兼容变更。
+> 已知边界：Mimosa 深扫覆盖仍为 partial（引擎覆盖边界），按「接受 partial + 独立扫描基线」口径（决策 memo 选项 A）闭环；
+> 四环境真机交付轴（B-22）与 CI 层 LLM 真实链路（B-21 凭据）列为 GA 后补课。**本发布不构成「项目安全」结论。**
+
+### Security
+
+- **Bandit Python SAST 门禁接入**（#1098）：HIGH=0 硬门 + MEDIUM 79 条基线棘轮（测试文件豁免）；`security.yml` 新增 `python-sast` job。
+- **knowledge-engine 原生 nGQL 只读护栏**（#1100）：修复 `POST /api/v1/spaces/{name}/query` 跨租户越权——租户隔离此前只校验路径空间归属，nGQL 分号可串联、`DROP SPACE` 是全局语句、`USE other` 可切空间；现限定为单条只读语句（只读语句头白名单 + 子命令约束 + 全文禁写/DDL 关键字 + 16 KiB 上限）。
+- **chart 凭据门禁盲区修复 + milvus 内嵌 S3 凭据 fail-closed**（#1101）：`check-chart-secret-hygiene.py` 的 `(Key|Name)$` 后缀豁免曾让 `accessKey`/`secretKey`（对象存储语义下就是凭据）被放过（milvus 默认 minioadmin）；门禁改显式引用键清单；milvus S3 凭据 required fail-closed，Milvus 主进程 S3 凭据接线（此前未接）。
+- **milvus 开启自身认证 + vector-engine 凭据接线**（#1105，issue #1102）：`auth.authorizationEnabled` 默认 true（root 密码 required / existingSecret）；vector-engine chart 接 `MILVUS_USERNAME`/`MILVUS_PASSWORD`；NOTES 悬空引用清除。
+- **Dependabot 告警清零**（#1104 合批 6 项）：ws 8.23.4 / js-yaml 4.3.3 / glob 15.0.20 / minimatch 11.0.31 / otlptrace + otlptracegrpc 1.48.0 —— open alerts 14 → 0。
+
+### Changed
+
+- 版本号 2.2.0-RC → 2.2.0（28 pom / frontend 3 manifest / deploy imageTag 等 live 版本引用）。
+
 ## [2.2.0-RC] - 2026-12-25
 
 ### Security
