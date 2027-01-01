@@ -1,20 +1,26 @@
-{{- if .Values.s3.enabled }}
-{{- $secretName := .Values.s3.credentials.existingSecret | default (printf "%s-s3-creds" (include "milvus.fullname" .)) }}
-# 2026-12-21：Milvus standalone 的 S3 依赖（RustFS 1.0.6，与 minio chart 同实现；MinIO 社区版已停供）。
-{{- if not .Values.s3.credentials.existingSecret }}
+{{/*
+凭据 Secret 与内嵌 RustFS 的开关解耦：Milvus 主进程在任何 S3 形态（内嵌或 s3.address 指向的外部 S3）
+下都要凭据（见 deployment.yaml）。2027-01-01 起 fail-closed：chart 不提供默认凭据——原默认
+minioadmin 曾被 scripts/check-chart-secret-hygiene.py 的引用键后缀豁免放过。
+*/}}
+{{- $s3Needed := or .Values.s3.enabled .Values.s3.address }}
+{{- if and $s3Needed (not .Values.s3.credentials.existingSecret) }}
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ $secretName }}
+  name: {{ include "milvus.s3SecretName" . }}
   labels:
     {{- include "milvus.labels" . | nindent 4 }}
     app.kubernetes.io/component: s3
 type: Opaque
 stringData:
-  {{ .Values.s3.credentials.accessKeyKey | quote }}: {{ .Values.s3.credentials.accessKey | quote }}
-  {{ .Values.s3.credentials.secretKeyKey | quote }}: {{ .Values.s3.credentials.secretKey | quote }}
+  {{ .Values.s3.credentials.accessKeyKey | quote }}: {{ required "milvus: s3.credentials.accessKey 必须设置（或改用 s3.credentials.existingSecret）" .Values.s3.credentials.accessKey | quote }}
+  {{ .Values.s3.credentials.secretKeyKey | quote }}: {{ required "milvus: s3.credentials.secretKey 必须设置（或改用 s3.credentials.existingSecret）" .Values.s3.credentials.secretKey | quote }}
 ---
 {{- end }}
+{{- if .Values.s3.enabled }}
+{{- $secretName := include "milvus.s3SecretName" . }}
+# 2026-12-21：Milvus standalone 的 S3 依赖（RustFS 1.0.6，与 minio chart 同实现；MinIO 社区版已停供）。
 apiVersion: apps/v1
 kind: Deployment
 metadata:
