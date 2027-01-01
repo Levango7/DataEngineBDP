@@ -96,7 +96,7 @@ JWT 中包含 `tenantId` claim，用于租户上下文隔离。
 | catalog | 业务端点 Bearer JWT（租户身份强制取自 claim） | GET /api/v1/health、GET /metrics |
 | vector-engine | 业务端点默认强制 Bearer JWT（secure-by-default；`VECTOR_AUTH_REQUIRED=false` 显式关闭、`JWT_DEV_MODE=true` 开发旁路），issuer 默认 `shuqing-bigdata` | GET /api/v1/health |
 | query-api | /tenant/**需 JWT 并强制注入 tenant_id 过滤；/platform/** 与 /api/v1/ops/** 需 platform-ops 角色 | GET /api/v1/health |
-| knowledge-engine | 全部业务端点 Bearer JWT（FastAPI 路由级依赖注入）；原生 nGQL 查询端点在 AUTH_MODE=none 时直接 403 拒绝 | GET /health |
+| knowledge-engine | 全部业务端点 Bearer JWT（FastAPI 路由级依赖注入）；原生 nGQL 查询端点在 AUTH_MODE=none 时直接 403 拒绝，且仅接受单条只读语句（分号 / USE / 写入 / DDL 返回 400） | GET /health |
 | asset-exchange | assets / subscriptions / audit 全部业务端点 Bearer JWT | GET /api/v1/health |
 | open-api-catalog | 目录管理/订阅端点暂未挂载应用层鉴权中间件（以部署侧网关策略为准）；API 调用需 X-API-Key + X-API-Secret（见 22.4） | GET /api/v1/health |
 | nl2sql | generate / execute / dialogue / validate 走 getAuthContext：AUTH_MODE=jwt 时 Bearer HS256；AUTH_MODE=none（缺省）匿名放行且角色视为 admin（见第24章） | GET /api/v1/health、GET /api/v1/nl2sql/schema |
@@ -1408,7 +1408,7 @@ LLMOps（Python/FastAPI 实现）提供大模型注册、训练、部署与监�
 |------|------|------|
 | GET | /api/v1/spaces/{name}/vertices/{vid} | 查询顶点 |
 | GET | /api/v1/spaces/{name}/vertices/{vid}/neighbors | 查询邻居（可选 edgeType 过滤） |
-| POST | /api/v1/spaces/{name}/query | 原生图查询（nGQL/GQL） |
+| POST | /api/v1/spaces/{name}/query | 原生图查询（nGQL/GQL）；仅单条只读语句——含分号、USE、写入 / DDL / 管理关键字或实例级元数据语句（SHOW SPACES/HOSTS/USERS 等）返回 400，语句只能作用于路径中的空间 |
 | POST | /api/v1/spaces/{name}/shortest-path | 最短路径查询（BFS） |
 
 ## 第20章 ML 平台 API
