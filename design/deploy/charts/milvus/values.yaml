@@ -175,13 +175,16 @@ s3:
     tag: "1.0.6"
     pullPolicy: IfNotPresent
   credentials:
-    # 留空则用下面 accessKey/secretKey 生成一个 Secret（默认 minioadmin：Milvus 2.4 的内置默认，
-    # 只要两边一致即可）。生产请用已有 Secret 或覆盖这两个值。
+    # fail-closed（2027-01-01）：不给默认凭据——不设就不出包（与 apisix chart 的 auth.jwtSigningKey 同款）。
+    # Milvus 主进程与内嵌 RustFS 共用这一份（此前主进程未接线，一直用 Milvus 内置出厂默认）。
+    # 二选一：
+    #   ① existingSecret 指向命名空间内已有 Secret（键名见 accessKeyKey / secretKeyKey）；
+    #   ② 直接设置 accessKey / secretKey——仅建议本地 / 冒烟，值经 --set 或 -f 传入，不要落盘提交。
     existingSecret: ""
     accessKeyKey: "access-key"
     secretKeyKey: "secret-key"
-    accessKey: "minioadmin"
-    secretKey: "minioadmin"
+    accessKey: ""
+    secretKey: ""
   resources:
     requests:
       cpu: "100m"

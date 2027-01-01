@@ -15,8 +15,13 @@
   B. 工作负载文档（Deployment/StatefulSet/DaemonSet/Job/CronJob）的 env 条目，
      name 命中敏感模式时不得使用字面量 `value:`（必须 valueFrom.secretKeyRef，
      或整体走 envFrom.secretRef）；
-  C. values.yaml 中敏感键不得带弱默认口令（admin/password/changeme/123456/root/
-     postgres/minioadmin/demo/test…）。
+  C. values.yaml 中凭据键不得带非空默认值。2027-01-01 收紧并修盲区：原先只挡弱口令词表，
+     且用 `(Key|Name)$` 后缀豁免"引用型键"（值是 Secret 内键名 / 对象名的键）——该后缀规则把
+     对象存储语义下**就是凭据本身**的 accessKey / secretKey 一并放过，milvus chart 的
+     `secretKey: "minioadmin"` 因此一直处在门禁眼皮下而门禁报"values 无弱口令"。现在：
+     · 引用型键走显式键名集合（_REF_KEYS）+ 带理由的显式例外（_REF_KEY_EXCEPTIONS）；
+     · 其余命中敏感模式的键视为凭据键：非空即红（弱口令词表内另注"弱口令"）；
+       `REPLACE_WITH_*` 是显式占位符，放行。
 
 退出码：0 = 干净；1 = 有命中。`--self-test` 先跑合成正反例再跑真判定（同其余门禁）。
 """
@@ -44,6 +49,20 @@ VALUES_SENS_LINE = re.compile(
     r'^(\s*)([A-Za-z0-9_]*?(?:password|passwd|secret|token|accesskey|credential|privatekey)[A-Za-z0-9_]*)\s*:\s*(.+?)\s*$',
     re.I,
 )
+# 引用型键（显式键名，小写比较）：值是 Secret 内的键名 / Secret 对象名，不是口令本身。
+# 不能退回后缀规则——accessKey / secretKey 在对象存储语义下就是凭据本身。
+_REF_KEYS = frozenset({
+    'existingsecret', 'existingsecretname', 'secretname', 'credentialname',
+    'jwtsecretkey', 'passwordkey', 'passwordkeyref', 'accesskeykey', 'secretkeykey',
+    'accesskeyidkey', 'secretaccesskeykey', 'rootpasswordkey', 'credentialkeykey',
+    'apikeysecretkey', 'tokenkey', 'tokenkeyref', 'secretkeyref',
+})
+# 键名像凭据、实为引用的例外：(chart, key) -> 理由。按 chart 整体生效，新增须经 reviewer 判定语义。
+_REF_KEY_EXCEPTIONS = {
+    ('keda', 'secretKey'): 'ScaledObject triggerAuthentication 的 secretKeyRef.key（Secret 内键名），非口令',
+}
+# 命中敏感模式、但与口令无关的键
+_NON_CREDENTIAL_KEYS = frozenset({'imagepullsecrets', 'bearer_token_file'})
 
 
 def split_docs(text: str) -> list:
@@ -121,22 +140,24 @@ def check_workload(rel: str, start: int, lines: list) -> list:
 
 
 def check_values(rel: str, lines: list) -> list:
-    """规则 C：values.yaml 敏感键不得带弱默认口令。"""
+    """规则 C：values.yaml 凭据键不得带非空默认值（引用型键显式放行）。"""
     out = []
+    chart = re.split(r'[\\/]', rel)[0]
     for i, l in enumerate(lines, 1):
         if l.lstrip().startswith('#'):
             continue
         m = VALUES_SENS_LINE.match(l)
         if not m:
             continue
-        val = m.group(3).strip().strip('"').strip("'")
         key = m.group(2)
-        # 引用型键（passwordKey/usernameKey/secretName…）的值是"Secret 里的键名/对象名"，
-        # 不是口令本身 ⇒ 不属弱口令（keycloak 的 `passwordKey: password` 即此例）。
-        if re.search(r'(Key|Name)$', key):
+        key_l = key.lower()
+        if key_l in _NON_CREDENTIAL_KEYS or key_l in _REF_KEYS or (chart, key) in _REF_KEY_EXCEPTIONS:
             continue
-        if val.lower() in WEAK:
-            out.append('%s:%d  %s 的弱默认口令 "%s"' % (rel, i, m.group(2), val))
+        val = m.group(3).strip().strip('"').strip("'")
+        if not val or val.startswith('REPLACE_WITH_'):
+            continue
+        weak = val.lower() in WEAK
+        out.append('%s:%d  %s 的非空默认值 "%s"%s' % (rel, i, key, val[:40], '（弱口令）' if weak else ''))
     return out
 
 
@@ -170,7 +191,32 @@ def self_test() -> int:
         chart = os.path.join(td, 'probe', 'templates')
         os.makedirs(chart)
         open(os.path.join(td, 'probe', 'values.yaml'), 'w', encoding='utf-8').write(
-            'db:\n  password: changeme\n  host: pg\n  secretName: my-secret\n')
+            'db:\n'
+            '  password: changeme\n'
+            '  host: pg\n'
+            '  secretName: my-secret\n'
+            '  passwordKey: password\n'
+            's3:\n'
+            '  credentials:\n'
+            '    existingSecret: default\n'
+            '    accessKey: minioadmin\n'
+            '    secretKey: minioadmin\n'
+            '    accessKeyKey: access-key\n'
+            '    secretKeyKey: secret-key\n'
+            'plain:\n'
+            '  dbPassword: "Strong-Literal-9f3a"\n'
+            'placeholder:\n'
+            '  adminPassword: REPLACE_WITH_KEYCLOAK_ADMIN_PASSWORD\n'
+            '  token: REPLACE_WITH_DS_TOKEN\n'
+            'misc:\n'
+            '  imagePullSecrets: []\n'
+            '  bearer_token_file: /var/run/secrets/sa/token\n'
+            'emptyCreds:\n'
+            '  accessKey: ""\n'
+            '  secretKey: ""\n')
+        os.makedirs(os.path.join(td, 'keda', 'templates'))
+        open(os.path.join(td, 'keda', 'values.yaml'), 'w', encoding='utf-8').write(
+            'triggerAuthentication:\n  secretKey: token\n')
         open(os.path.join(chart, 'configmap.yaml'), 'w', encoding='utf-8').write(
             'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: {{ include "x" . }}\n'
             'data:\n  DB_HOST: pg\n  DB_PASSWORD: hunter2\n')
@@ -184,13 +230,23 @@ def self_test() -> int:
         found = scan(td)
         text = '\n'.join(found)
         checks = [
-            ('values 弱口令', 'password 的弱默认口令 "changeme"' in text),
+            ('values 弱口令字面量命中', 'password 的非空默认值 "changeme"（弱口令）' in text),
+            ('accessKey / secretKey 不再被后缀规则放过',
+             'accessKey 的非空默认值 "minioadmin"（弱口令）' in text
+             and 'secretKey 的非空默认值 "minioadmin"（弱口令）' in text),
+            ('凭据键的非弱口令字面量也命中', 'dbPassword 的非空默认值 "Strong-Literal-9f3a"' in text),
+            ('values 命中数恰为 4（无多余误报）', sum(1 for f in found if 'values.yaml' in f) == 4),
+            ('总命中数恰为 6（values 4 + ConfigMap 1 + env 1）', len(found) == 6),
             ('ConfigMap 敏感键带值', 'ConfigMap.DB_PASSWORD' in text),
             ('env 字面量 value', 'env JWT_SECRET 使用字面量 value' in text),
             ('secretKeyRef 正例不误报', text.count('DB_PASSWORD') == 1),
             ('非敏感键不误报', 'DB_HOST' not in text and 'LOG_LEVEL' not in text),
-            ('secretName 不误报', 'secretName' not in text),
-            ('passwordKey 引用键不误报', 'passwordKey' not in text),
+            ('引用型键不误报', all(k not in text for k in (
+                'secretName', 'passwordKey', 'existingSecret', 'accessKeyKey', 'secretKeyKey'))),
+            ('显式占位符放行', 'REPLACE_WITH' not in text),
+            ('非口令键不误报', 'imagePullSecrets' not in text and 'bearer_token_file' not in text),
+            ('凭据键留空放行', 'emptyCreds' not in text),
+            ('keda 的引用型 secretKey 显式例外生效', 'keda' not in text),
         ]
         bad = [n for n, ok in checks if not ok]
         if bad:

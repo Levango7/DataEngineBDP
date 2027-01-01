@@ -60,6 +60,20 @@ spec:
               value: {{ include "milvus.etcdEndpoint" . | quote }}
             - name: MINIO_ADDRESS
               value: {{ include "milvus.s3Endpoint" . | quote }}
+            {{- if or .Values.s3.enabled .Values.s3.address }}
+            # S3 凭据（2027-01-01 接线）：此前主进程从未配置凭据，一直跑在 Milvus 内置出厂默认上，
+            # 与内嵌 RustFS「两边都是出厂值」才连得通——覆盖凭据的路径实际不通。现与 RustFS 共用同一份。
+            - name: MINIO_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "milvus.s3SecretName" . | quote }}
+                  key: {{ .Values.s3.credentials.accessKeyKey | quote }}
+            - name: MINIO_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "milvus.s3SecretName" . | quote }}
+                  key: {{ .Values.s3.credentials.secretKeyKey | quote }}
+            {{- end }}
           {{- if .Values.probes.liveness.enabled }}
           livenessProbe:
             httpGet:
