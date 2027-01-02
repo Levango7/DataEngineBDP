@@ -4445,3 +4445,95 @@ jobs:
               sys.exit(1)
           print('✓ 基线 PR 守卫通过（基线只升不降）')
           PYEOF
+
+  # ============================================================
+  # B-21：llm-gateway 真实上游链路（有 GitHub Secrets 才真跑，缺省 skip）
+  # ------------------------------------------------------------
+  # 台账 B-21（docs/ledger/blocking.md）：llm-gateway c2_real_dep 缺少 CI 可达的真实上游。
+  # 本地真实链路已通过（docs/e2e/2026-12-31-four-env-profiles-and-llm-real.md），
+  # 但 GitHub-hosted CI 无 Secret、也访问不到本机网关。
+  # 本 job 把「有凭据就跑、没凭据就 skip（skip 不冒充证据）」的接线落进 CI：
+  #   · Secrets（仓库 Settings 配置后才会真跑）：
+  #       LLM_GATEWAY_REAL_UPSTREAM_URL      OpenAI 兼容上游 base URL（含 /v1）
+  #       LLM_GATEWAY_REAL_UPSTREAM_API_KEY  上游 API Key
+  #       LLM_GATEWAY_REAL_MODEL             可选，缺省 openrouter/liquid/lfm-3-1.7b:free
+  #   · 流程：构建 llm-gateway → 以 qianwen provider 指向该上游启动 →
+  #           /health 就绪 → pytest tests/integration/test_llm_gateway_real.py
+  #   · 仅 schedule / workflow_dispatch / push main 运行（PR 不跑，省上游额度）
+  # ============================================================
+  llm-gateway-real:
+    name: LLM Gateway Real Chain (B-21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: |
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 门控：检查真实上游 Secret
+        id: gate
+        env:
+          LLM_GATEWAY_REAL_UPSTREAM_URL: ${{ secrets.LLM_GATEWAY_REAL_UPSTREAM_URL }}
+        run: |
+          if [ -n "$LLM_GATEWAY_REAL_UPSTREAM_URL" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "✓ LLM_GATEWAY_REAL_UPSTREAM_URL 已配置，将执行真实上游链路"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::LLM_GATEWAY_REAL_UPSTREAM_URL 未配置 → 跳过 B-21 真实链路（skip 不冒充证据）"
+          fi
+
+      - name: 安装 Go
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.6'
+          cache: false
+
+      - name: 构建 llm-gateway
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          cd platform/llm-gateway
+          go build -o /tmp/llm-gateway .
+
+      - name: 启动 llm-gateway（真实上游 qianwen provider）
+        if: steps.gate.outputs.run == 'true'
+        env:
+          UPSTREAM_URL: ${{ secrets.LLM_GATEWAY_REAL_UPSTREAM_URL }}
+          UPSTREAM_KEY: ${{ secrets.LLM_GATEWAY_REAL_UPSTREAM_API_KEY }}
+        run: |
+          set -euo pipefail
+          export JWT_SIGNING_KEY="ci-llm-real-chain-jwt-signing-key-at-least-32-bytes"
+          export JWT_ISSUER="shuqing-bigdata"
+          LLM_GATEWAY_MOCK_MODE=false \
+          LLM_GATEWAY_PROVIDERS=qianwen \
+          QIANWEN_ENDPOINT="$UPSTREAM_URL" \
+          QIANWEN_API_KEY="$UPSTREAM_KEY" \
+          LLM_GATEWAY_PORT=18085 \
+            nohup /tmp/llm-gateway > /tmp/llm-gateway.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:18085/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          if ! curl -sf http://127.0.0.1:18085/health | head -c 1000; then
+            echo "::error::llm-gateway /health 未就绪"
+            cat /tmp/llm-gateway.log
+            exit 1
+          fi
+          echo
+
+      - name: 真实上游链路 pytest（tests/integration/test_llm_gateway_real.py）
+        if: steps.gate.outputs.run == 'true'
+        env:
+          LLM_GATEWAY_REAL_URL: http://127.0.0.1:18085
+          LLM_GATEWAY_REAL_MODEL: ${{ secrets.LLM_GATEWAY_REAL_MODEL || 'openrouter/liquid/lfm-3-1.7b:free' }}
+          JWT_SECRET: ci-llm-real-chain-jwt-signing-key-at-least-32-bytes
+          JWT_ISSUER: shuqing-bigdata
+        run: |
+          pip install -q pytest httpx pyjwt
+          pytest -q tests/integration/test_llm_gateway_real.py -s
