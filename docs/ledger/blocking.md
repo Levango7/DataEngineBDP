@@ -12,7 +12,7 @@
 > 2026-12-29 关闭 B-30（spark-cluster 的 pyspark 安装保持 300s 总预算，增加 pypi.org 重试与阿里云镜像兜底；预算单测 35/35 与本地整镜像构建通过），见 [`archive/2026-12-29-closed-B30.md`](archive/2026-12-29-closed-B30.md)。
 > 2026-12-29 关闭 B-28（catalog 改 `BUILDPLATFORM` 原生交叉编译，Trivy FROM 解析兼容 `--platform`；PR #1075 合并后 main 的 `Build & Push Go Images` 成功），见 [`archive/2026-12-29-closed-B28.md`](archive/2026-12-29-closed-B28.md)。
 > 2026-12-29 关闭 B-31（evaluation pip 改 pypi.org 优先、每源 150s 限时、阿里云兜底；PR CI 与 post-merge CI 均通过），见 [`archive/2026-12-29-closed-B31.md`](archive/2026-12-29-closed-B31.md)。
-> 最后复核：**2026-12-29**。
+> 最后复核：**2027-01-02**。
 
 | # | 阻塞项 | 阻塞什么 | 出口（可证伪） | Owner | 复核日期 | 状态 |
 |---|---|---|---|---|---|---|
