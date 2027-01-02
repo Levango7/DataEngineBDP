@@ -292,7 +292,8 @@
 - 所有代码均经过人工审查与验证
 
 [2.2.0-RC]: https://github.com/Levango7/DataEngineBDP/releases/tag/v2.2.0-RC
+[2.2.0]: https://github.com/Levango7/DataEngineBDP/releases/tag/v2.2.0
 [2.1.0-RC]: https://github.com/Levango7/DataEngineBDP/releases/tag/v2.1.0-RC
-[Unreleased]: https://github.com/Levango7/DataEngineBDP/compare/v2.2.0-RC...HEAD
+[Unreleased]: https://github.com/Levango7/DataEngineBDP/compare/v2.2.0...HEAD
 [2.0.0]: https://github.com/Levango7/DataEngineBDP/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/Levango7/DataEngineBDP/releases/tag/v1.0.0

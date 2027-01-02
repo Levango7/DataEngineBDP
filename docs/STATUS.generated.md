@@ -1,6 +1,6 @@
 # 组件状态（自动生成，勿手工编辑）
 
-> 生成自 `STATUS.yaml`，as_of **2026-12-28**，判据版本 `B0-v1`。
+> 生成自 `STATUS.yaml`，as_of **2027-01-02**，判据版本 `B0-v1`。
 > 重新生成：`python3 scripts/gen-status.py`；校验：`python3 scripts/gen-status.py --check`。
 > **读法**：`verified` 只表示 B0 四判据的证据门槛通过（可起 / 真实依赖自动化测试在最近 CI 执行 / 可停 / 近 30 天运行证据），**不等于生产就绪**。
 > 每个 verified 组件的验证范围与已知未覆盖见下方「verified 验证范围」；**服务就绪度只统计 `kind=service` 的 components（不含 planned）**，`kind=library/template` 另有类型化验收口径，不因 c1/c3 原始值被算成“未完成服务”。

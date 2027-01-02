@@ -2,8 +2,10 @@
 
 > 版本：RC-01 ｜ 日期：2026-12-26 ｜ 基线：V2.1.0-RC
 > 事实源：本清单只登记**可核对**的证据（命令 / 运行号 / 提交号 / 资产计数）。
-> 本版是 **Release Candidate（候选版本），非 GA**；不构成「项目安全」结论
-> （Mimosa 覆盖仍为 partial / inconclusive，见 §7.3）。
+> 本清单最初作为 **Release Candidate** 证据；2027-01-02 主理人按 §10.2/§11 拍板
+> 「选项 A + GA 放行（工程级口径）」，最终发布版本为 **2.2.0**（GA 发布说明见
+> [`../v2.2.0/RELEASE-NOTES.md`](../v2.2.0/RELEASE-NOTES.md)）。本清单仍**不构成「项目安全」结论**
+> （Mimosa 覆盖按选项 A 接受 partial + 独立扫描基线，见 §7.3）。
 > 与 V2.1.0-RC 清单的差异：V2.2.0-RC 是安全/依赖治理 + 授权隔离收口版，
 > 无 schema / API 不兼容变更项，故**未新增 upgrade-script.sh**；
 > 升级路径走 Helm upgrade（镜像 tag 切换），真实升级演练待外部环境（见 §6.4）。
@@ -77,17 +79,17 @@
 | --- | --- | --- | --- | --- |
 | 7.1 | Dependabot 告警 | open 告警 = 0 | ✅ | API 实测 `state=open` count = 0；#123/#124/#126/#127 由 PR #1047 修复；#132–#147（jjwt-impl）按主理人签字 `tolerable_risk` dismiss 16/16 |
 | 7.2 | 豁免账 | `docs/dependency-vuln-exemptions.yaml` 9 条且漂移门禁通过 | ✅ | `check-dep-exemptions-drift.py` rc=0；jjwt-impl 0.13.0 条目 expired_at 2027-01-31 |
-| 7.3 | Mimosa 覆盖 | 完整安全审计 | ✅ | **2027-01-02 主理人拍板：选项 A（接受 partial + 独立扫描基线）**（`docs/mimosa-coverage-decision-memo-2026-12-31.md`）；2027-01-01 Mimosa 对 main 快照深扫 `scan-2027-01-01T22-02-57.604Z-7863fe6f6ca8`（105 findings partial，对比 12-15 基线 125 新增 6 条逐条核为误报）；Bandit 门禁 #1098 / nGQL 护栏 #1100 / chart 凭据 #1101 #1105 已入。**仍不宣称项目安全**。 |（该版引擎覆盖边界），**不宣称项目安全**。2026-12-31 起口径决策材料已备齐：`docs/mimosa-coverage-decision-memo-2026-12-31.md`（partial 三维边界量化 + 等效独立扫描覆盖表 + 三选项成本/风险）——**按本清单 §6.4/§10 原文「Mimosa 完整审计（或等效独立扫描）」口径，选项 A（接受 partial + 独立扫描基线）可满足本项，终态勾选待主理人在 memo 三选项中拍板** |
+| 7.3 | Mimosa 覆盖 | 完整安全审计 | ✅ | **2027-01-02 主理人拍板：选项 A（接受 partial + 独立扫描基线）**（`docs/mimosa-coverage-decision-memo-2026-12-31.md`）；2027-01-01 Mimosa 对 main 快照深扫 `scan-2027-01-01T22-02-57.604Z-7863fe6f6ca8`（105 findings partial，对比 12-15 基线 125 新增 6 条逐条核为误报）；Bandit 门禁 #1098 / nGQL 护栏 #1100 / chart 凭据 #1101 #1105 已入。**仍不宣称项目安全**。 |
 | 7.4 | OWASP 报告 | Security 工作流产出 `java-depcheck-reports` | ✅ | 随 PR #1030 修复 `-Dodc.outputDirectory`，Security 工作流可产出 artifact |
 
 ## 8. 已知限制确认
 
-| 编号 | 限制项 | 文档已披露 | 结果 |
-| --- | --- | --- | --- |
-| 8.1 | 本版本为 RC，非 GA | `releases/v2.2.0-RC/RELEASE-NOTES.md` §3 | ✅ |
-| 8.2 | jjwt-impl 0.13.0 上游无修复版，按 tolerable_risk 豁免 | `docs/dependency-vuln-exemptions.yaml` + `docs/security-vuln-triage.md` §5.4 | ✅ |
+| 编号 | 限制项 | 文档已披露 | 结果 | 备注 |
+| --- | --- | --- | --- | --- |
+| 8.1 | 发布边界：工程级 GA，非生产就绪/项目安全结论 | `releases/v2.2.0/RELEASE-NOTES.md` §3 | ✅ | 2027-01-02 GA（工程级口径）；`production_ready=[]`；B-21/B-22 为 GA 后补课；四环境真机轴仍 1/4 |
+| 8.2 | jjwt-impl 0.13.0 上游无修复版，按 tolerable_risk 豁免 | `docs/dependency-vuln-exemptions.yaml` + `docs/security-vuln-triage.md` §5.4 | ✅ | |
 | 8.3 | 原 7 条 open security issues（#1031–#1037）：上游无修复版或需 JDK 21 | 各自 issue + 豁免账 | ✅ | **2026-12-29/30 更新：#1031–#1037 已全部关闭**——#1031（JDK21+hive-jdbc 4.2.1 真修）/ #1032（Jetty websocket 传递排除）/ #1033+#1035（删未用 spark-core/sql 依赖）/ #1034（xmlschema-core 升级 + 上游阻塞豁免治理）/ #1037（swagger-ui 物理移除）/ #1036（parquet crypto 运行时物理剥离根治，PR #1084） |
-| 8.4 | 组件状态以 `STATUS.yaml` / `docs/STATUS.generated.md` 为唯一事实源 | `RELEASE-NOTES.md` §3 | ✅ |
+| 8.4 | 组件状态以 `STATUS.yaml` / `docs/STATUS.generated.md` 为唯一事实源 | `RELEASE-NOTES.md` §3 | ✅ | |
 
 ## 9. E2E 主链路实测
 
@@ -141,3 +143,10 @@
 | 安全负责人 | —（同主理人） | 2027-01-02 | 见上 |
 | 发布工程师 | —（同主理人） | 2027-01-02 | 见上 |
 | 产品负责人 | —（同主理人） | 2027-01-02 | 见上 |
+
+## 12. GA 发布补记（2027-01-02）
+
+- 最终版本统一为 **2.2.0**（28 个 `pom.xml` / frontend manifests / deploy imageTag；PR #1106，merge `9d6612ca`）。
+- tag `v2.2.0` → `9d6612ca056c54ee0b85be8a1fb457f353fefcaa`；GitHub Release `v2.2.0` 已发布（非 draft、非 prerelease；publishedAt `2027-01-02T00:40:32Z`，430 个资产）。RC tag/release `v2.2.0-RC`（2026-12-25，437 个资产）保持不变。
+- 发布口径：工程级 GA（选项 A + 独立扫描基线）；`production_ready` 仍为空（0 个），不构成生产就绪或项目安全结论。B-21（CI 真实 LLM 上游）与 B-22（四环境真机）继续在 [blocking.md](../../docs/ledger/blocking.md) 跟踪，不因 GA 签字自动关闭。
+- 详细说明见 [`../v2.2.0/RELEASE-NOTES.md`](../v2.2.0/RELEASE-NOTES.md)。

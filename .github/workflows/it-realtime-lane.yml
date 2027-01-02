@@ -198,12 +198,27 @@ jobs:
           sudo swapoff -a || true
           sudo apt-get install -y -qq mysql-client-core-8.0 >/dev/null 2>&1 || true
 
+      - name: Install JDK 17 for Doris FE/BE
+        # 2027-01-02 定时 doris-lane 失败：Doris 4.1.5 要求 JDK 17，而作业默认
+        # setup-java 是 21（项目 Maven/javac 需要 21）。只为 Doris 步骤安装并指定
+        # JDK 17；后续 Maven / CDC job 仍使用 setup-java 的默认 JDK 21。
+        run: |
+          J17=/usr/lib/jvm/java-17-openjdk-amd64
+          if [ ! -x "$J17/bin/java" ]; then
+            sudo apt-get update
+            sudo apt-get install -y openjdk-17-jre-headless
+          fi
+          test -x "$J17/bin/java"
+          "$J17/bin/java" -version 2>&1 | head -1
+
       - name: Start Doris FE and BE
         run: |
           D=/tmp/doris/apache-doris-4.1.5-bin-x64
-          export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
+          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          export PATH="$JAVA_HOME/bin:$PATH"
           echo "JAVA_HOME=$JAVA_HOME"
           test -x "$JAVA_HOME/bin/java" || { echo "::error::JAVA_HOME invalid (no bin/java): $JAVA_HOME"; exit 1; }
+          "$JAVA_HOME/bin/java" -version 2>&1 | head -1
           ulimit -n 655350 2>/dev/null || ulimit -n 65536 2>/dev/null || ulimit -n 60001 2>/dev/null || true
           echo "nofile-soft=$(ulimit -Sn) nofile-hard=$(ulimit -Hn)"
           $D/fe/bin/start_fe.sh --daemon

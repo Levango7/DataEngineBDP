@@ -33,14 +33,16 @@
 
 **未登记 = 红（R1）**：既没被任何 glob 覆盖、也没登记在账本里 ⇒ 门禁红。新增 `.md` 必须落在已纳入范围内，或先在账本登记延期，这是本契约的核心约束。
 
-## 三、账目基线（2026-12-08 实测，origin/main `3057294f` + 第七批改动）
+## 三、账目基线（2026-12-08 初测；2027-01-02 校准范围计数）
+
+> 2027-01-02 按 `scripts/check-markdown-lint-scope.py --report` 校准范围计数：tracked 541 / 已纳入 238 / 延期 301 / 排除 2 / 未登记 0。`releases` 因新增 v2.2.0 GA 发布说明由 10 份增至 11 份；该说明本身 0 违规，故 `releases` 违规总数仍为 94。其余违规数为 2026-12-08 批次快照（CI 只强制 `md_count`）。
 
 | 项 | 数 | 口径 |
 | --- | --- | --- |
-| tracked `.md` | 511 | `git ls-tree -r --name-only -z HEAD` |
+| tracked `.md` | 541 | `git ls-tree -r --name-only -z HEAD` |
 | `ci.yml` glob | 35 | `Markdown Lint` 作业内的 `markdownlint` 调用数 |
-| 已纳入 | 209 | 以 `scripts/check-markdown-lint-scope.py` 实测为准（35 条 glob 的并集） |
-| 延期 | 300 个 `.md` / 959 处违规 | `design` 283/865、`releases` 10/94、`reports/e2e` 7/0 |
+| 已纳入 | 238 | 以 `scripts/check-markdown-lint-scope.py` 实测为准（35 条 glob 的并集） |
+| 延期 | 301 个 `.md` / 959 处违规 | `design` 283/865、`releases` 11/94、`reports/e2e` 7/0 |
 | 排除 | 2 个 `.md` / 43 处违规 | `.github/pull_request_template.md` 1/2、`.zcode/plans` 1/41 |
 | 未登记 | 0 | R1 实测通过 |
 
@@ -50,9 +52,10 @@
 
 | 档 | 范围 | `.md` | 违规 | 判定 | 理由与证据 |
 | --- | --- | --- | --- | --- | --- |
-| T1 | 根 / `docs` / `platform` / `scripts` / `docker` / `deploy` / `examples` / `ske` / `frontend` / `tests` | 189 | 0 | 已纳入且已绿 | 36 条 glob 覆盖，第七批后各 glob 实测 rc=0；`tests` 于 2026-12-08 由 T2 升入 T1（原 T2 档 37 处违规已清零，见第八节第七批行） |
-| T2 | `releases` | 10 | 94 | 延期·含表格语义 | 65 处是表格问题：`ga-checklist.md` 55 处 MD056 为「表头声明 5 列、数据行 6 列」；`RELEASE-NOTES.md` 10 行表格被拆行（行尾 `\` 接次行首）连带 MD055×11 / MD056×10 |
+| T1 | 根 / `docs` / `platform` / `scripts` / `docker` / `deploy` / `examples` / `ske` / `frontend` / `tests` | 238 | 0 | 已纳入且已绿 | 35 条 glob 覆盖，第七批后各 glob 实测 rc=0；`tests` 于 2026-12-08 由 T2 升入 T1（原 T2 档 37 处违规已清零，见第八节第七批行） |
+| T2 | `releases` | 11 | 94 | 延期·含表格语义 | 65 处是表格问题：`ga-checklist.md` 55 处 MD056 为「表头声明 5 列、数据行 6 列」；`RELEASE-NOTES.md` 10 行表格被拆行（行尾 `\` 接次行首）连带 MD055×11 / MD056×10 |
 | T3 | `design` | 283 | 865 | 延期·大工程 | 原 311 处（MD025×117 / MD050×182 / MD024×12）不是文档问题，而是 `design/详细设计/` 下 8 个文件头部有 **2 个 BOM**（`ef bb bf ef bb bf`）导致的 linter 解析错位；**2026-12-08 已字节级剥掉多余的 1 个 BOM**（2 → 1，正文逐字未动），该 311 处随之归零（目录级因果实测 1176 → 865）。余下 865 处里 MD056×52 仍需逐表判断 |
+| T3 | `reports/e2e` | 7 | 0 | 延期·运行产物 | 机器生成的时间戳报告（`chain-*.md` 6 份 + `e2e-manifest.md`），暂按账本延期；见 `scripts/markdown-lint-scope.json` |
 | T4 | `.github/pull_request_template.md`、`.zcode/plans` | 2 | 43 | 排除 | 见第六节 |
 
 T1–T3 全部是「在册」，T4 是「在册但明确不纳入」。两者的区别是：T4 必须带守卫或后续裁决入口，不能只是「暂时不管」。
@@ -111,7 +114,7 @@ R8 的判定粒度 = 台账 §六 的表格行：区间取「`## 六、` 标题�
 | 批次 | 范围 | `.md` | 违规 | 性质 | 前置与边界 |
 | --- | --- | --- | --- | --- | --- |
 | 第七批 | `tests` 整目录 | 22 | 37 | 机械 + 1 处生成器格式 | **已完成（2026-12-08）**：37 处清零（MD047×17 / MD032×13 / MD031×6 / MD009×1，18 个文件含违规），2 个生成器的输出格式改源头（`tests/nl2sql-benchmark/run_benchmark.py` 渲染层 `.rstrip()`、`tests/performance/run_benchmark.py` 块引用说明段），`tests/**/*.md` 已纳入门禁（glob 35 → 36）；不改测试逻辑 |
-| 第八批 | `releases` 整目录 | 7 | 94 | 内容边界（表格） | 补表头列声明、合并被拆行；不改数据单元格、状态、日期与结论文字 |
+| 第八批 | `releases` 整目录 | 11 | 94 | 内容边界（表格） | 补表头列声明、合并被拆行；不改数据单元格、状态、日期与结论文字 |
 | 第九批 | `design/详细设计` | 52 | 450 | 机械 | **BOM 归一已完成（2026-12-08）**：8 个双 BOM 文件剥掉多余的 1 个 BOM（2 → 1，与仓内单 BOM 文件形态一致），一次消掉 311 处误判（1176 → 865）；余 450 处待机械清零 |
 | 第十批 | `design/deploy` | 131 | 37 | 机械 | 发布权威副本，改动后与 chart 目录同步核对 |
 | 第十一批 | `design/v2.0` | 32 | 198 | 机械 + MD056×49 表判断 | 逐表判断补表头列还是拆数据行 |
