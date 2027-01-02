@@ -20,8 +20,9 @@
 # 证据口径（2026-12-30 订正，部署设计线）：
 #   - simulate 模式为本地模拟（写假 SQL / 假 etcd 文件），报告标注「SIMULATE（非证据）」，
 #     不得作为备份恢复达标或 PR-1 P3 证据。
-#   - real 模式仅做备份动作（pg_dump / etcdctl / kubectl get），真实恢复未实现 ⇒
-#     已实现的备份动作如实标未通过；前置不满足直接 INCONCLUSIVE（exit 3）。
+#   - real 模式：PostgreSQL 场景已实现「探针表写入 → pg_dump → DROP → 恢复 → 行值校验」真实闭环
+#     （2027-01-02 起）；etcd / config / app 场景仅备份、真实恢复未实现 ⇒ 如实标未通过。
+#     前置不满足直接 INCONCLUSIVE（exit 3）。
 # 退出码：0=simulate 完成（非证据）；1=real 存在未通过项；3=real 前置不满足（INCONCLUSIVE）。
 # =============================================================================
 set -euo pipefail
@@ -52,7 +53,7 @@ LOG_FILE="$OUT_DIR/backup-restore-log-$TIMESTAMP.txt"
 if [[ "$MODE" == "simulate" ]]; then
     EVIDENCE_GRADE="SIMULATE（非真实证据：不得作为备份恢复达标或 PR-1 P3 依据）"
 else
-    EVIDENCE_GRADE="REAL（真实环境演练；真实恢复未实现，结果如实标未通过）"
+    EVIDENCE_GRADE="REAL（真实环境演练；PostgreSQL 场景已实现真实恢复校验，其余场景恢复未实现）"
 fi
 
 # ============== 工具函数 ==============
@@ -182,18 +183,43 @@ SQL
         add_result "postgres_backup_restore" $passed $duration "backup=${backup_size}B, hash=$backup_hash"
         log "INFO" "PostgreSQL 备份恢复测试完成: passed=$passed, duration=${duration}ms"
     else
-        log "INFO" "实战模式: 执行真实 pg_dump（恢复未实现）"
+        log "INFO" "实战模式: 真实 pg_dump → 破坏数据 → 恢复 → 行值校验"
         local backup_file="$BACKUP_DIR/postgres-backup-$TIMESTAMP.sql"
+        local probe_rc=0
+        # 1) 写入探针行（幂等）
+        kubectl exec -n "$NAMESPACE" deploy/postgres -- psql -U postgres -d platform -v ON_ERROR_STOP=1 -c \
+          "CREATE TABLE IF NOT EXISTS dr_probe(id int primary key, payload text); INSERT INTO dr_probe(id, payload) VALUES (1, 'dr-probe-$TIMESTAMP') ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload;" >/dev/null 2>&1 || probe_rc=$?
+        # 2) 备份
         local rc=0
-        kubectl exec -n "$NAMESPACE" deploy/postgres -- pg_dump -U postgres -d platform > "$backup_file" 2>/dev/null || rc=$?
-        local backup_size=$(stat -c%s "$backup_file" 2>/dev/null || echo 0)
-        local duration=$(( $(now_ms) - start ))
-        if [[ $rc -ne 0 || "$backup_size" -le 0 ]]; then
-            log "ERROR" "pg_dump 失败或备份为空（rc=$rc, size=$backup_size）"
-        else
-            log "WARN" "pg_dump 备份成功（${backup_size}B），但真实恢复（pg_restore）未在本脚本实现 ⇒ 不计通过"
+        if [[ $probe_rc -eq 0 ]]; then
+            kubectl exec -n "$NAMESPACE" deploy/postgres -- pg_dump -U postgres -d platform > "$backup_file" 2>/dev/null || rc=$?
         fi
-        add_result "postgres_backup_restore" false $duration "backup=${backup_size}B, rc=$rc; restore 未实现，不计通过"
+        local backup_size=$(stat -c%s "$backup_file" 2>/dev/null || echo 0)
+        # 3) 破坏：删除探针表（模拟数据丢失）
+        local drop_rc=0
+        if [[ $probe_rc -eq 0 && $rc -eq 0 && "$backup_size" -gt 0 ]]; then
+            kubectl exec -n "$NAMESPACE" deploy/postgres -- psql -U postgres -d platform -v ON_ERROR_STOP=1 -c "DROP TABLE IF EXISTS dr_probe;" >/dev/null 2>&1 || drop_rc=$?
+        fi
+        # 4) 恢复：把备份灌回 PostgreSQL
+        local restore_rc=0
+        if [[ $probe_rc -eq 0 && $rc -eq 0 && $drop_rc -eq 0 && "$backup_size" -gt 0 ]]; then
+            kubectl exec -i -n "$NAMESPACE" deploy/postgres -- psql -U postgres -d platform -v ON_ERROR_STOP=1 >/dev/null 2>&1 < "$backup_file" || restore_rc=$?
+        fi
+        # 5) 校验：恢复后探针行值必须等于写入值
+        local verify_out=""
+        local verify_rc=0
+        if [[ $restore_rc -eq 0 ]]; then
+            verify_out=$(kubectl exec -n "$NAMESPACE" deploy/postgres -- psql -U postgres -d platform -tAc "SELECT payload FROM dr_probe WHERE id=1;" 2>/dev/null) || verify_rc=$?
+        fi
+        local duration=$(( $(now_ms) - start ))
+        local passed=false
+        if [[ $probe_rc -eq 0 && $rc -eq 0 && $drop_rc -eq 0 && $restore_rc -eq 0 && $verify_rc -eq 0 && "$verify_out" == "dr-probe-$TIMESTAMP" ]]; then
+            passed=true
+            log "INFO" "PostgreSQL 真实备份恢复通过：backup=${backup_size}B, restore+verify ok"
+        else
+            log "ERROR" "PostgreSQL 真实备份恢复失败：probe_rc=$probe_rc dump_rc=$rc drop_rc=$drop_rc restore_rc=$restore_rc verify_rc=$verify_rc verify=$verify_out"
+        fi
+        add_result "postgres_backup_restore" $passed $duration "backup=${backup_size}B, dump_rc=$rc, drop_rc=$drop_rc, restore_rc=$restore_rc, verify=$verify_out"
     fi
 }
 
@@ -450,7 +476,7 @@ cat >> "$REPORT_FILE" <<EOF
 
 - 证据等级：$EVIDENCE_GRADE
 - SIMULATE 为本地模拟（写假 SQL / 假 etcd 文件），仅用于脚本自检，**不得**作为备份恢复达标或 PR-1 P3 证据。
-- REAL 模式仅做备份动作（pg_dump / etcdctl snapshot save / kubectl get），真实恢复与一致性回放未实现，结果如实标未通过（exit 1）。
+- REAL 模式：PostgreSQL 场景已实现 备份→破坏→恢复→校验 闭环（通过时 passed=true）；etcd / config / app 场景仅备份、恢复未实现，如实标未通过（exit 1）。
 - 建议生产环境每日执行全量备份，每小时增量备份；保留策略：全量 30 天，增量 7 天
 
 ## 5. 改进建议
